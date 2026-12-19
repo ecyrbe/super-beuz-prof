@@ -1,0 +1,532 @@
+import Phaser from 'phaser';
+import { CHARACTERS } from '../art/sprites';
+import { getCutscene } from '../cutscenes';
+import { CUTSCENE_TYPE_SPEED, cutsceneReadingHoldMs } from '../cutscenes/timing';
+import type {
+  CutsceneScript,
+  CutsceneSpeakerId,
+  CutsceneStep,
+  FaceStep,
+  HideStep,
+  HopStep,
+  MoveToStep,
+  PlayStep,
+  ResizeStep,
+  SetBackdropStep,
+  ShowStep,
+  SwapSpriteStep,
+} from '../cutscenes/types';
+import { fr } from '../i18n/fr';
+import { drawPixelPanel } from '../ui/panels';
+import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
+
+const FONT_SANS = 'Verdana, Geneva, sans-serif';
+
+interface CutsceneData {
+  cutsceneId?: string;
+  nextScene?: string;
+  nextSceneData?: Record<string, unknown>;
+}
+
+interface Actor {
+  container: Phaser.GameObjects.Container;
+  sprite: Phaser.GameObjects.Sprite;
+}
+
+interface DialogueState {
+  fullText: string;
+  shown: number;
+  done: boolean;
+  holdMs: number;
+  holdTargetMs: number;
+  textObj: Phaser.GameObjects.Text;
+  finish: () => void;
+}
+
+interface CutsceneKeys {
+  confirm: Phaser.Input.Keyboard.Key[];
+  skip: Phaser.Input.Keyboard.Key[];
+}
+
+export class CutsceneScene extends Phaser.Scene {
+  private script: CutsceneScript | null = null;
+  private nextScene = 'TestRoomScene';
+  private nextSceneData: Record<string, unknown> | undefined;
+  private actors = new Map<string, Actor>();
+  private background: Phaser.GameObjects.Image | null = null;
+  private farBackground: Phaser.GameObjects.Image | null = null;
+  private cancellers: Array<() => void> = [];
+  private skipped = false;
+  private finished = false;
+  private dialogue: DialogueState | null = null;
+  private keys!: CutsceneKeys;
+  private dialogueContainer!: Phaser.GameObjects.Container;
+  private portrait!: Phaser.GameObjects.Sprite;
+  private portraitWell!: Phaser.GameObjects.Graphics;
+  private nameText!: Phaser.GameObjects.Text;
+  private dialogueText!: Phaser.GameObjects.Text;
+
+  constructor() {
+    super('CutsceneScene');
+  }
+
+  create(data: CutsceneData = {}): void {
+    const cutsceneId = data.cutsceneId ?? 'opening-1-1';
+    this.script = getCutscene(cutsceneId) ?? null;
+    this.nextScene = data.nextScene ?? 'TestRoomScene';
+    this.nextSceneData = data.nextSceneData;
+    this.actors = new Map();
+    this.background = null;
+    this.farBackground = null;
+    this.cancellers = [];
+    this.skipped = false;
+    this.finished = false;
+    this.dialogue = null;
+
+    setupFixedHiDpiCamera(this);
+    this.cameras.main.setBackgroundColor('#0d111a');
+    this.buildDialogueBox();
+    this.setupKeys();
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      const cancels = this.cancellers.slice();
+      this.cancellers = [];
+      cancels.forEach((cancel) => cancel());
+      this.dialogue = null;
+    });
+
+    if (!this.script) {
+      this.goNext();
+      return;
+    }
+    void this.runScript();
+  }
+
+  update(_time: number, delta: number): void {
+    if (this.finished || this.skipped) return;
+
+    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
+      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+
+    if (pressed(this.keys.skip)) {
+      this.skipCutscene();
+      return;
+    }
+
+    const dialogue = this.dialogue;
+    if (!dialogue) return;
+
+    if (!dialogue.done) {
+      dialogue.shown = Math.min(
+        dialogue.fullText.length,
+        dialogue.shown + (delta / 1000) * CUTSCENE_TYPE_SPEED,
+      );
+      if (dialogue.shown >= dialogue.fullText.length) {
+        dialogue.done = true;
+        dialogue.shown = dialogue.fullText.length;
+        dialogue.holdMs = 0;
+      }
+      dialogue.textObj.setText(dialogue.fullText.slice(0, Math.floor(dialogue.shown)));
+    } else {
+      dialogue.holdMs += delta;
+    }
+
+    if (pressed(this.keys.confirm)) {
+      if (!dialogue.done) {
+        dialogue.done = true;
+        dialogue.shown = dialogue.fullText.length;
+        dialogue.holdMs = 0;
+        dialogue.textObj.setText(dialogue.fullText);
+      } else {
+        dialogue.finish();
+      }
+    } else if (dialogue.done && dialogue.holdMs >= dialogue.holdTargetMs) {
+      dialogue.finish();
+    }
+  }
+
+  private buildDialogueBox(): void {
+    const container = this.add.container(0, 0).setDepth(60).setVisible(false);
+    const frame = this.add.graphics();
+    drawPixelPanel(frame, 6, 136, 372, 78);
+    container.add(frame);
+
+    const well = this.add.graphics();
+    drawPixelPanel(well, 10, 138, 68, 76, {
+      fill: 0x1b152e,
+      border: 0x6b6388,
+      shadow: false,
+    });
+    container.add(well);
+    this.portraitWell = well;
+
+    this.portrait = this.add.sprite(44, 212, 'beuz-idle-0').setOrigin(0.5, 1).setScale(2);
+    container.add(this.portrait);
+
+    this.nameText = this.add
+      .text(88, 146, '', {
+        fontFamily: FONT_SANS,
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#ffd95e',
+      })
+      .setOrigin(0, 0);
+    container.add(this.nameText);
+
+    this.dialogueText = this.add
+      .text(88, 161, '', {
+        fontFamily: FONT_SANS,
+        fontSize: '8px',
+        color: '#fff6d8',
+        lineSpacing: 2,
+        wordWrap: { width: 280 },
+      })
+      .setOrigin(0, 0);
+    container.add(this.dialogueText);
+
+    container.add(
+      this.add
+        .text(372, 142, fr.cutscene.controlsHint, {
+          fontFamily: FONT_SANS,
+          fontSize: '6px',
+          color: '#8b93a8',
+        })
+        .setOrigin(1, 0),
+    );
+
+    this.dialogueContainer = container;
+  }
+
+  private setupKeys(): void {
+    const kb = this.input.keyboard;
+    if (!kb) throw new Error('Clavier indisponible');
+    const add = (name: string) => kb.addKey(name);
+    this.keys = {
+      confirm: [add('ENTER'), add('SPACE')],
+      skip: [add('ESC'), add('BACKSPACE')],
+    };
+  }
+
+  private async runScript(): Promise<void> {
+    if (!this.script) return;
+    for (const step of this.script.steps) {
+      if (this.skipped) return;
+      await this.executeStep(step);
+    }
+    if (this.skipped) return;
+    this.goNext();
+  }
+
+  private async executeStep(step: CutsceneStep): Promise<void> {
+    if (this.skipped) return;
+    switch (step.type) {
+      case 'setBackdrop':
+        this.setBackdrop(step);
+        break;
+      case 'fadeIn': {
+        const duration = step.duration ?? 600;
+        this.cameras.main.fadeIn(duration, 13, 17, 26);
+        await this.wait(duration);
+        break;
+      }
+      case 'fadeOut': {
+        const duration = step.duration ?? 600;
+        this.cameras.main.fadeOut(duration, 13, 17, 26);
+        await this.wait(duration);
+        break;
+      }
+      case 'show':
+        this.showActor(step);
+        break;
+      case 'hide':
+        this.hideActor(step);
+        break;
+      case 'moveTo':
+        await this.moveActor(step);
+        break;
+      case 'resize':
+        await this.resizeActor(step);
+        break;
+      case 'hop':
+        await this.hopActor(step);
+        break;
+      case 'play':
+        this.playAnim(step);
+        break;
+      case 'face':
+        this.faceActor(step);
+        break;
+      case 'swapSprite':
+        this.swapActorSprite(step);
+        break;
+      case 'say':
+        await this.say(step.speaker, step.text);
+        break;
+      case 'wait':
+        await this.wait(step.duration);
+        break;
+      case 'shake':
+        await this.shake(step.duration ?? 250, step.intensity ?? 0.008);
+        break;
+      case 'parallel':
+        await Promise.all(step.steps.map((subStep) => this.executeStep(subStep)));
+        break;
+    }
+  }
+
+  private setBackdrop(step: SetBackdropStep): void {
+    this.background?.destroy();
+    this.background = null;
+    this.farBackground?.destroy();
+    this.farBackground = null;
+    if (!this.textures.exists(step.texture)) return;
+    const skyMatch = /^bg-(.+)-sky$/.exec(step.texture);
+    if (skyMatch) {
+      const farKey = `bg-${skyMatch[1]}-far`;
+      this.background = this.add
+        .image(0, 0, step.texture)
+        .setOrigin(0, 0)
+        .setDepth(-12);
+      if (this.textures.exists(farKey)) {
+        this.farBackground = this.add
+          .image(0, 0, farKey)
+          .setOrigin(0, 0)
+          .setDepth(-11);
+      }
+      return;
+    }
+    this.background = this.add.image(0, 0, step.texture).setOrigin(0, 0).setDepth(-10);
+  }
+
+  private showActor(step: ShowStep): void {
+    const scale = step.scale ?? 2;
+    const container = this.add.container(step.x, step.y).setDepth(step.depth ?? 10);
+    if (step.shadow !== false) {
+      const shadow = this.add.ellipse(0, -1, 30 * scale, 4, 0x1f1830, 0.22);
+      container.add(shadow);
+    }
+    const sprite = this.add.sprite(0, 0, step.sprite).setOrigin(0.5, 1).setScale(scale);
+    container.add(sprite);
+    if (step.flip) sprite.setFlipX(true);
+    if (step.anim) sprite.play(step.anim, true);
+    this.actors.set(step.actor, { container, sprite });
+  }
+
+  private hideActor(step: HideStep): void {
+    const actor = this.actors.get(step.actor);
+    if (!actor) return;
+    actor.container.destroy(true);
+    this.actors.delete(step.actor);
+  }
+
+  private async moveActor(step: MoveToStep): Promise<void> {
+    const actor = this.actors.get(step.actor);
+    if (!actor) return;
+    if (step.flipX !== undefined) actor.sprite.setFlipX(step.flipX);
+    if (step.walkAnim) actor.sprite.play(step.walkAnim, true);
+    await this.tweenAsync({
+      targets: actor.container,
+      x: step.x,
+      ...(step.y !== undefined ? { y: step.y } : {}),
+      duration: step.duration,
+      ease: step.ease ?? 'Linear',
+    });
+  }
+
+  private async resizeActor(step: ResizeStep): Promise<void> {
+    const actor = this.actors.get(step.actor);
+    if (!actor) return;
+    if (step.depth !== undefined) actor.container.setDepth(step.depth);
+    const duration = step.duration ?? 0;
+    if (duration <= 0) {
+      actor.sprite.setScale(step.scale);
+      return;
+    }
+    await this.tweenAsync({
+      targets: actor.sprite,
+      scaleX: step.scale,
+      scaleY: step.scale,
+      duration,
+      ease: 'Quad.out',
+    });
+  }
+
+  private async hopActor(step: HopStep): Promise<void> {
+    const actor = this.actors.get(step.actor);
+    if (!actor) return;
+    const baseY = actor.container.y;
+    await this.tweenAsync({
+      targets: actor.container,
+      y: baseY - step.height,
+      duration: step.duration ?? 180,
+      ease: 'Quad.out',
+      yoyo: true,
+      repeat: step.repeat ?? 0,
+    });
+  }
+
+  private playAnim(step: PlayStep): void {
+    const actor = this.actors.get(step.actor);
+    if (!actor) return;
+    actor.sprite.play(step.anim, true);
+  }
+
+  private faceActor(step: FaceStep): void {
+    const actor = this.actors.get(step.actor);
+    if (!actor) return;
+    actor.sprite.setFlipX(step.flip);
+  }
+
+  private swapActorSprite(step: SwapSpriteStep): void {
+    const actor = this.actors.get(step.actor);
+    if (!actor) return;
+    actor.sprite.setTexture(step.sprite);
+    if (step.anim) actor.sprite.play(step.anim, true);
+    else actor.sprite.anims.stop();
+  }
+
+  private say(speaker: CutsceneSpeakerId, text: string): Promise<void> {
+    return new Promise((resolve) => {
+      if (this.skipped) {
+        resolve();
+        return;
+      }
+      this.dialogueContainer.setVisible(true);
+      if (speaker === 'narrator') {
+        this.portraitWell.setVisible(false);
+        this.portrait.setVisible(false);
+        this.portrait.anims.stop();
+        this.nameText.setVisible(false);
+        this.nameText.setText('');
+        this.dialogueText.setPosition(20, 155);
+        this.dialogueText.setWordWrapWidth(344 * RENDER_SCALE);
+      } else {
+        this.portraitWell.setVisible(true);
+        const character = CHARACTERS.find((c) => c.id === speaker);
+        const wedding = speaker === 'camille' && this.script?.camilleWedding === true;
+        const portraitKey = wedding ? 'camille-wedding-idle-0' : `${speaker}-idle-0`;
+        const animKey = wedding ? 'camille-wedding-idle' : `${speaker}-idle`;
+        this.portrait.setVisible(true).setTexture(portraitKey);
+        this.portrait.setPosition(44, 212);
+        if (this.anims.exists(animKey)) this.portrait.play(animKey, true);
+        else this.portrait.anims.stop();
+        this.nameText
+          .setVisible(true)
+          .setText(character?.shortName ?? speaker)
+          .setColor(this.speakerColor(speaker));
+        this.nameText.setPosition(88, 146);
+        this.dialogueText.setPosition(88, 161);
+        this.dialogueText.setWordWrapWidth(280 * RENDER_SCALE);
+      }
+      this.dialogueText.setText('');
+
+      let finished = false;
+      const finish = (): void => {
+        if (finished) return;
+        finished = true;
+        this.cancellers = this.cancellers.filter((c) => c !== cancel);
+        this.dialogue = null;
+        resolve();
+      };
+      const cancel = (): void => {
+        finish();
+      };
+      this.dialogue = {
+        fullText: text,
+        shown: 0,
+        done: false,
+        holdMs: 0,
+        holdTargetMs: cutsceneReadingHoldMs(text),
+        textObj: this.dialogueText,
+        finish,
+      };
+      this.cancellers.push(cancel);
+    });
+  }
+
+  private speakerColor(speaker: CutsceneSpeakerId): string {
+    if (speaker === 'narrator') return '#9aa3b8';
+    if (speaker === 'beuz' || speaker === 'camille') return '#ffd95e';
+    if (
+      speaker === 'alex' ||
+      speaker === 'ana' ||
+      speaker === 'blondasse' ||
+      speaker === 'yannick' ||
+      speaker === 'gri'
+    ) {
+      return '#ff9ab5';
+    }
+    return '#fff8e8';
+  }
+
+  private wait(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      if (this.skipped) {
+        resolve();
+        return;
+      }
+      let done = false;
+      const cancel = (): void => {
+        timer.remove(false);
+        finish();
+      };
+      const finish = (): void => {
+        if (done) return;
+        done = true;
+        this.cancellers = this.cancellers.filter((c) => c !== cancel);
+        resolve();
+      };
+      const timer = this.time.delayedCall(ms, finish);
+      this.cancellers.push(cancel);
+    });
+  }
+
+  private tweenAsync(config: Phaser.Types.Tweens.TweenBuilderConfig): Promise<void> {
+    return new Promise((resolve) => {
+      if (this.skipped) {
+        resolve();
+        return;
+      }
+      let done = false;
+      const cancel = (): void => {
+        tween.stop();
+        finish();
+      };
+      const finish = (): void => {
+        if (done) return;
+        done = true;
+        this.cancellers = this.cancellers.filter((c) => c !== cancel);
+        resolve();
+      };
+      const tween = this.tweens.add({ ...config, onComplete: finish });
+      this.cancellers.push(cancel);
+    });
+  }
+
+  private shake(duration: number, intensity: number): Promise<void> {
+    this.cameras.main.shake(duration, intensity);
+    return this.wait(duration);
+  }
+
+  private skipCutscene(): void {
+    if (this.skipped || this.finished) return;
+    this.skipped = true;
+    this.dialogueContainer.setVisible(false);
+    const cancels = this.cancellers.slice();
+    this.cancellers = [];
+    cancels.forEach((cancel) => cancel());
+    this.dialogue = null;
+    if (this.finished) return;
+    this.finished = true;
+    this.cameras.main.fadeOut(260, 13, 17, 26);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.start(this.nextScene, this.nextSceneData);
+    });
+  }
+
+  private goNext(): void {
+    if (this.finished) return;
+    this.finished = true;
+    this.scene.start(this.nextScene, this.nextSceneData);
+  }
+}

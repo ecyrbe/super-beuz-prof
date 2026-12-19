@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280"
+     data-id="fredo-side" data-pixel-width="24" data-pixel-height="28"
+     data-frames="idle-0=idle;walk-0=stride-a;walk-1=passing;walk-2=stride-b;walk-3=passing" data-split-row="22">
+  <!-- Legs -->
+  <g data-pose="idle">
+    <rect x="90" y="222" width="28" height="32" rx="9" fill="#2b5a99"/>
+    <rect x="82" y="247" width="54" height="30" rx="13" fill="#a85c2e"/>
+    <rect x="106" y="220" width="30" height="34" rx="10" fill="#3f7cc9"/>
+    <rect x="98" y="247" width="62" height="30" rx="14" fill="#a85c2e"/>
+    <rect x="104" y="267" width="48" height="8" rx="4" fill="#733c1e"/>
+  </g>
+  <g data-pose="passing">
+    <rect x="94" y="222" width="28" height="32" rx="9" fill="#2b5a99"/>
+    <rect x="86" y="247" width="54" height="30" rx="13" fill="#a85c2e"/>
+    <rect x="102" y="220" width="30" height="34" rx="10" fill="#3f7cc9"/>
+    <rect x="94" y="245" width="62" height="30" rx="14" fill="#a85c2e"/>
+    <rect x="100" y="265" width="48" height="8" rx="4" fill="#733c1e"/>
+  </g>
+  <g data-pose="stride-a">
+    <g transform="rotate(16 110 226)">
+      <rect x="88" y="222" width="28" height="32" rx="9" fill="#2b5a99"/>
+      <rect x="78" y="247" width="54" height="30" rx="13" fill="#a85c2e"/>
+      <rect x="84" y="267" width="42" height="8" rx="4" fill="#733c1e"/>
+    </g>
+    <g transform="rotate(-16 122 226)">
+      <rect x="106" y="220" width="30" height="34" rx="10" fill="#3f7cc9"/>
+      <rect x="100" y="247" width="62" height="30" rx="14" fill="#a85c2e"/>
+      <rect x="106" y="267" width="48" height="8" rx="4" fill="#733c1e"/>
+    </g>
+  </g>
+  <g data-pose="stride-b">
+    <g transform="rotate(-16 110 226)">
+      <rect x="88" y="222" width="28" height="32" rx="9" fill="#2b5a99"/>
+      <rect x="80" y="247" width="54" height="30" rx="13" fill="#a85c2e"/>
+      <rect x="86" y="267" width="42" height="8" rx="4" fill="#733c1e"/>
+    </g>
+    <g transform="rotate(16 122 226)">
+      <rect x="106" y="220" width="30" height="34" rx="10" fill="#3f7cc9"/>
+      <rect x="100" y="247" width="62" height="30" rx="14" fill="#a85c2e"/>
+      <rect x="106" y="267" width="48" height="8" rx="4" fill="#733c1e"/>
+    </g>
+  </g>
+
+  <!-- Fat black tee torso with belly -->
+  <path fill="#24232e" d="M94 168 C62 176 44 196 40 210 L44 220 L188 220 L192 208 C190 192 172 178 136 170 Z"/>
+  <ellipse cx="152" cy="198" rx="34" ry="26" fill="#24232e"/>
+  <path fill="none" stroke="#39324f" stroke-width="7" stroke-linecap="round" d="M116 202 C130 212 154 212 168 200"/>
+  <!-- Neck & big head -->
+  <rect x="104" y="132" width="32" height="34" fill="#ffd2a8"/>
+  <ellipse cx="118" cy="86" rx="76" ry="72" fill="#ffd2a8"/>
+  <path fill="#c2c8d6" d="M44 86 C32 98 30 116 40 130 C52 124 58 108 56 94 Z"/>
+  <ellipse cx="88" cy="108" rx="13" ry="16" fill="#ffd2a8"/>
+  <ellipse cx="86" cy="110" rx="6" ry="8" fill="#e8a97e"/>
+
+  <!-- Bushy white brow & eye -->
+  <path fill="none" stroke="#c2c8d6" stroke-width="13" stroke-linecap="round" d="M124 64 C138 56 156 56 170 64"/>
+  <ellipse cx="148" cy="88" rx="11" ry="13" fill="#1f1830"/>
+  <circle cx="144" cy="83" r="5" fill="#fbf8f0"/>
+  <circle cx="152" cy="94" r="2.5" fill="#fbf8f0"/>
+  <ellipse cx="130" cy="110" rx="11" ry="6" fill="#e8a97e"/>
+
+  <!-- Grey beard on the side of the face (jaw line) -->
+  <path fill="none" stroke="#c2c8d6" stroke-width="9" stroke-linecap="round" d="M 86 116 C 88 136 102 150 128 156"/>
+
+  <!-- Big nose -->
+  <circle cx="186" cy="106" r="17" fill="#e8a97e"/>
+  <ellipse cx="181" cy="101" rx="5" ry="4" fill="#ffd2a8"/>
+
+  <!-- Grey goatee (bouc) around the mouth -->
+  <path fill="#c2c8d6" d="M 140 130 C 132 146 134 166 148 178 C 154 184 160 188 168 192 C 176 186 184 180 190 170 C 200 156 202 140 192 128 C 186 138 178 144 168 144 C 156 144 146 138 140 130 Z"/>
+
+  <!-- Grey mustache -->
+  <ellipse cx="176" cy="130" rx="22" ry="11" fill="#c2c8d6"/>
+
+  <!-- Closed mouth -->
+  <path fill="none" stroke="#1f1830" stroke-width="7" stroke-linecap="round" d="M 152 148 C 160 156 174 155 182 146"/>
+
+  <!-- Black borsalino hat (profile, brim to the right) -->
+  <path fill="#1f1830" d="M 58 46 C 54 26 82 12 124 12 C 166 12 194 26 192 46 Z"/>
+  <path fill="none" stroke="#39324f" stroke-width="5" stroke-linecap="round" d="M 82 28 C 102 22 142 22 166 28"/>
+  <path fill="#39324f" d="M 58 36 C 90 28 160 28 192 36 L 192 46 C 160 38 90 38 58 46 Z"/>
+  <path fill="#1f1830" d="M 38 48 C 84 38 172 38 216 46 C 226 50 218 58 196 60 C 150 64 76 62 38 52 Z"/>
+
+  <!-- Near arm -->
+  <g data-pose="idle"><g transform="rotate(6 111 178)">
+    <rect x="96" y="176" width="30" height="30" rx="12" fill="#16151d"/>
+    <circle cx="112" cy="204" r="14" fill="#ffd2a8"/>
+    <ellipse cx="111" cy="210" rx="9" ry="4" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="passing"><g transform="rotate(0 111 178)">
+    <rect x="96" y="176" width="30" height="30" rx="12" fill="#16151d"/>
+    <circle cx="112" cy="204" r="14" fill="#ffd2a8"/>
+    <ellipse cx="111" cy="210" rx="9" ry="4" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="stride-a"><g transform="rotate(22 111 178)">
+    <rect x="96" y="176" width="30" height="30" rx="12" fill="#16151d"/>
+    <circle cx="112" cy="204" r="14" fill="#ffd2a8"/>
+    <ellipse cx="111" cy="210" rx="9" ry="4" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="stride-b"><g transform="rotate(-24 111 178)">
+    <rect x="96" y="176" width="30" height="30" rx="12" fill="#16151d"/>
+    <circle cx="112" cy="204" r="14" fill="#ffd2a8"/>
+    <ellipse cx="111" cy="210" rx="9" ry="4" fill="#e8a97e"/>
+  </g></g>
+</svg>

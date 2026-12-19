@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280"
+     data-id="yannick-side" data-pixel-width="24" data-pixel-height="28"
+     data-frames="idle-0=idle;walk-0=stride-a;walk-1=passing;walk-2=stride-b;walk-3=passing" data-split-row="22">
+  <!-- Legs -->
+  <g data-pose="idle">
+    <rect x="90" y="222" width="28" height="32" rx="9" fill="#24232e"/>
+    <rect x="82" y="247" width="54" height="30" rx="13" fill="#24232e"/>
+    <rect x="106" y="220" width="30" height="34" rx="10" fill="#39324f"/>
+    <rect x="98" y="247" width="62" height="30" rx="14" fill="#1f1830"/>
+    <rect x="104" y="267" width="48" height="8" rx="4" fill="#39324f"/>
+  </g>
+  <g data-pose="passing">
+    <rect x="94" y="222" width="28" height="32" rx="9" fill="#24232e"/>
+    <rect x="86" y="247" width="54" height="30" rx="13" fill="#24232e"/>
+    <rect x="102" y="220" width="30" height="34" rx="10" fill="#39324f"/>
+    <rect x="94" y="245" width="62" height="30" rx="14" fill="#1f1830"/>
+    <rect x="100" y="265" width="48" height="8" rx="4" fill="#39324f"/>
+  </g>
+  <g data-pose="stride-a">
+    <g transform="rotate(16 110 226)">
+      <rect x="88" y="222" width="28" height="32" rx="9" fill="#24232e"/>
+      <rect x="78" y="247" width="54" height="30" rx="13" fill="#24232e"/>
+    </g>
+    <g transform="rotate(-16 122 226)">
+      <rect x="106" y="220" width="30" height="34" rx="10" fill="#39324f"/>
+      <rect x="100" y="247" width="62" height="30" rx="14" fill="#1f1830"/>
+      <rect x="106" y="267" width="48" height="8" rx="4" fill="#39324f"/>
+    </g>
+  </g>
+  <g data-pose="stride-b">
+    <g transform="rotate(-16 110 226)">
+      <rect x="88" y="222" width="28" height="32" rx="9" fill="#24232e"/>
+      <rect x="80" y="247" width="54" height="30" rx="13" fill="#24232e"/>
+    </g>
+    <g transform="rotate(16 122 226)">
+      <rect x="106" y="220" width="30" height="34" rx="10" fill="#39324f"/>
+      <rect x="100" y="247" width="62" height="30" rx="14" fill="#1f1830"/>
+      <rect x="106" y="267" width="48" height="8" rx="4" fill="#39324f"/>
+    </g>
+  </g>
+
+  <!-- Suit jacket (profile) -->
+  <path fill="#39324f" d="M96 160 C70 168 56 186 54 202 L54 220 L170 220 L174 202 C172 186 156 168 128 160 Z"/>
+  <path fill="#24232e" d="M96 162 C72 170 58 186 56 202 L54 220 L74 220 C66 200 72 180 98 164 Z"/>
+  <!-- Pale blue shirt & gold tie at front -->
+  <path fill="#e4f4fc" d="M128 156 L156 164 L146 184 L128 176 Z"/>
+  <path fill="#d4a52e" d="M144 162 L158 166 L154 202 L146 208 L140 200 L142 176 Z"/>
+  <path fill="none" stroke="#c28f22" stroke-width="5" stroke-linecap="round" d="M148 170 L146 202"/>
+  <path fill="none" stroke="#24232e" stroke-width="8" stroke-linecap="round" d="M126 166 L138 190"/>
+
+  <!-- Neck -->
+  <rect x="108" y="130" width="32" height="40" fill="#e8a97e"/>
+
+  <!-- Short blond hair: crown / back volume -->
+  <ellipse cx="108" cy="66" rx="80" ry="46" fill="#ffd95e"/>
+  <path fill="#ffd95e" d="M64 66 C46 84 44 108 56 128 C68 120 74 102 74 86 Z"/>
+  <path fill="none" stroke="#d4a52e" stroke-width="7" stroke-linecap="round" d="M62 78 C54 92 52 108 58 122"/>
+
+  <!-- Face (front-right) -->
+  <ellipse cx="143" cy="100" rx="46" ry="50" fill="#ffd2a8"/>
+
+  <!-- Swept fringe -->
+  <path fill="#ffd95e" d="M 92 112 C 92 74 124 44 164 46 C 176 50 186 60 190 74 C 174 62 156 64 142 72 C 128 82 118 96 114 114 C 106 114 98 113 92 112 Z"/>
+  <path fill="none" stroke="#d4a52e" stroke-width="6" stroke-linecap="round" d="M 136 58 C 150 54 166 56 178 64"/>
+  <path fill="none" stroke="#d4a52e" stroke-width="6" stroke-linecap="round" d="M 116 76 C 124 64 136 56 150 52"/>
+
+  <!-- Ear & sideburn -->
+  <ellipse cx="104" cy="106" rx="13" ry="15" fill="#ffd2a8"/>
+  <ellipse cx="102" cy="108" rx="6" ry="8" fill="#e8a97e"/>
+  <path fill="#ffd95e" d="M 94 82 C 86 92 84 104 88 116 L 100 112 C 96 102 98 92 104 86 Z"/>
+
+  <!-- Angry brow & eye -->
+  <path fill="none" stroke="#d4a52e" stroke-width="9" stroke-linecap="round" d="M134 86 C146 82 160 84 172 90"/>
+  <ellipse cx="152" cy="102" rx="11" ry="14" fill="#1f1830"/>
+  <circle cx="148" cy="96" r="5" fill="#fbf8f0"/>
+  <circle cx="156" cy="107" r="2.5" fill="#fbf8f0"/>
+
+  <!-- Clean-shaven sly smirk -->
+  <path fill="none" stroke="#1f1830" stroke-width="9" stroke-linecap="round" d="M144 146 C152 154 166 154 176 142"/>
+  <path fill="none" stroke="#fbf8f0" stroke-width="4" stroke-linecap="round" d="M148 149 C155 153 164 152 170 147"/>
+
+  <!-- Nose bump -->
+  <circle cx="192" cy="112" r="12" fill="#ffd2a8"/>
+  <ellipse cx="191" cy="115" rx="7" ry="5" fill="#e8a97e"/>
+
+  <!-- Near arm holding the walking stick -->
+  <g data-pose="idle"><g transform="rotate(2 110 172)">
+    <rect x="96" y="170" width="28" height="34" rx="12" fill="#39324f"/>
+    <path fill="#e4f4fc" d="M96 192 L124 194 L124 202 L96 206 Z"/>
+    <rect x="104" y="204" width="12" height="74" fill="#733c1e"/>
+    <rect x="106" y="206" width="3" height="70" fill="#a85c2e"/>
+    <rect x="104" y="272" width="12" height="6" fill="#39324f"/>
+    <path fill="none" stroke="#ffc84a" stroke-width="13" stroke-linecap="round" d="M110 206 L110 195 C110 183 131 183 131 197"/>
+    <circle cx="110" cy="204" r="13" fill="#ffd2a8"/>
+    <ellipse cx="109" cy="209" rx="8" ry="4" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="passing"><g transform="rotate(0 110 172)">
+    <rect x="96" y="170" width="28" height="34" rx="12" fill="#39324f"/>
+    <path fill="#e4f4fc" d="M96 192 L124 194 L124 202 L96 206 Z"/>
+    <rect x="104" y="204" width="12" height="74" fill="#733c1e"/>
+    <rect x="106" y="206" width="3" height="70" fill="#a85c2e"/>
+    <rect x="104" y="272" width="12" height="6" fill="#39324f"/>
+    <path fill="none" stroke="#ffc84a" stroke-width="13" stroke-linecap="round" d="M110 206 L110 195 C110 183 131 183 131 197"/>
+    <circle cx="110" cy="204" r="13" fill="#ffd2a8"/>
+    <ellipse cx="109" cy="209" rx="8" ry="4" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="stride-a"><g transform="rotate(5 110 172)">
+    <rect x="96" y="170" width="28" height="34" rx="12" fill="#39324f"/>
+    <path fill="#e4f4fc" d="M96 192 L124 194 L124 202 L96 206 Z"/>
+    <rect x="104" y="204" width="12" height="74" fill="#733c1e"/>
+    <rect x="106" y="206" width="3" height="70" fill="#a85c2e"/>
+    <rect x="104" y="272" width="12" height="6" fill="#39324f"/>
+    <path fill="none" stroke="#ffc84a" stroke-width="13" stroke-linecap="round" d="M110 206 L110 195 C110 183 131 183 131 197"/>
+    <circle cx="110" cy="204" r="13" fill="#ffd2a8"/>
+    <ellipse cx="109" cy="209" rx="8" ry="4" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="stride-b"><g transform="rotate(-5 110 172)">
+    <rect x="96" y="170" width="28" height="34" rx="12" fill="#39324f"/>
+    <path fill="#e4f4fc" d="M96 192 L124 194 L124 202 L96 206 Z"/>
+    <rect x="104" y="204" width="12" height="74" fill="#733c1e"/>
+    <rect x="106" y="206" width="3" height="70" fill="#a85c2e"/>
+    <rect x="104" y="272" width="12" height="6" fill="#39324f"/>
+    <path fill="none" stroke="#ffc84a" stroke-width="13" stroke-linecap="round" d="M110 206 L110 195 C110 183 131 183 131 197"/>
+    <circle cx="110" cy="204" r="13" fill="#ffd2a8"/>
+    <ellipse cx="109" cy="209" rx="8" ry="4" fill="#e8a97e"/>
+  </g></g>
+</svg>

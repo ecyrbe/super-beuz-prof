@@ -1,0 +1,7 @@
+<!-- Vector master for note-shot — palette vector shapes, rasterized by scripts/build-art.mjs -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="80" height="80" data-id="note-shot" data-pixel-width="8" data-pixel-height="8" shape-rendering="geometricPrecision">
+  <path fill="#1f1830" stroke="#1f1830" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M4.4 1L7.6 1Q8 1 8 1.4L8 1.6Q8 2 7.6 2L6.4 2Q6 2 6 2.4L6 5.6Q6 6 5.6 6L5.4 6Q5 6 5 6.4L5 6.6Q5 7 4.6 7L0.4 7Q0 7 0 6.6L0 5.4Q0 5 0.4 5L0.6 5Q1 5 1 4.6L1 4.4Q1 4 1.4 4L3.6 4Q4 4 4 3.6L4 3.4Q4 3 4.4 3L4.6 3Q5 3 5 2.6L5 2.4Q5 2 4.6 2L4.4 2Q4 2 4 1.6L4 1.4Q4 1 4.4 1Z M1 5.4L1 5.6Q1 6 1.4 6L3.6 6Q4 6 4 5.6L4 5.4Q4 5 3.6 5L1.4 5Q1 5 1 5.4Z"/>
+  <path fill="#ffd95e" stroke="#ffd95e" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M4.4 2L4.6 2Q5 2 5 2.4L5 2.6Q5 3 4.6 3L4.4 3Q4 3 4 2.6L4 2.4Q4 2 4.4 2Z M6.4 2L6.6 2Q7 2 7 2.4L7 3.6Q7 4 6.6 4L6.4 4Q6 4 6 3.6L6 2.4Q6 2 6.4 2Z M2.4 5L3.6 5Q4 5 4 5.4L4 5.6Q4 6 3.6 6L2.4 6Q2 6 2 5.6L2 5.4Q2 5 2.4 5Z"/>
+  <path fill="#e02358" stroke="#e02358" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M7.4 2L7.6 2Q8 2 8 2.4L8 2.6Q8 3 7.6 3L7.4 3Q7 3 7 2.6L7 2.4Q7 2 7.4 2Z"/>
+  <path fill="#fbf8f0" stroke="#fbf8f0" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M1.4 5L1.6 5Q2 5 2 5.4L2 5.6Q2 6 1.6 6L1.4 6Q1 6 1 5.6L1 5.4Q1 5 1.4 5Z"/>
+</svg>

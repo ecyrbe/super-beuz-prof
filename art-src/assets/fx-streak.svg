@@ -1,0 +1,5 @@
+<!-- Vector master for fx-streak — palette vector shapes, rasterized by scripts/build-art.mjs -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 2" width="120" height="20" data-id="fx-streak" data-pixel-width="12" data-pixel-height="2" shape-rendering="geometricPrecision">
+  <path fill="#fbf8f0" stroke="#fbf8f0" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M0.4 0L8.6 0Q9 0 9 0.4L9 0.6Q9 1 8.6 1L0.4 1Q0 1 0 0.6L0 0.4Q0 0 0.4 0Z"/>
+  <path fill="#d6d1c3" stroke="#d6d1c3" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M1.4 1L7.6 1Q8 1 8 1.4L8 1.6Q8 2 7.6 2L1.4 2Q1 2 1 1.6L1 1.4Q1 1 1.4 1Z"/>
+</svg>

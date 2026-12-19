@@ -1,0 +1,182 @@
+import Phaser from 'phaser';
+import { VIEW_H, VIEW_W } from '../config/constants';
+import { fr } from '../i18n/fr';
+import { setupFixedHiDpiCamera } from '../ui/hiDpi';
+import { drawPixelPanel } from '../ui/panels';
+
+const FONT_SANS = 'Verdana, Geneva, sans-serif';
+const PANEL_X = 118;
+const PANEL_Y = 64;
+const PANEL_W = 148;
+const PANEL_H = 88;
+const ROW_Y = [99, 115] as const;
+const ROW_W = 124;
+
+interface PauseData {
+  parentKey?: string;
+}
+
+interface PausableParent extends Phaser.Scene {
+  resumeFromPause(): void;
+  quitFromPause(): void;
+}
+
+interface PauseKeys {
+  up: Phaser.Input.Keyboard.Key[];
+  down: Phaser.Input.Keyboard.Key[];
+  confirm: Phaser.Input.Keyboard.Key[];
+  resume: Phaser.Input.Keyboard.Key[];
+}
+
+export class PauseScene extends Phaser.Scene {
+  private parentKey = 'LevelScene';
+  private keys!: PauseKeys;
+  private selected = 0;
+  private labels: Phaser.GameObjects.Text[] = [];
+  private highlight!: Phaser.GameObjects.Rectangle;
+  private controlGuardMs = 0;
+
+  constructor() {
+    super('PauseScene');
+  }
+
+  init(data: PauseData = {}): void {
+    this.parentKey = data.parentKey ?? 'LevelScene';
+  }
+
+  create(): void {
+    this.selected = 0;
+    this.labels = [];
+    this.controlGuardMs = 180;
+
+    setupFixedHiDpiCamera(this);
+    this.cameras.main.setBackgroundColor('rgba(0, 0, 0, 0)');
+
+    this.add
+      .rectangle(0, 0, VIEW_W, VIEW_H, 0x070a12, 0.14)
+      .setOrigin(0, 0)
+      .setDepth(0);
+
+    const g = this.add.graphics().setDepth(1).setAlpha(0.48);
+    drawPixelPanel(g, PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
+
+    this.add
+      .text(VIEW_W / 2, 78, fr.pause.title, {
+        fontFamily: FONT_SANS,
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#ffd95e',
+      })
+      .setOrigin(0.5)
+      .setDepth(3);
+
+    this.highlight = this.add
+      .rectangle(VIEW_W / 2, ROW_Y[0], ROW_W, 16, 0xffd95e)
+      .setDepth(2);
+
+    const options = [fr.pause.resume, fr.pause.quit];
+    options.forEach((label, index) => {
+      const y = ROW_Y[index];
+      const text = this.add
+        .text(138, y, label, {
+          fontFamily: FONT_SANS,
+          fontSize: '8px',
+          fontStyle: 'bold',
+          color: '#fff6d8',
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(3);
+      this.labels.push(text);
+
+      const zone = this.add
+        .zone(VIEW_W / 2, y, ROW_W, 16)
+        .setInteractive({ useHandCursor: true });
+      zone.on('pointerover', () => {
+        if (this.controlGuardMs > 0) return;
+        this.select(index);
+      });
+      zone.on('pointerdown', () => {
+        if (this.controlGuardMs > 0) return;
+        this.select(index);
+        this.activate();
+      });
+    });
+
+    this.add
+      .text(VIEW_W / 2, 132, fr.pause.hint, {
+        fontFamily: FONT_SANS,
+        fontSize: '5px',
+        color: '#9aa3b8',
+      })
+      .setOrigin(0.5)
+      .setDepth(3);
+
+    this.add
+      .text(VIEW_W / 2, 142, fr.pause.resumeHint, {
+        fontFamily: FONT_SANS,
+        fontSize: '5px',
+        color: '#9aa3b8',
+      })
+      .setOrigin(0.5)
+      .setDepth(3);
+
+    this.setupKeys();
+    this.select(0);
+  }
+
+  update(_time: number, delta: number): void {
+    if (this.controlGuardMs > 0) {
+      this.controlGuardMs = Math.max(0, this.controlGuardMs - delta);
+      return;
+    }
+    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
+      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+
+    if (pressed(this.keys.resume)) {
+      this.resumeGame();
+      return;
+    }
+    if (pressed(this.keys.up) || pressed(this.keys.down)) {
+      this.select(this.selected === 0 ? 1 : 0);
+    } else if (pressed(this.keys.confirm)) {
+      this.activate();
+    }
+  }
+
+  private setupKeys(): void {
+    const kb = this.input.keyboard;
+    if (!kb) throw new Error('Clavier indisponible');
+    const add = (name: string) => kb.addKey(name);
+    this.keys = {
+      up: [add('UP'), add('Z'), add('W')],
+      down: [add('DOWN'), add('S')],
+      confirm: [add('ENTER'), add('SPACE')],
+      resume: [add('ESC'), add('P')],
+    };
+  }
+
+  private select(index: number): void {
+    this.selected = index;
+    this.highlight.setY(ROW_Y[index]);
+    this.labels.forEach((label, i) => {
+      label.setColor(i === index ? '#2b2140' : '#fff6d8');
+    });
+  }
+
+  private activate(): void {
+    if (this.selected === 0) this.resumeGame();
+    else this.quitToMap();
+  }
+
+  private resumeGame(): void {
+    const parent = this.scene.get(this.parentKey) as PausableParent;
+    this.scene.stop();
+    parent.resumeFromPause();
+  }
+
+  private quitToMap(): void {
+    const parent = this.scene.get(this.parentKey) as PausableParent;
+    this.scene.stop();
+    parent.quitFromPause();
+  }
+}

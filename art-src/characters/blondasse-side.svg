@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 360" width="320" height="360"
+     data-id="blondasse-side" data-pixel-width="32" data-pixel-height="36"
+     data-frames="idle-0=idle;walk-0=stride-a;walk-1=passing;walk-2=stride-b;walk-3=passing" data-split-row="30">
+  <!-- Legs -->
+  <g data-pose="idle">
+    <rect x="112" y="298" width="38" height="38" rx="12" fill="#232d4d"/>
+    <rect x="100" y="326" width="70" height="30" rx="14" fill="#16151d"/>
+    <rect x="134" y="296" width="42" height="40" rx="13" fill="#34426b"/>
+    <rect x="128" y="328" width="76" height="29" rx="14" fill="#1f1830"/>
+    <rect x="134" y="348" width="62" height="9" rx="4" fill="#39324f"/>
+  </g>
+  <g data-pose="passing">
+    <rect x="118" y="298" width="38" height="38" rx="12" fill="#232d4d"/>
+    <rect x="106" y="326" width="70" height="30" rx="14" fill="#16151d"/>
+    <rect x="132" y="296" width="42" height="40" rx="13" fill="#34426b"/>
+    <rect x="124" y="324" width="76" height="30" rx="14" fill="#1f1830"/>
+    <rect x="130" y="344" width="62" height="9" rx="4" fill="#39324f"/>
+  </g>
+  <g data-pose="stride-a">
+    <g transform="rotate(16 134 300)">
+      <rect x="112" y="298" width="38" height="36" rx="12" fill="#232d4d"/>
+      <rect x="98" y="326" width="70" height="30" rx="14" fill="#16151d"/>
+      <rect x="104" y="346" width="56" height="9" rx="4" fill="#39324f"/>
+    </g>
+    <g transform="rotate(-16 154 300)">
+      <rect x="134" y="296" width="42" height="36" rx="13" fill="#34426b"/>
+      <rect x="130" y="328" width="76" height="29" rx="14" fill="#1f1830"/>
+      <rect x="136" y="348" width="62" height="9" rx="4" fill="#39324f"/>
+    </g>
+  </g>
+  <g data-pose="stride-b">
+    <g transform="rotate(-16 134 300)">
+      <rect x="112" y="298" width="38" height="36" rx="12" fill="#232d4d"/>
+      <rect x="104" y="326" width="70" height="30" rx="14" fill="#16151d"/>
+      <rect x="110" y="346" width="56" height="9" rx="4" fill="#39324f"/>
+    </g>
+    <g transform="rotate(16 154 300)">
+      <rect x="134" y="296" width="42" height="36" rx="13" fill="#34426b"/>
+      <rect x="136" y="328" width="76" height="29" rx="14" fill="#1f1830"/>
+      <rect x="142" y="348" width="62" height="9" rx="4" fill="#39324f"/>
+    </g>
+  </g>
+
+  <!-- Violet tunic (profile) -->
+  <path fill="#3b2d63" d="M118 176 C88 184 70 206 68 232 L70 296 L208 296 L216 236 C214 204 192 184 162 176 Z"/>
+  <path fill="#271e47" d="M118 178 C90 186 72 206 70 232 L70 294 L94 294 C84 262 92 214 120 180 Z"/>
+  <rect x="72" y="278" width="142" height="12" fill="#ffc84a"/>
+  <rect x="72" y="288" width="142" height="8" fill="#c28f22"/>
+  <!-- Belt & gold buckle -->
+  <rect x="68" y="246" width="150" height="18" fill="#1f1830"/>
+  <rect x="74" y="249" width="138" height="4" fill="#39324f"/>
+  <circle cx="100" cy="255" r="6" fill="#ffc84a"/>
+  <rect x="180" y="242" width="30" height="26" rx="7" fill="#ffc84a"/>
+  <rect x="189" y="249" width="12" height="12" rx="3" fill="#c28f22"/>
+
+  <!-- Fur mantle -->
+  <ellipse cx="140" cy="206" rx="86" ry="26" fill="#b39872"/>
+  <g fill="#ead9b8">
+    <circle cx="74" cy="196" r="20"/>
+    <circle cx="102" cy="188" r="22"/>
+    <circle cx="134" cy="186" r="22"/>
+    <circle cx="166" cy="192" r="20"/>
+    <circle cx="192" cy="204" r="18"/>
+    <ellipse cx="136" cy="196" rx="64" ry="20"/>
+  </g>
+  <g fill="#b39872">
+    <ellipse cx="86" cy="218" rx="16" ry="7"/>
+    <ellipse cx="124" cy="222" rx="16" ry="7"/>
+    <ellipse cx="162" cy="220" rx="16" ry="7"/>
+  </g>
+
+  <!-- Neck & head -->
+  <rect x="136" y="150" width="38" height="46" fill="#ffd2a8"/>
+  <ellipse cx="156" cy="100" rx="88" ry="80" fill="#ffd2a8"/>
+
+  <!-- Long blonde hair (back) -->
+  <path fill="#d4a52e" d="M112 42 C56 56 26 112 32 172 C38 202 52 222 72 232 C94 236 110 222 114 202 C94 164 90 110 120 68 Z"/>
+  <path fill="#ffd95e" d="M110 60 C68 84 52 138 56 188 C60 206 68 218 82 224 C96 226 104 214 106 200 C88 164 90 112 120 72 Z"/>
+  <g fill="none" stroke="#d4a52e" stroke-width="7" stroke-linecap="round">
+    <path d="M78 96 C62 138 60 182 68 212"/>
+    <path d="M96 76 C78 104 72 140 74 170"/>
+  </g>
+  <ellipse cx="126" cy="116" rx="14" ry="17" fill="#ffd2a8"/>
+  <ellipse cx="124" cy="118" rx="6" ry="8" fill="#e8a97e"/>
+
+  <!-- Blonde beard -->
+  <path fill="#ffd95e" d="M116 128 C104 164 122 200 162 218 L180 244 L202 220 C236 208 262 180 260 142 C252 158 230 170 206 170 C174 170 140 154 116 128 Z"/>
+  <g fill="none" stroke="#d4a52e" stroke-width="8" stroke-linecap="round">
+    <path d="M140 158 C148 182 164 200 182 210"/>
+    <path d="M236 154 C228 180 212 198 194 210"/>
+    <path d="M176 178 C182 192 190 202 198 208"/>
+  </g>
+
+  <!-- Nose & grin -->
+  <circle cx="244" cy="138" r="14" fill="#ffd2a8"/>
+  <ellipse cx="243" cy="141" rx="8" ry="6" fill="#e8a97e"/>
+
+
+  <!-- Blonde mustache -->
+  <path fill="#ffd95e" d="M154 154 C176 138 212 136 242 150 C226 162 196 166 166 164 Z"/>
+  <path fill="none" stroke="#d4a52e" stroke-width="6" stroke-linecap="round" d="M168 158 C192 162 216 156 234 148"/>
+  <!-- Closed grin (below mustache) -->
+  <path fill="none" stroke="#1f1830" stroke-width="8" stroke-linecap="round" d="M180 170 C194 182 220 180 234 164"/>
+
+  <!-- Braid, gold ring, tuft -->
+  <path fill="#ffd95e" d="M184 214 C176 236 182 256 200 270 L222 270 C236 256 240 236 230 214 Z"/>
+  <g fill="none" stroke="#d4a52e" stroke-width="8" stroke-linecap="round">
+    <path d="M182 230 L232 242"/>
+    <path d="M186 252 L228 260"/>
+  </g>
+  <ellipse cx="210" cy="274" rx="24" ry="13" fill="#c28f22"/>
+  <ellipse cx="210" cy="271" rx="20" ry="9" fill="#ffc84a"/>
+  <path fill="#ffd95e" d="M194 284 C194 298 200 308 210 316 C220 308 226 298 226 284 Z"/>
+  <path fill="none" stroke="#d4a52e" stroke-width="6" stroke-linecap="round" d="M204 288 C205 298 208 304 211 308"/>
+
+  <!-- Eye -->
+  <ellipse cx="192" cy="128" rx="12" ry="15" fill="#1f1830"/>
+  <circle cx="188" cy="122" r="5.5" fill="#fbf8f0"/>
+  <circle cx="196" cy="133" r="2.5" fill="#fbf8f0"/>
+
+  <!-- Horns (behind helmet) -->
+  <path fill="#1f1830" d="M242 68 C272 60 298 42 310 8 C286 16 256 28 236 38 C226 46 228 58 242 68 Z"/>
+  <path fill="#fff0c8" d="M246 60 C272 54 292 40 304 18 C284 24 262 34 246 40 C236 46 236 54 246 60 Z"/>
+  <path fill="none" stroke="#d9b97a" stroke-width="6" stroke-linecap="round" d="M252 50 C270 44 286 34 298 22"/>
+  <path fill="#1f1830" d="M130 108 C74 104 22 74 4 12 C48 20 90 38 122 52 C138 66 144 90 130 108 Z"/>
+  <path fill="#fff0c8" d="M122 92 C80 88 42 66 22 28 C56 36 88 50 114 62 C128 72 132 86 122 92 Z"/>
+  <path fill="none" stroke="#d9b97a" stroke-width="7" stroke-linecap="round" d="M32 44 C58 66 86 82 120 88"/>
+
+  <!-- Helmet (covers top of head) -->
+  <path fill="#4a4e6e" d="M92 106 C90 44 122 12 168 12 C214 12 248 44 250 104 Z"/>
+  <path fill="#7b81a6" d="M120 86 C122 52 140 32 170 26 C148 40 134 58 130 90 Z"/>
+  <rect x="90" y="86" width="170" height="22" rx="10" fill="#ffc84a"/>
+  <rect x="96" y="100" width="158" height="8" rx="4" fill="#c28f22"/>
+  <circle cx="112" cy="93" r="5" fill="#c28f22"/>
+  <circle cx="168" cy="94" r="5" fill="#c28f22"/>
+  <circle cx="226" cy="93" r="5" fill="#c28f22"/>
+
+  <!-- Near arm -->
+  <g data-pose="idle"><g transform="rotate(6 116 200)">
+    <rect x="100" y="196" width="32" height="38" rx="13" fill="#271e47"/>
+    <rect x="98" y="218" width="36" height="14" rx="6" fill="#ffc84a"/>
+    <circle cx="116" cy="238" r="15" fill="#ffd2a8"/>
+    <ellipse cx="115" cy="244" rx="10" ry="5" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="passing"><g transform="rotate(0 116 200)">
+    <rect x="100" y="196" width="32" height="38" rx="13" fill="#271e47"/>
+    <rect x="98" y="218" width="36" height="14" rx="6" fill="#ffc84a"/>
+    <circle cx="116" cy="238" r="15" fill="#ffd2a8"/>
+    <ellipse cx="115" cy="244" rx="10" ry="5" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="stride-a"><g transform="rotate(20 116 200)">
+    <rect x="100" y="196" width="32" height="38" rx="13" fill="#271e47"/>
+    <rect x="98" y="218" width="36" height="14" rx="6" fill="#ffc84a"/>
+    <circle cx="116" cy="238" r="15" fill="#ffd2a8"/>
+    <ellipse cx="115" cy="244" rx="10" ry="5" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="stride-b"><g transform="rotate(-22 116 200)">
+    <rect x="100" y="196" width="32" height="38" rx="13" fill="#271e47"/>
+    <rect x="98" y="218" width="36" height="14" rx="6" fill="#ffc84a"/>
+    <circle cx="116" cy="238" r="15" fill="#ffd2a8"/>
+    <ellipse cx="115" cy="244" rx="10" ry="5" fill="#e8a97e"/>
+  </g></g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 12" width="220" height="120" data-id="beuz-guitar" data-pixel-width="22" data-pixel-height="12" shape-rendering="geometricPrecision">
+  <!-- Neck -->
+  <path d="M9.5 4.1h9.4a1.1 1.1 0 0 1 0 2.6H9.5a1 1 0 0 1 0-2.6Z" fill="#1f1830"/>
+  <path d="M10.2 4.6h8.1a.7.7 0 0 1 0 1.5h-8.1a.7.7 0 0 1 0-1.5Z" fill="#733c1e"/>
+  <path d="M12 4.6h.5v1.5H12ZM14 4.6h.5v1.5H14ZM16 4.6h.5v1.5H16ZM18 4.6h.5v1.5H18Z" fill="#ffd95e"/>
+  <!-- Headstock + tuning pegs -->
+  <path d="M18.6 3.1c2.4 0 3.3 1 3.3 2.9s-.9 2.9-3.3 2.9c-.5 0-.9-.4-.9-.9V4c0-.5.4-.9.9-.9Z" fill="#1f1830"/>
+  <path d="M19.2 3.7c1.5 0 2.1.6 2.1 2.3s-.6 2.3-2.1 2.3c-.2 0-.4-.2-.4-.4V4.1c0-.2.2-.4.4-.4Z" fill="#3f7cc9"/>
+  <circle cx="20.2" cy="4.5" r="0.55" fill="#ffd95e"/>
+  <circle cx="20.2" cy="7.5" r="0.55" fill="#ffd95e"/>
+  <!-- Body: dark outline, magenta fill, dark lower shade -->
+  <path d="M1.6 2C3.8.9 6.6 1.5 8 2.4c1.8-.2 3 .8 3.3 2.4v2.4c-.3 1.6-1.5 2.6-3.3 2.4-1.4.9-4.2 1.5-6.4.4C.1 9.2 0 7.8.4 6 .0 4.2.1 2.8 1.6 2Z" fill="#1f1830"/>
+  <path d="M2 2.8c1.9-.9 4.3-.5 5.7.4 1.5-.1 2.5.7 2.7 1.9v1.8c-.2 1.2-1.2 2-2.7 1.9-1.4.9-3.8 1.3-5.7.4C.9 8.6.8 7.5 1.1 6 .8 4.5.9 3.4 2 2.8Z" fill="#e02358"/>
+  <path d="M2 9.2c1.9.9 4.3.5 5.7-.4 1.5.1 2.5-.7 2.7-1.9v.5c-.2 1.2-1.2 2-2.7 1.9-1.4.9-3.8 1.3-5.7.4-.6-.3-1-.7-1.1-1.1.3.3.7.5 1.1.6Z" fill="#a21440"/>
+  <!-- Pickguard -->
+  <path d="M2.6 3.6c1.6-.7 3.4-.4 4.5.3.9-.1 1.5.4 1.6 1.3v1.6c-.1.9-.7 1.4-1.6 1.3-1.1.7-2.9 1-4.5.3-.8-.4-.8-1.2-.6-2.4-.2-1.2-.2-2 .6-2.4Z" fill="#fbf8f0"/>
+  <!-- Pickups -->
+  <path d="M3.3 4.6h1.6v2.8H3.3Zm.3.4h1v2h-1Z" fill="#1f1830"/>
+  <path d="M6 4.6h1.6v2.8H6Zm.3.4h1v2h-1Z" fill="#1f1830"/>
+  <path d="M3.9 5h.4v2h-.4ZM6.6 5h.4v2h-.4Z" fill="#ffc84a"/>
+  <!-- Bridge, knobs, highlight -->
+  <path d="M1.2 6.7h1.5v.9H1.2Z" fill="#ffd95e"/>
+  <circle cx="9.2" cy="5.7" r="0.5" fill="#ffd95e"/>
+  <circle cx="9.2" cy="7.1" r="0.5" fill="#36c2b8"/>
+  <path d="M2.5 3.3c1.1-.5 2.3-.5 3.3-.2" fill="none" stroke="#ffd95e" stroke-width="0.5" stroke-linecap="round"/>
+</svg>

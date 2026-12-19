@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280"
+     data-id="gri-side" data-pixel-width="24" data-pixel-height="28"
+     data-frames="idle-0=idle;walk-0=stride-a;walk-1=passing;walk-2=stride-b;walk-3=passing" data-split-row="22">
+  <!-- Legs -->
+  <g data-pose="idle">
+    <rect x="90" y="222" width="28" height="32" rx="9" fill="#232d4d"/>
+    <rect x="82" y="247" width="54" height="30" rx="13" fill="#39324f"/>
+    <rect x="106" y="220" width="30" height="34" rx="10" fill="#34426b"/>
+    <rect x="98" y="247" width="62" height="30" rx="14" fill="#1f1830"/>
+    <rect x="104" y="267" width="48" height="8" rx="4" fill="#39324f"/>
+  </g>
+  <g data-pose="passing">
+    <rect x="94" y="222" width="28" height="32" rx="9" fill="#232d4d"/>
+    <rect x="86" y="247" width="54" height="30" rx="13" fill="#39324f"/>
+    <rect x="102" y="220" width="30" height="34" rx="10" fill="#34426b"/>
+    <rect x="94" y="245" width="62" height="30" rx="14" fill="#1f1830"/>
+    <rect x="100" y="265" width="48" height="8" rx="4" fill="#39324f"/>
+  </g>
+  <g data-pose="stride-a">
+    <g transform="rotate(16 110 226)">
+      <rect x="88" y="222" width="28" height="32" rx="9" fill="#232d4d"/>
+      <rect x="78" y="247" width="54" height="30" rx="13" fill="#39324f"/>
+    </g>
+    <g transform="rotate(-16 122 226)">
+      <rect x="106" y="220" width="30" height="34" rx="10" fill="#34426b"/>
+      <rect x="100" y="247" width="62" height="30" rx="14" fill="#1f1830"/>
+      <rect x="106" y="267" width="48" height="8" rx="4" fill="#39324f"/>
+    </g>
+  </g>
+  <g data-pose="stride-b">
+    <g transform="rotate(-16 110 226)">
+      <rect x="88" y="222" width="28" height="32" rx="9" fill="#232d4d"/>
+      <rect x="80" y="247" width="54" height="30" rx="13" fill="#39324f"/>
+    </g>
+    <g transform="rotate(16 122 226)">
+      <rect x="106" y="220" width="30" height="34" rx="10" fill="#34426b"/>
+      <rect x="100" y="247" width="62" height="30" rx="14" fill="#1f1830"/>
+      <rect x="106" y="267" width="48" height="8" rx="4" fill="#39324f"/>
+    </g>
+  </g>
+
+  <!-- Gendarme jacket (profile) -->
+  <path fill="#3a63b8" d="M96 164 C70 172 56 190 54 204 L54 220 L170 220 L174 204 C172 190 156 172 128 164 Z"/>
+  <path fill="#27447f" d="M96 166 C72 174 58 190 56 204 L54 220 L74 220 C66 202 72 182 98 168 Z"/>
+  <!-- Collar -->
+  <rect x="96" y="148" width="50" height="22" rx="9" fill="#27447f"/>
+  <circle cx="112" cy="159" r="5" fill="#ffc84a"/>
+  <circle cx="136" cy="159" r="5" fill="#ffc84a"/>
+  <!-- Gold buttons -->
+  <circle cx="146" cy="182" r="7" fill="#ffc84a"/>
+  <circle cx="146" cy="182" r="3" fill="#c28f22"/>
+  <circle cx="148" cy="195" r="7" fill="#ffc84a"/>
+  <circle cx="148" cy="195" r="3" fill="#c28f22"/>
+  <!-- Belt & buckle -->
+  <rect x="54" y="204" width="118" height="16" fill="#1f1830"/>
+  <rect x="76" y="206" width="10" height="12" fill="#39324f"/>
+  <rect x="118" y="206" width="10" height="12" fill="#39324f"/>
+  <rect x="138" y="199" width="32" height="26" rx="7" fill="#ffc84a"/>
+  <rect x="147" y="207" width="14" height="10" rx="3" fill="#c28f22"/>
+
+  <!-- Neck & head -->
+  <rect x="104" y="132" width="32" height="34" fill="#ffd2a8"/>
+  <ellipse cx="118" cy="100" rx="74" ry="62" fill="#ffd2a8"/>
+  <!-- Short brown hair below the kepi (back, temple, nape) -->
+  <path fill="#82502c" d="M 50 60 L 108 60 C 104 74 94 84 82 90 C 72 96 64 104 62 116 C 62 126 68 134 78 140 C 64 148 50 140 44 124 C 38 106 42 82 50 60 Z"/>
+  <path fill="none" stroke="#57331a" stroke-width="6" stroke-linecap="round" d="M 56 92 C 52 106 54 120 60 130"/>
+  <!-- Ear over hair -->
+  <ellipse cx="92" cy="110" rx="12" ry="15" fill="#ffd2a8"/>
+  <ellipse cx="90" cy="112" rx="6" ry="8" fill="#e8a97e"/>
+
+  <!-- Brow, eye, nose, smile -->
+  <path fill="none" stroke="#82502c" stroke-width="7" stroke-linecap="round" d="M130 85 C142 81 156 81 168 85"/>
+  <ellipse cx="148" cy="108" rx="11" ry="14" fill="#1f1830"/>
+  <circle cx="144" cy="102" r="5" fill="#fbf8f0"/>
+  <circle cx="152" cy="113" r="2.5" fill="#fbf8f0"/>
+  <circle cx="188" cy="120" r="11" fill="#ffd2a8"/>
+  <ellipse cx="187" cy="123" rx="6" ry="4" fill="#e8a97e"/>
+  <path fill="none" stroke="#1f1830" stroke-width="6" stroke-linecap="round" d="M146 138 C152 145 162 145 168 138"/>
+
+  <!-- Kepi -->
+  <rect x="34" y="12" width="172" height="46" rx="22" fill="#3a63b8"/>
+  <rect x="36" y="42" width="168" height="20" rx="6" fill="#ffc84a"/>
+  <rect x="40" y="54" width="160" height="8" rx="4" fill="#c28f22"/>
+  <!-- Visor (profile, pointing right) -->
+  <path fill="#1f1830" d="M92 48 C150 44 206 50 232 66 C230 80 210 84 188 82 C162 75 124 73 96 77 Z"/>
+  <path fill="none" stroke="#39324f" stroke-width="6" stroke-linecap="round" d="M124 62 C156 58 190 60 214 68"/>
+
+  <!-- Near arm -->
+  <g data-pose="idle"><g transform="rotate(6 110 178)">
+    <rect x="96" y="176" width="28" height="30" rx="12" fill="#27447f"/>
+    <rect x="94" y="196" width="32" height="11" rx="5" fill="#ffc84a"/>
+    <circle cx="110" cy="208" r="13" fill="#ffd2a8"/>
+    <ellipse cx="109" cy="213" rx="8" ry="4" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="passing"><g transform="rotate(0 110 178)">
+    <rect x="96" y="176" width="28" height="30" rx="12" fill="#27447f"/>
+    <rect x="94" y="196" width="32" height="11" rx="5" fill="#ffc84a"/>
+    <circle cx="110" cy="208" r="13" fill="#ffd2a8"/>
+    <ellipse cx="109" cy="213" rx="8" ry="4" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="stride-a"><g transform="rotate(22 110 178)">
+    <rect x="96" y="176" width="28" height="30" rx="12" fill="#27447f"/>
+    <rect x="94" y="196" width="32" height="11" rx="5" fill="#ffc84a"/>
+    <circle cx="110" cy="208" r="13" fill="#ffd2a8"/>
+    <ellipse cx="109" cy="213" rx="8" ry="4" fill="#e8a97e"/>
+  </g></g>
+  <g data-pose="stride-b"><g transform="rotate(-24 110 178)">
+    <rect x="96" y="176" width="28" height="30" rx="12" fill="#27447f"/>
+    <rect x="94" y="196" width="32" height="11" rx="5" fill="#ffc84a"/>
+    <circle cx="110" cy="208" r="13" fill="#ffd2a8"/>
+    <ellipse cx="109" cy="213" rx="8" ry="4" fill="#e8a97e"/>
+  </g></g>
+</svg>

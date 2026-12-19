@@ -1,0 +1,757 @@
+import type { BackdropTheme } from '../art/backdrops';
+import { TILE } from '../config/constants';
+import { fr } from '../i18n/fr';
+import type { BossId } from '../systems/bossRules';
+import type { LevelDefinition, SublevelDefinition } from './types';
+
+export type StageStyle = 'bridges' | 'towers' | 'stairs' | 'floating' | 'mixed' | 'hills';
+
+export interface StageConfig {
+  id: string;
+  backdrop: BackdropTheme;
+  width: number;
+  seed: number;
+  style?: StageStyle;
+  groundVar?: number;
+  pits?: number;
+  platforms?: number;
+  blocks?: number;
+  spikes?: number;
+  enemies?: number;
+  enemyWeights?: readonly [number, number, number];
+  sublevels: number;
+  decoys?: number;
+  contents?: readonly string[];
+  timeLimit?: number;
+  boss?: BossId;
+  outro?: string;
+  sky?: number;
+}
+
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+interface Pit {
+  start: number;
+  end: number;
+}
+
+interface PlatformInfo {
+  x: number;
+  row: number;
+  len: number;
+}
+
+const MAIN_HEIGHT = 14;
+const MAIN_BASE_ROW = 12;
+export const ARENA_COLS = 16;
+const DEFAULT_CONTENTS: readonly string[] = ['C', 'N', 'S', 'R', '?', '?', '?', '?'];
+
+function pickWeighted(rng: () => number, weights: readonly number[]): number {
+  const total = weights.reduce((sum, w) => sum + Math.max(0, w), 0);
+  if (total <= 0) return 0;
+  let roll = rng() * total;
+  for (let i = 0; i < weights.length; i++) {
+    roll -= Math.max(0, weights[i]);
+    if (roll <= 0) return i;
+  }
+  return weights.length - 1;
+}
+
+function generatorPits(
+  rng: () => number,
+  width: number,
+  count: number,
+  groundTop: Array<number | null>,
+): Pit[] {
+  const pits: Pit[] = [];
+  const base = MAIN_BASE_ROW;
+  for (let attempt = 0; attempt < count * 8 && pits.length < count; attempt++) {
+    const pitWidth = rng() < 0.6 ? 2 : 3;
+    const start = 24 + Math.floor(rng() * Math.max(1, width - 64));
+    const end = start + pitWidth - 1;
+    if (end > width - 28) continue;
+    if (pits.some((p) => start <= p.end + 12 && end >= p.start - 12)) continue;
+    const left = groundTop[start - 1];
+    if (left === null) continue;
+    const level = Math.min(left, base);
+    for (let x = start - 4; x < start; x++) if (x >= 12) groundTop[x] = level;
+    for (let x = end + 1; x <= end + 4; x++) if (x < width - 12) groundTop[x] = level;
+    for (let x = start; x <= end; x++) groundTop[x] = null;
+    pits.push({ start, end });
+  }
+  return pits;
+}
+
+export function generateStage(cfg: StageConfig): LevelDefinition {
+  const rng = mulberry32(cfg.seed);
+  const width = cfg.width;
+  const height = MAIN_HEIGHT;
+  const base = MAIN_BASE_ROW;
+  const grid: string[][] = Array.from({ length: height }, () =>
+    Array.from({ length: width }, () => '.'),
+  );
+  const groundTop: Array<number | null> = new Array(width).fill(base);
+  const clearZones = new Set<string>();
+  const zoneKey = (x: number, y: number): string => `${x},${y}`;
+
+  const inBounds = (x: number, y: number): boolean =>
+    x >= 0 && x < width && y >= 0 && y < height;
+
+  const isOpen = (x: number, y: number): boolean => {
+    if (!inBounds(x, y)) return false;
+    if (grid[y][x] !== '.') return false;
+    if (clearZones.has(zoneKey(x, y))) return false;
+    const g = groundTop[x];
+    if (g !== null && y >= g) return false;
+    return true;
+  };
+  const place = (x: number, y: number, ch: string): boolean => {
+    if (!isOpen(x, y)) return false;
+    grid[y][x] = ch;
+    return true;
+  };
+  const reserveZone = (x0: number, x1: number, y0: number, y1: number): void => {
+    for (let y = Math.max(0, y0); y <= y1; y++) {
+      for (let x = Math.max(0, x0); x <= Math.min(width - 1, x1); x++) {
+        clearZones.add(zoneKey(x, y));
+      }
+    }
+  };
+  const topAt = (x: number): number | null => groundTop[clamp(x, 0, width - 1)];
+
+  // ---- Terrain profile (gentle steps up to 2 tiles) ----
+  const groundVar = clamp(cfg.groundVar ?? 2, 0, 2);
+  const minRow = base - groundVar;
+  let row = base;
+  let c = 12;
+  while (c < width - 14) {
+    const segLen = 7 + Math.floor(rng() * 11);
+    if (c > 16 && rng() < 0.55) {
+      const step = rng() < 0.5 ? -1 : 1;
+      row = clamp(row + step * (1 + Math.floor(rng() * 2)), minRow, base);
+    }
+    const end = Math.min(width - 14, c + segLen);
+    for (; c < end; c++) groundTop[c] = row;
+  }
+  for (let x = width - 14; x < width; x++) groundTop[x] = base;
+  for (let x = 0; x < 12; x++) groundTop[x] = base;
+  // Boss stages reserve a flat 16-column arena (the last screen) plus a short
+  // flat approach; nothing but the goal flag may be placed there.
+  const arenaStartCol = width - ARENA_COLS;
+  if (cfg.boss) {
+    for (let x = Math.max(12, arenaStartCol - 2); x < width; x++) groundTop[x] = base;
+  }
+
+  const pitCount = cfg.pits ?? Math.round(width / 45);
+  const pits = generatorPits(rng, width, pitCount, groundTop);
+
+  // ---- Goal & spawn ----
+  const goalCol = width - 5;
+  place(goalCol, (topAt(goalCol) ?? base) - 1, 'G');
+  const spawnCol = 3;
+  if (cfg.boss) reserveZone(arenaStartCol - 2, width - 1, 0, base - 1);
+
+  // ---- Computers (USB + decoys) with generous, reserved clear zones ----
+  interface ComputerSlot {
+    col: number;
+    row: number;
+    kind: 'usb' | 'plain';
+    subIndex: number;
+  }
+  const computers: ComputerSlot[] = [];
+  const findFlatCol = (target: number, used: number[]): number => {
+    let best = -1;
+    let bestDist = 9999;
+    for (let x = 15; x < width - 16; x++) {
+      const g = groundTop[x];
+      if (g === null) continue;
+      let flat = true;
+      for (let dx = -2; dx <= 2; dx++) {
+        if (groundTop[x + dx] !== g) {
+          flat = false;
+          break;
+        }
+      }
+      if (!flat) continue;
+      if (used.some((u) => Math.abs(u - x) < 12)) continue;
+      if (!isOpen(x, g - 1)) continue;
+      const d = Math.abs(x - target);
+      if (d < bestDist) {
+        bestDist = d;
+        best = x;
+      }
+    }
+    return best;
+  };
+  const addComputer = (target: number, kind: 'usb' | 'plain', subIndex: number): void => {
+    const used = computers.map((comp) => comp.col);
+    const col = findFlatCol(target, used);
+    if (col < 0) return;
+    const g = groundTop[col]!;
+    const ch = kind === 'usb' ? String(subIndex + 1) : 'w';
+    if (!place(col, g - 1, ch)) return;
+    computers.push({ col, row: g - 1, kind, subIndex });
+    // Keep a 5-column-wide, 6-row-tall air box around every computer so
+    // normal and grown Beuz can always approach, jump onto/over it and land.
+    reserveZone(col - 2, col + 2, g - 6, g - 1);
+  };
+  const usbTargets = cfg.sublevels >= 2 ? [0.3, 0.64] : [0.44];
+  for (let i = 0; i < cfg.sublevels; i++) {
+    addComputer(Math.round(width * (usbTargets[i] ?? 0.44)), 'usb', i);
+  }
+  const decoyCount = cfg.decoys ?? 1;
+  const decoyTargets = decoyCount >= 2 ? [0.16, 0.8] : [0.82];
+  for (let i = 0; i < decoyCount; i++) {
+    addComputer(Math.round(width * (decoyTargets[i] ?? 0.82)), 'plain', -1);
+  }
+
+  // ---- USB keys (one per USB computer, in a clean pickup shaft) ----
+  const placeKeyAt = (col: number, g: number): boolean => {
+    for (let y = Math.max(0, g - 5); y <= g - 1; y++) {
+      if (!isOpen(col, y)) return false;
+    }
+    for (const kr of [g - 2, g - 3, g - 4]) {
+      if (kr < 1 || !isOpen(col, kr)) continue;
+      if (!place(col, kr, 'u')) continue;
+      reserveZone(col, col, Math.max(0, g - 5), g - 1);
+      return true;
+    }
+    return false;
+  };
+  for (const comp of computers) {
+    if (comp.kind !== 'usb') continue;
+    let placed = false;
+    for (let attempt = 0; attempt < 24 && !placed; attempt++) {
+      const keyCol = comp.col - (6 + Math.floor(rng() * 9)) - Math.floor(attempt / 2);
+      if (keyCol < 5) continue;
+      const g = groundTop[keyCol];
+      if (g === null) continue;
+      placed = placeKeyAt(keyCol, g);
+    }
+    for (let x = 5; x < comp.col && !placed; x++) {
+      const g = groundTop[x];
+      if (g === null) continue;
+      placed = placeKeyAt(x, g);
+    }
+  }
+
+  // ---- Sky climbs: zig-zag platform ladders hiding a cache up high ----
+  // Each climb is a 6-column-wide air shaft (4-column footprint + approach
+  // column) reserved so later obstacles never block it. Steps climb rows
+  // 10 → 8 → 6 with single pads, then a 2-tile top platform at row 4
+  // (48 px step-ups; grown Beuz headroom verified by the reachability BFS).
+  // The top platform hides a bonus pickup (Star or RTT) + stacked collectibles.
+  const skyCount = cfg.sky ?? 0;
+  const skyShafts: Array<{ x0: number; x1: number }> = [];
+  let skyPlaced = 0;
+  if (skyCount > 0) {
+    const canBuildSky = (x0: number): boolean => {
+      if (x0 - 1 < 0 || x0 + 4 >= width) return false;
+      for (let x = x0 - 1; x <= x0 + 4; x++) {
+        if (groundTop[x] !== base) return false;
+      }
+      for (let x = x0 - 1; x <= x0 + 4; x++) {
+        for (let y = 2; y <= base - 1; y++) {
+          if (!isOpen(x, y)) return false;
+        }
+      }
+      return true;
+    };
+    for (let s = 0; s < skyCount; s++) {
+      let anchor = -1;
+      for (let attempt = 0; attempt < 120 && anchor < 0; attempt++) {
+        const cand = 16 + Math.floor(rng() * Math.max(1, width - 40));
+        if (canBuildSky(cand)) anchor = cand;
+      }
+      for (let cand = 16; cand <= width - 22 && anchor < 0; cand++) {
+        if (canBuildSky(cand)) anchor = cand;
+      }
+      if (anchor < 0) continue;
+      const x0 = anchor;
+      // Lower pads: (col +0,row 10), (+1,8), (+2,6).
+      for (let i = 0; i < 3; i++) {
+        place(x0 + i, 10 - i * 2, '=');
+      }
+      // Top platform at row 4 (cols +3,+4) - high enough to feel like the sky,
+      // low enough to stay clear of the HUD once the camera scrolls up.
+      place(x0 + 3, 4, '=');
+      place(x0 + 4, 4, '=');
+      // Walk-through collectibles on the way up.
+      for (let i = 0; i < 3; i++) {
+        place(x0 + i, 9 - i * 2, rng() < 0.55 ? 'o' : 'm');
+      }
+      // Hidden cache on the top platform: bonus pickup + collectible + stacked one.
+      place(x0 + 3, 3, skyPlaced % 2 === 0 ? 's' : 'r');
+      place(x0 + 4, 3, rng() < 0.55 ? 'o' : 'm');
+      place(x0 + 4, 2, rng() < 0.55 ? 'o' : 'm');
+      reserveZone(x0 - 1, x0 + 4, 2, base - 1);
+      skyShafts.push({ x0: x0 - 1, x1: x0 + 4 });
+      skyPlaced += 1;
+    }
+  }
+
+  // ---- Floating platforms ----
+  const platforms: PlatformInfo[] = [];
+  const tryPlatform = (x: number, rowY: number, len: number): boolean => {
+    if (x < 13 || x + len > width - 12 || rowY < 2) return false;
+    const gRef = groundTop[x];
+    if (gRef === null) return false;
+    // Stay over a single flat ground stretch (plus one column margin on each
+    // side) so platforms never create ceilings above a ground step or pit.
+    for (let k = x - 1; k <= x + len; k++) {
+      if (groundTop[k] !== gRef) return false;
+    }
+    if (rowY > gRef - 2) return false;
+    for (let k = 0; k < len; k++) {
+      const col = x + k;
+      if (!isOpen(col, rowY)) return false;
+      // Landing headroom for grown Beuz (2 free tiles above the platform).
+      if (!isOpen(col, rowY - 1) || !isOpen(col, rowY - 2)) return false;
+      // No platform stacked within two rows below (would leave < 48 px).
+      if (rowY + 1 < height && grid[rowY + 1][col] === '=') return false;
+      if (rowY + 2 < height && grid[rowY + 2][col] === '=') return false;
+    }
+    for (let k = 0; k < len; k++) place(x + k, rowY, '=');
+    platforms.push({ x, row: rowY, len });
+    // Low platforms (48 px top, only 24 px underneath) block the ground path:
+    // reserve clear jump corridors on both sides so grown Beuz can always hop
+    // onto them (no block/spike may be placed in the approach columns).
+    if (rowY === gRef - 2) {
+      reserveZone(x - 1, x - 1, gRef - 4, gRef - 1);
+      reserveZone(x + len, x + len, gRef - 4, gRef - 1);
+    }
+    return true;
+  };
+  const platformCount = cfg.platforms ?? Math.round(width / 26);
+  const styles: readonly StageStyle[] = ['bridges', 'towers', 'stairs', 'floating'];
+  for (let pi = 0; pi < platformCount * 10 && platforms.length < platformCount; pi++) {
+    const style: StageStyle =
+      cfg.style && cfg.style !== 'mixed' && cfg.style !== 'hills'
+        ? cfg.style
+        : cfg.style === 'hills'
+          ? rng() < 0.5
+            ? 'stairs'
+            : 'floating'
+          : styles[Math.floor(rng() * styles.length)];
+    const anchor = 14 + Math.floor(rng() * Math.max(1, width - 38));
+    if (style === 'stairs') {
+      const g = topAt(anchor) ?? base;
+      const r0 = g - 2;
+      const dir = rng() < 0.5 ? 1 : -1;
+      for (let s = 0; s < 3; s++) {
+        const sx = anchor + dir * s * 5;
+        tryPlatform(sx, r0 - s * 2, 3);
+      }
+    } else if (style === 'towers') {
+      const g = topAt(anchor) ?? base;
+      const r0 = g - 2;
+      tryPlatform(anchor, r0, 4);
+      tryPlatform(anchor + 5, r0 - 2, 4);
+      tryPlatform(anchor + 10, r0, 3);
+    } else if (style === 'bridges') {
+      const len = 5 + Math.floor(rng() * 4);
+      const g = topAt(anchor) ?? base;
+      tryPlatform(anchor, Math.max(2, g - 3), len);
+    } else {
+      const g = topAt(anchor) ?? base;
+      const rowY = Math.max(2, g - 2 - Math.floor(rng() * 2));
+      const len = 3 + Math.floor(rng() * 3);
+      tryPlatform(anchor, rowY, len);
+    }
+  }
+
+  // ---- Question / brick block clusters ----
+  const contents = cfg.contents ?? DEFAULT_CONTENTS;
+  const blockClusters = cfg.blocks ?? Math.max(contents.length, 6);
+  const templates: ReadonlyArray<ReadonlyArray<readonly [number, string]>> = [
+    [[0, 'c']],
+    [
+      [-1, 'b'],
+      [0, 'c'],
+      [1, 'b'],
+    ],
+    [
+      [-1, 'q'],
+      [0, 'c'],
+      [1, 'q'],
+    ],
+    [
+      [0, 'c'],
+      [1, 'b'],
+    ],
+    [
+      [-1, 'b'],
+      [0, 'c'],
+      [1, 'b'],
+      [2, 'b'],
+    ],
+  ];
+  const tryBlockCluster = (
+    center: number,
+    content: string,
+    template: ReadonlyArray<readonly [number, string]>,
+  ): boolean => {
+    const g = groundTop[center];
+    if (g === null) return false;
+    const rowY = g - 4;
+    if (rowY < 1) return false;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    for (const [dx] of template) {
+      minX = Math.min(minX, center + dx);
+      maxX = Math.max(maxX, center + dx);
+    }
+    if (minX - 1 < 0 || maxX + 1 >= width) return false;
+    // Flat ground with one column margin on each side: a block never hangs
+    // above a ground step or pit.
+    for (let x = minX - 1; x <= maxX + 1; x++) {
+      if (groundTop[x] !== g) return false;
+    }
+    for (const [dx] of template) {
+      const col = center + dx;
+      if (!isOpen(col, rowY)) return false;
+      if (rowY + 1 < height && grid[rowY + 1][col] === '=') return false;
+      if (rowY + 2 < height && grid[rowY + 2][col] === '=') return false;
+    }
+    for (const [dx, kind] of template) {
+      const ch = kind === 'c' ? content : kind === 'b' ? 'B' : '?';
+      place(center + dx, rowY, ch);
+    }
+    return true;
+  };
+  for (let i = 0; i < blockClusters; i++) {
+    const target = Math.round(16 + ((i + 0.5) / blockClusters) * (width - 34));
+    const content = contents[i % contents.length] ?? '?';
+    const template = templates[i % templates.length];
+    let placed = false;
+    for (let attempt = 0; attempt < 30 && !placed; attempt++) {
+      const center = clamp(target + (Math.floor(rng() * 11) - 5), 14, width - 17);
+      placed = tryBlockCluster(center, content, template);
+    }
+    for (let attempt = 0; attempt < width * 2 && !placed; attempt++) {
+      const center = 14 + Math.floor(rng() * Math.max(1, width - 28));
+      placed = tryBlockCluster(center, content, template);
+    }
+  }
+
+  // ---- Spikes (with a wide, solid-free jump box above, clear of pits) ----
+  const spikeGroups = cfg.spikes ?? Math.round(width / 60);
+  let spikePitMargin = 4;
+  let spikeGroupGap = 4;
+  const spikeRanges: Pit[] = [];
+  const lowPlatformApproach = new Set<number>();
+  for (const p of platforms) {
+    const pg = groundTop[p.x];
+    if (pg !== null && p.row === pg - 2) {
+      lowPlatformApproach.add(p.x - 1);
+      lowPlatformApproach.add(p.x + p.len);
+    }
+  }
+  const isSpikeOpen = (x: number, y: number): boolean => {
+    if (x < 0 || x >= width || y < 0 || y >= height) return false;
+    const g = groundTop[x];
+    if (g === null || y >= g) return false;
+    return grid[y][x] === '.';
+  };
+  const canPlaceSpike = (col: number, len: number, g: number): boolean => {
+    const end = col + len - 1;
+    if (col - 2 < 0 || end + 2 >= width) return false;
+    if (
+      pits.some(
+        (pit) => col <= pit.end + spikePitMargin && end >= pit.start - spikePitMargin,
+      )
+    ) {
+      return false;
+    }
+    if (
+      spikeRanges.some(
+        (range) => col <= range.end + spikeGroupGap && end >= range.start - spikeGroupGap,
+      )
+    ) {
+      return false;
+    }
+    if (computers.some((comp) => col <= comp.col + 2 && end >= comp.col - 2)) {
+      return false;
+    }
+    if (skyShafts.some((shaft) => col <= shaft.x1 && end >= shaft.x0)) return false;
+    for (let x = col; x <= end; x++) {
+      if (lowPlatformApproach.has(x)) return false;
+    }
+    for (let x = col - 1; x <= end + 1; x++) {
+      if (groundTop[x] !== g) return false;
+    }
+    for (let x = col - 2; x <= end + 2; x++) {
+      for (let y = Math.max(0, g - 6); y <= g - 2; y++) {
+        if (!isSpikeOpen(x, y)) return false;
+      }
+    }
+    for (let x = col; x <= end; x++) {
+      if (!isSpikeOpen(x, g - 1)) return false;
+    }
+    return true;
+  };
+  const placeSpikeGroup = (col: number, len: number, g: number): void => {
+    for (let k = 0; k < len; k++) place(col + k, g - 1, '^');
+    spikeRanges.push({ start: col, end: col + len - 1 });
+    spikesPlaced += 1;
+  };
+  let spikesPlaced = 0;
+  const placeSpikesPhase = (attempts: number): void => {
+    for (let attempt = 0; attempt < attempts && spikesPlaced < spikeGroups; attempt++) {
+      const col = 16 + Math.floor(rng() * Math.max(1, width - 40));
+      const g = groundTop[col];
+      if (g === null) continue;
+      const len = rng() < 0.55 ? 1 : 2;
+      if (!canPlaceSpike(col, len, g)) continue;
+      placeSpikeGroup(col, len, g);
+    }
+    if (spikesPlaced < spikeGroups) {
+      const span = Math.max(1, width - 32);
+      for (let offset = 0; offset < span && spikesPlaced < spikeGroups; offset++) {
+        const col = 16 + ((offset * 41) % span);
+        const g = groundTop[col];
+        if (g === null) continue;
+        const len = spikesPlaced % 2 === 0 ? 2 : 1;
+        if (canPlaceSpike(col, len, g)) placeSpikeGroup(col, len, g);
+      }
+    }
+  };
+  placeSpikesPhase(spikeGroups * 80);
+  if (spikesPlaced < spikeGroups) {
+    spikePitMargin = 3;
+    spikeGroupGap = 3;
+    placeSpikesPhase(spikeGroups * 40);
+  }
+
+  // ---- Enemies ----
+  const enemyCount = cfg.enemies ?? Math.round(width / 15);
+  const weights = cfg.enemyWeights ?? [1, 1, 1];
+  const enemyChars = ['e', 't', 'p'] as const;
+  const enemySequence: string[] = [];
+  if (enemyCount >= 3) enemySequence.push('e', 't', 'p');
+  while (enemySequence.length < enemyCount) {
+    enemySequence.push(enemyChars[pickWeighted(rng, weights)]);
+  }
+  for (const ch of enemySequence) {
+    let placed = false;
+    for (let attempt = 0; attempt < 36 && !placed; attempt++) {
+      if (platforms.length > 0 && rng() < 0.32) {
+        const p = platforms[Math.floor(rng() * platforms.length)];
+        if (p.len >= 3) {
+          const col = p.x + 1 + Math.floor(rng() * (p.len - 2));
+          if (place(col, p.row - 1, ch)) {
+            placed = true;
+            break;
+          }
+        }
+      }
+      const col = 14 + Math.floor(rng() * Math.max(1, width - 30));
+      const g = groundTop[col];
+      if (g === null) continue;
+      if (groundTop[col - 1] !== g || groundTop[col + 1] !== g) continue;
+      if (place(col, g - 1, ch)) placed = true;
+    }
+  }
+
+  // ---- Collectibles (homework copies + lecture materials) ----
+  const placeCollectible = (x: number, y: number): boolean => {
+    if (x < 0 || x >= width || y < 0 || y >= height) return false;
+    const ch = rng() < 0.55 ? 'o' : 'm';
+    return place(x, y, ch);
+  };
+
+  for (const p of platforms) {
+    for (let k = 0; k < p.len; k++) {
+      if (k % 2 === 0 || p.len <= 4) placeCollectible(p.x + k, p.row - 1);
+    }
+  }
+  for (const pit of pits) {
+    const ref = groundTop[pit.start - 1] ?? base;
+    const span = pit.end - pit.start + 1;
+    for (let i = 0; i < span; i++) {
+      const arc = Math.round(Math.sin(((i + 1) / (span + 1)) * Math.PI) * 1.4);
+      placeCollectible(pit.start + i, ref - 2 - arc);
+    }
+  }
+  // Ground collectibles sit at foot level (row g-1): tiny Beuz picks them up
+  // simply by walking. Only the upper item of a vertical pair needs a jump.
+  const placeGroundCollectible = (x: number, g: number): void => {
+    if (x < 0 || x >= width || groundTop[x] !== g) return;
+    if (!isOpen(x, g - 1) || !isOpen(x, g - 2)) return;
+    if (!place(x, g - 1, rng() < 0.55 ? 'o' : 'm')) return;
+    if (rng() < 0.28 && isOpen(x, g - 2)) place(x, g - 2, rng() < 0.55 ? 'o' : 'm');
+  };
+  for (let x = 10; x < width - 8; x++) {
+    if (rng() > 0.34) continue;
+    const g = groundTop[x];
+    if (g === null) continue;
+    if (groundTop[x - 1] !== g || groundTop[x + 1] !== g) continue;
+    placeGroundCollectible(x, g);
+    if (rng() < 0.35) placeGroundCollectible(x + 1, g);
+  }
+
+  // ---- Commit ground tiles ----
+  for (let x = 0; x < width; x++) {
+    const g = groundTop[x];
+    if (g === null) continue;
+    for (let y = g; y < height; y++) grid[y][x] = '#';
+  }
+
+  const rows = grid.map((line) => line.join(''));
+  const spawn = {
+    x: (spawnCol + 0.5) * TILE,
+    y: (topAt(spawnCol) ?? base) * TILE,
+  };
+
+  const sublevels: SublevelDefinition[] = [];
+  for (let i = 0; i < cfg.sublevels; i++) {
+    sublevels.push(generateSublevel(cfg.id, i, cfg.seed + 131 * (i + 1), cfg.backdrop));
+  }
+
+  return {
+    id: cfg.id,
+    backdrop: cfg.backdrop,
+    theme: cfg.backdrop,
+    rows,
+    width,
+    height,
+    spawn,
+    timeLimit: cfg.timeLimit ?? 220,
+    sublevels,
+    boss: cfg.boss,
+    outro: cfg.outro,
+  };
+}
+
+export function generateSublevel(
+  parentId: string,
+  index: number,
+  seed: number,
+  _parentBackdrop: BackdropTheme,
+): SublevelDefinition {
+  const rng = mulberry32(seed);
+  const width = 56 + index * 6;
+  const height = 10;
+  const base = 8;
+  const grid: string[][] = Array.from({ length: height }, () =>
+    Array.from({ length: width }, () => '.'),
+  );
+  const groundTop: number[] = new Array(width).fill(base);
+
+  const isOpen = (x: number, y: number): boolean => {
+    if (x < 0 || x >= width || y < 0 || y >= height) return false;
+    if (grid[y][x] !== '.') return false;
+    return y < groundTop[x];
+  };
+  const place = (x: number, y: number, ch: string): boolean => {
+    if (!isOpen(x, y)) return false;
+    grid[y][x] = ch;
+    return true;
+  };
+
+  // Two exit computers at the real edges of the archive room: one right at the
+  // entrance (left edge) and one at the far end (right edge) so the player
+  // never has to backtrack after looting the room.
+  place(1, base - 1, 'X');
+  place(width - 2, base - 1, 'X');
+  const spawnCol = 3;
+
+  // Reward blocks: one unique column each so every reward is bumpable from
+  // the ground below (no stacked/blocked blocks, no platform in the way).
+  const rewards = ['R', 'C', 'S', 'N', '?', '?', '?', '?'];
+  const blockCols = new Set<number>();
+  for (let i = 0; i < rewards.length; i++) {
+    const rowY = base - 4 + (i % 2 === 0 ? 0 : 1);
+    let placed = false;
+    for (let attempt = 0; attempt < 80 && !placed; attempt++) {
+      const col = 12 + Math.floor(rng() * Math.max(1, width - 18));
+      if (blockCols.has(col)) continue;
+      if (place(col, rowY, rewards[i])) {
+        blockCols.add(col);
+        placed = true;
+      }
+    }
+    for (let col = 12; col <= width - 5 && !placed; col++) {
+      if (blockCols.has(col)) continue;
+      if (place(col, rowY, rewards[i])) {
+        blockCols.add(col);
+        placed = true;
+      }
+    }
+  }
+
+  // Platforms: never in a reward column, always with landing headroom.
+  const tryPlatform = (start: number, rowY: number, len: number): boolean => {
+    if (start < 10 || start + len > width - 2 || rowY < 2) return false;
+    for (let k = 0; k < len; k++) {
+      const col = start + k;
+      if (!isOpen(col, rowY)) return false;
+      if (!isOpen(col, rowY - 1) || !isOpen(col, rowY - 2)) return false;
+      if (rowY + 1 < height && grid[rowY + 1][col] === '=') return false;
+      if (rowY + 2 < height && grid[rowY + 2][col] === '=') return false;
+      for (let r = 0; r < height; r++) {
+        if ('?CSNRB'.includes(grid[r][col])) return false;
+      }
+    }
+    for (let k = 0; k < len; k++) place(start + k, rowY, '=');
+    return true;
+  };
+  for (let pi = 0; pi < 8; pi++) {
+    const start = 12 + Math.floor(rng() * Math.max(1, width - 26));
+    const rowY = base - 2 - (pi % 2);
+    const len = 3 + Math.floor(rng() * 3);
+    tryPlatform(start, rowY, len);
+  }
+
+  // Collectibles: on platforms (jumping onto the platform is already required)
+  // and at foot level on the ground (walk-through even for tiny Beuz). Only
+  // the upper item of a vertical pair needs a small jump.
+  const collectibleAt = (x: number, y: number): void => {
+    if (!isOpen(x, y)) return;
+    place(x, y, rng() < 0.5 ? 'o' : 'm');
+  };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (grid[y][x] === '=' && y - 1 >= 0) collectibleAt(x, y - 1);
+    }
+  }
+  const placeGroundCollectible = (x: number): void => {
+    if (!isOpen(x, base - 1) || !isOpen(x, base - 2)) return;
+    if (!place(x, base - 1, rng() < 0.5 ? 'o' : 'm')) return;
+    if (rng() < 0.28 && isOpen(x, base - 2)) {
+      place(x, base - 2, rng() < 0.5 ? 'o' : 'm');
+    }
+  };
+  for (let x = 9; x < width - 4; x++) {
+    if (rng() < 0.6) placeGroundCollectible(x);
+  }
+
+  // Commit ground.
+  for (let x = 0; x < width; x++) {
+    for (let y = groundTop[x]; y < height; y++) grid[y][x] = '#';
+  }
+
+  return {
+    id: `${parentId}-${String.fromCharCode(97 + index)}`,
+    parentId,
+    title: fr.levels.sublevelTitle,
+    rows: grid.map((line) => line.join('')),
+    width,
+    height,
+    spawn: { x: (spawnCol + 0.5) * TILE, y: base * TILE },
+    timeLimit: 120,
+  };
+}

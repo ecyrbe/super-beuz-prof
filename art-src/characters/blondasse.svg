@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 360" width="320" height="360"
+     data-id="blondasse" data-pixel-width="32" data-pixel-height="36" data-split-row="31">
+  <!-- Cape -->
+  <g fill="#a21440">
+    <path d="M96 230 C66 256 42 304 34 338 L94 336 Z"/>
+    <path d="M224 230 C254 256 278 304 286 338 L226 336 Z"/>
+  </g>
+  <g fill="#e02358">
+    <path d="M94 238 C74 262 54 300 48 330 L80 330 Z"/>
+    <path d="M226 238 C246 262 266 300 272 330 L240 330 Z"/>
+  </g>
+
+  <!-- Back hair -->
+  <g fill="#d4a52e">
+    <path d="M88 96 C58 130 46 190 54 246 C68 256 86 252 96 238 C88 202 88 152 100 114 Z"/>
+    <path d="M232 96 C262 130 274 190 266 246 C252 256 234 252 224 238 C232 202 232 152 220 114 Z"/>
+  </g>
+  <g fill="#ffd95e">
+    <path d="M94 106 C72 140 62 192 66 236 C76 242 86 236 90 224 C86 190 88 146 100 114 Z"/>
+    <path d="M226 106 C248 140 258 192 254 236 C244 242 234 236 230 224 C234 190 232 146 220 114 Z"/>
+  </g>
+
+  <!-- Legs -->
+  <g fill="#733c1e">
+    <rect x="104" y="304" width="46" height="36" rx="7"/>
+    <rect x="170" y="304" width="46" height="36" rx="7"/>
+  </g>
+
+  <!-- Fur boot cuffs -->
+  <g>
+    <rect x="96" y="322" width="58" height="18" rx="7" fill="#ead9b8"/>
+    <rect x="96" y="334" width="58" height="6" rx="3" fill="#b39872"/>
+    <rect x="166" y="322" width="58" height="18" rx="7" fill="#ead9b8"/>
+    <rect x="166" y="334" width="58" height="6" rx="3" fill="#b39872"/>
+  </g>
+
+  <!-- Boots -->
+  <g fill="#a85c2e">
+    <rect x="92" y="334" width="66" height="22" rx="9"/>
+    <rect x="82" y="344" width="80" height="13" rx="6"/>
+    <rect x="162" y="334" width="66" height="22" rx="9"/>
+    <rect x="158" y="344" width="80" height="13" rx="6"/>
+  </g>
+  <g fill="#1f1830">
+    <rect x="82" y="352" width="80" height="5" rx="2"/>
+    <rect x="158" y="352" width="80" height="5" rx="2"/>
+  </g>
+
+  <!-- Tunic -->
+  <path fill="#3b2d63" d="M96 226 L224 226 L248 316 L72 316 Z"/>
+  <path fill="#271e47" d="M192 226 L224 226 L248 316 L212 316 Z"/>
+  <rect x="153" y="226" width="14" height="84" fill="#ffc84a"/>
+  <rect x="73" y="302" width="174" height="9" fill="#ffc84a"/>
+  <rect x="72" y="310" width="176" height="6" fill="#c28f22"/>
+
+  <!-- Arms -->
+  <g id="arm">
+    <path fill="#3b2d63" d="M98 234 C74 242 58 264 52 292 L78 300 C84 274 92 256 102 248 Z"/>
+    <path fill="#271e47" d="M96 244 C82 254 72 272 66 296 L78 300 C84 274 92 256 102 248 Z"/>
+    <path fill="#ffc84a" d="M48 288 L78 297 L74 310 L44 301 Z"/>
+    <path fill="#c28f22" d="M46 298 L76 306 L74 310 L44 301 Z"/>
+    <ellipse cx="60" cy="314" rx="17" ry="15" fill="#ffd2a8"/>
+    <path fill="#e8a97e" d="M46 320 C54 328 68 328 75 320 C72 328 64 331 56 330 C50 329 47 325 46 320 Z"/>
+  </g>
+  <use href="#arm" transform="translate(320 0) scale(-1 1)"/>
+
+  <!-- Belt -->
+  <rect x="72" y="276" width="176" height="24" rx="5" fill="#1f1830"/>
+  <rect x="78" y="279" width="164" height="4" rx="2" fill="#39324f"/>
+  <circle cx="100" cy="290" r="6" fill="#ffc84a"/>
+  <circle cx="220" cy="290" r="6" fill="#ffc84a"/>
+  <circle cx="100" cy="290" r="2.5" fill="#c28f22"/>
+  <circle cx="220" cy="290" r="2.5" fill="#c28f22"/>
+
+  <!-- Fur mantle -->
+  <ellipse cx="160" cy="250" rx="124" ry="24" fill="#b39872"/>
+  <g fill="#ead9b8">
+    <circle cx="48" cy="244" r="22"/>
+    <circle cx="78" cy="232" r="25"/>
+    <circle cx="114" cy="226" r="26"/>
+    <circle cx="160" cy="222" r="28"/>
+    <circle cx="206" cy="226" r="26"/>
+    <circle cx="242" cy="232" r="25"/>
+    <circle cx="272" cy="244" r="22"/>
+    <ellipse cx="160" cy="238" rx="102" ry="22"/>
+  </g>
+  <g fill="#b39872">
+    <ellipse cx="56" cy="262" rx="16" ry="8"/>
+    <ellipse cx="96" cy="266" rx="18" ry="9"/>
+    <ellipse cx="138" cy="268" rx="16" ry="8"/>
+    <ellipse cx="182" cy="268" rx="16" ry="8"/>
+    <ellipse cx="224" cy="266" rx="18" ry="9"/>
+    <ellipse cx="264" cy="262" rx="16" ry="8"/>
+  </g>
+
+  <!-- Hugging hair locks -->
+  <path fill="#d4a52e" d="M88 108 C72 136 64 186 72 236 C82 240 92 234 96 222 C88 186 88 146 100 116 Z"/>
+  <path fill="#ffd95e" d="M94 112 C80 140 74 184 78 224 C86 226 92 222 94 214 C88 182 90 146 100 118 Z"/>
+  <path fill="#d4a52e" d="M232 108 C248 136 256 186 248 236 C238 240 228 234 224 222 C232 186 232 146 220 116 Z"/>
+  <path fill="#ffd95e" d="M226 112 C240 140 246 184 242 224 C234 226 228 222 226 214 C232 182 230 146 220 118 Z"/>
+
+  <!-- Face -->
+  <ellipse cx="160" cy="138" rx="70" ry="52" fill="#ffd2a8"/>
+
+  <!-- Beard -->
+  <path fill="#ffd95e" d="M88 128 C70 168 80 222 118 242 C134 249 148 252 160 254 C172 252 186 249 202 242 C240 222 250 168 232 128 C222 150 200 162 160 166 C120 162 98 150 88 128 Z"/>
+  <g fill="none" stroke="#d4a52e" stroke-width="6" stroke-linecap="round">
+    <path d="M106 170 C110 198 124 220 146 236"/>
+    <path d="M214 170 C210 198 196 220 174 236"/>
+    <path d="M124 160 C132 180 144 194 156 204"/>
+    <path d="M196 160 C188 180 176 194 164 204"/>
+  </g>
+
+  <!-- Mouth, teeth, tongue -->
+  <ellipse cx="160" cy="152" rx="44" ry="21" fill="#1f1830"/>
+  <rect x="122" y="139" width="76" height="19" rx="5" fill="#fbf8f0"/>
+  <rect x="147" y="139" width="4" height="19" fill="#d6d1c3"/>
+  <rect x="169" y="139" width="4" height="19" fill="#d6d1c3"/>
+  <ellipse cx="160" cy="164" rx="22" ry="7" fill="#a21440"/>
+
+  <!-- Mustache -->
+  <g id="mustache">
+    <path fill="#ffd95e" d="M158 136 C140 124 110 126 92 146 C104 158 132 160 152 150 L158 146 Z"/>
+    <path fill="none" stroke="#d4a52e" stroke-width="5" stroke-linecap="round" d="M98 148 C114 156 136 154 152 147"/>
+  </g>
+  <use href="#mustache" transform="translate(320 0) scale(-1 1)"/>
+
+  <!-- Nose -->
+  <ellipse cx="160" cy="130" rx="13" ry="11" fill="#e8a97e"/>
+  <ellipse cx="157" cy="126" rx="5" ry="4" fill="#ffd2a8"/>
+
+  <!-- Eyes & brows -->
+  <ellipse cx="130" cy="124" rx="12" ry="14" fill="#1f1830"/>
+  <ellipse cx="190" cy="124" rx="12" ry="14" fill="#1f1830"/>
+  <circle cx="126" cy="119" r="5" fill="#fbf8f0"/>
+  <circle cx="186" cy="119" r="5" fill="#fbf8f0"/>
+  <path fill="none" stroke="#c99a2b" stroke-width="7" stroke-linecap="round" d="M110 110 C122 105 136 106 146 112"/>
+  <path fill="none" stroke="#c99a2b" stroke-width="7" stroke-linecap="round" d="M210 110 C198 105 184 106 174 112"/>
+
+  <!-- Horns (behind helmet) -->
+  <g id="horn">
+    <path fill="#1f1830" d="M108 94 C62 94 18 70 6 14 C42 18 76 34 96 46 C108 56 112 74 108 94 Z"/>
+    <path fill="#fff0c8" d="M100 84 C68 84 36 66 18 28 C46 30 72 44 90 54 C100 62 104 72 100 84 Z"/>
+    <path fill="none" stroke="#d9b97a" stroke-width="6" stroke-linecap="round" d="M26 40 C46 60 70 72 96 78"/>
+  </g>
+  <use href="#horn" transform="translate(320 0) scale(-1 1)"/>
+
+  <!-- Helmet -->
+  <path fill="#4a4e6e" d="M86 92 C86 46 116 24 160 24 C204 24 234 46 234 92 Z"/>
+  <path fill="#7b81a6" d="M102 80 C104 52 122 38 148 32 C132 44 118 60 114 84 Z"/>
+  <rect x="157" y="28" width="6" height="62" fill="#7b81a6" opacity="0.55"/>
+  <rect x="80" y="86" width="160" height="20" rx="9" fill="#ffc84a"/>
+  <rect x="84" y="98" width="152" height="7" rx="3.5" fill="#c28f22"/>
+  <circle cx="108" cy="93" r="4.5" fill="#c28f22"/>
+  <circle cx="160" cy="94" r="4.5" fill="#c28f22"/>
+  <circle cx="212" cy="93" r="4.5" fill="#c28f22"/>
+
+  <!-- Braid, gold ring, tuft -->
+  <path fill="#ffd95e" d="M140 238 C136 252 142 264 150 274 L170 274 C178 264 184 252 180 238 Z"/>
+  <g fill="none" stroke="#d4a52e" stroke-width="7" stroke-linecap="round">
+    <path d="M140 250 L180 260"/>
+    <path d="M142 264 L178 273"/>
+  </g>
+  <ellipse cx="160" cy="283" rx="22" ry="12" fill="#c28f22"/>
+  <ellipse cx="160" cy="281" rx="18" ry="8" fill="#ffc84a"/>
+  <path fill="#ffd95e" d="M146 293 C146 304 151 311 160 318 C169 311 174 304 174 293 Z"/>
+  <path fill="none" stroke="#d4a52e" stroke-width="5" stroke-linecap="round" d="M154 296 C155 304 157 309 160 312"/>
+</svg>

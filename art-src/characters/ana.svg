@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280"
+     data-id="ana" data-pixel-width="24" data-pixel-height="28" data-split-row="22">
+  <!-- Long chestnut hair (behind) -->
+  <path fill="#a85c2e" d="M56 44 C24 62 16 112 22 160 L26 204 C40 218 66 212 76 196 C64 158 62 106 78 70 Z"/>
+  <path fill="#a85c2e" d="M184 44 C216 62 224 112 218 160 L214 204 C200 218 174 212 164 196 C176 158 178 106 162 70 Z"/>
+  <g fill="none" stroke="#733c1e" stroke-width="6" stroke-linecap="round">
+    <path d="M38 90 C32 130 34 166 38 198"/>
+    <path d="M202 90 C208 130 206 166 202 198"/>
+  </g>
+
+  <!-- Neck -->
+  <rect x="104" y="138" width="32" height="24" fill="#e8a97e"/>
+
+  <!-- Wide trousers -->
+  <rect x="70" y="220" width="44" height="32" rx="10" fill="#34426b"/>
+  <rect x="126" y="220" width="44" height="32" rx="10" fill="#34426b"/>
+  <rect x="98" y="226" width="4" height="20" fill="#232d4d"/>
+  <rect x="138" y="226" width="4" height="20" fill="#232d4d"/>
+
+  <!-- Dark shoes -->
+  <rect x="56" y="246" width="58" height="30" rx="14" fill="#1f1830"/>
+  <rect x="126" y="246" width="58" height="30" rx="14" fill="#1f1830"/>
+  <g fill="none" stroke="#39324f" stroke-width="6" stroke-linecap="round">
+    <path d="M66 258 C78 254 92 254 104 258"/>
+    <path d="M136 258 C148 254 162 254 174 258"/>
+  </g>
+
+  <!-- Hood behind neck -->
+  <path fill="#352a75" d="M64 150 C88 140 106 152 120 166 C134 152 152 140 176 150 C190 164 192 186 182 198 L58 198 C48 186 50 164 64 150 Z"/>
+
+  <!-- Indigo hoodie torso -->
+  <path fill="#4b3d9e" d="M62 160 C32 170 16 194 14 212 L14 220 L226 220 L226 212 C224 194 208 170 178 160 Z"/>
+  <path fill="#352a75" d="M178 164 C206 174 222 196 224 212 L226 220 L198 220 C204 200 196 180 178 164 Z"/>
+
+  <!-- Arms -->
+  <g id="ana-arm">
+    <path fill="#4b3d9e" d="M74 168 C50 180 32 198 26 212 L52 222 C58 206 68 192 86 180 Z"/>
+    <path fill="#352a75" d="M36 206 L58 214 L54 228 L32 220 Z"/>
+    <circle cx="38" cy="210" r="15" fill="#ffd2a8"/>
+    <ellipse cx="36" cy="216" rx="9" ry="5" fill="#e8a97e"/>
+  </g>
+  <use href="#ana-arm" transform="translate(240 0) scale(-1 1)"/>
+
+  <!-- Green code motif (</>) -->
+  <g fill="none" stroke="#47e58f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 188 L80 198 L96 208"/>
+    <path d="M126 184 L116 212"/>
+    <path d="M146 188 L162 198 L146 208"/>
+  </g>
+
+  <!-- Hair cap -->
+  <ellipse cx="120" cy="74" rx="88" ry="60" fill="#a85c2e"/>
+
+  <!-- Face -->
+  <ellipse cx="120" cy="92" rx="68" ry="58" fill="#ffd2a8"/>
+
+  <!-- Bangs & front locks (natural chestnut hairline) -->
+  <path fill="#a85c2e" d="M50 90 C58 54 88 36 120 36 C152 36 182 54 190 90 C174 72 150 66 124 74 C104 66 68 70 50 90 Z"/>
+  <path fill="#a85c2e" d="M52 86 C42 114 44 148 54 176 C68 170 74 142 70 112 Z"/>
+  <path fill="#a85c2e" d="M188 86 C198 114 196 148 186 176 C172 170 166 142 170 112 Z"/>
+  <g fill="none" stroke="#733c1e" stroke-width="6" stroke-linecap="round">
+    <path d="M78 66 C94 54 118 48 142 48"/>
+    <path d="M58 94 C54 118 56 140 60 158"/>
+    <path d="M182 94 C186 118 184 140 180 158"/>
+  </g>
+
+  <!-- Scheming brows & eyes -->
+  <g fill="none" stroke="#733c1e" stroke-width="8" stroke-linecap="round">
+    <path d="M72 82 C86 82 98 86 106 92"/>
+    <path d="M168 82 C154 82 142 86 134 92"/>
+  </g>
+  <ellipse cx="90" cy="100" rx="12" ry="15" fill="#1f1830"/>
+  <ellipse cx="150" cy="100" rx="12" ry="15" fill="#1f1830"/>
+  <circle cx="86" cy="94" r="5.5" fill="#fbf8f0"/>
+  <circle cx="146" cy="94" r="5.5" fill="#fbf8f0"/>
+
+  <!-- Nose -->
+  <ellipse cx="121" cy="114" rx="9" ry="8" fill="#e8a97e"/>
+
+  <!-- Smirk with tiny fang -->
+  <ellipse cx="123" cy="130" rx="17" ry="11" fill="#1f1830"/>
+  <rect x="109" y="121" width="28" height="9" rx="4" fill="#fbf8f0"/>
+  <path fill="#fbf8f0" d="M132 128 L141 137 L128 132 Z"/>
+  <ellipse cx="121" cy="136" rx="8" ry="3.5" fill="#a21440"/>
+</svg>

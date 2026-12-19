@@ -1,0 +1,9 @@
+<!-- Vector master for item-usb — palette vector shapes, rasterized by scripts/build-art.mjs -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="120" height="120" data-id="item-usb" data-pixel-width="12" data-pixel-height="12" shape-rendering="geometricPrecision">
+  <path fill="#1f1830" stroke="#1f1830" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M4.4 0L4.6 0Q5 0 5 0.4L5 0.6Q5 1 5.4 1L5.6 1Q6 1 6 1.4L6 2.6Q6 3 6.4 3L6.6 3Q7 3 7 2.6L7 0.4Q7 0 7.4 0L7.6 0Q8 0 8 0.4L8 3.6Q8 4 8.4 4L8.6 4Q9 4 9 4.4L9 10.6Q9 11 8.6 11L3.4 11Q3 11 3 10.6L3 4.4Q3 4 3.4 4L3.6 4Q4 4 4 3.6L4 0.4Q4 0 4.4 0Z M4 5.4L4 9.6Q4 10 4.4 10L7.6 10Q8 10 8 9.6L8 5.4Q8 5 7.6 5L4.4 5Q4 5 4 5.4Z"/>
+  <path fill="#3f7cc9" stroke="#3f7cc9" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M4.4 6L7.6 6Q8 6 8 6.4L8 7.6Q8 8 7.6 8L4.4 8Q4 8 4 7.6L4 6.4Q4 6 4.4 6Z M4.4 9L4.6 9Q5 9 5 9.4L5 9.6Q5 10 4.6 10L4.4 10Q4 10 4 9.6L4 9.4Q4 9 4.4 9Z M7.4 9L7.6 9Q8 9 8 9.4L8 9.6Q8 10 7.6 10L7.4 10Q7 10 7 9.6L7 9.4Q7 9 7.4 9Z"/>
+  <path fill="#c2c8d6" stroke="#c2c8d6" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M5.4 0L6.6 0Q7 0 7 0.4L7 2.6Q7 3 6.6 3L6.4 3Q6 3 6 2.6L6 1.4Q6 1 5.6 1L5.4 1Q5 1 5 0.6L5 0.4Q5 0 5.4 0Z"/>
+  <path fill="#7fb7ee" stroke="#7fb7ee" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M4.4 5L7.6 5Q8 5 8 5.4L8 5.6Q8 6 7.6 6L4.4 6Q4 6 4 5.6L4 5.4Q4 5 4.4 5Z"/>
+  <path fill="#ffd95e" stroke="#ffd95e" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M4.4 8L7.6 8Q8 8 8 8.4L8 8.6Q8 9 7.6 9L4.4 9Q4 9 4 8.6L4 8.4Q4 8 4.4 8Z"/>
+  <path fill="#2b5a99" stroke="#2b5a99" stroke-width="0.2" stroke-linejoin="round" fill-rule="evenodd" d="M5.4 9L6.6 9Q7 9 7 9.4L7 9.6Q7 10 6.6 10L5.4 10Q5 10 5 9.6L5 9.4Q5 9 5.4 9Z"/>
+</svg>

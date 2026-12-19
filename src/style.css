@@ -1,0 +1,30 @@
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #0b0e14;
+  color: #f7f5ee;
+  font-family: Verdana, Geneva, sans-serif;
+}
+
+.game-body {
+  overflow: hidden;
+}
+
+.game-root {
+  position: fixed;
+  inset: 0;
+}
+
+.game-root canvas {
+  display: block;
+  image-rendering: pixelated;
+}

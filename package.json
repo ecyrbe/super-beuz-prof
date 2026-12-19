@@ -1,0 +1,24 @@
+{
+  "name": "super-beuz-prof",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "art:build": "node scripts/build-art.mjs",
+    "favicon:build": "node scripts/build-favicon.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  }
+}
