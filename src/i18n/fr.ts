@@ -199,7 +199,7 @@ export const fr = {
       amphi: {
         label: 'Amphi',
         title: 'L’amphi de Centrale',
-        desc: 'Fredo analyse le malware : il porte la signature de Yannick. En réalité, c’est lui qui a révoqué l’accès Excel de La Blondasse !',
+        desc: 'Math confirme les trouvailles de Fredo à Paris : le malware porte la signature de Yannick. En réalité, c’est lui qui a révoqué l’accès Excel de La Blondasse !',
       },
       chu: {
         label: 'CHU',
@@ -346,13 +346,13 @@ export const fr = {
       bank: {
         narrator: 'Paris. Beuz découvre que son compte en banque a été vidé à la Société Générale.',
         fredo: 'Quelqu’un a vidé ton compte, Beuz… Tu as une idée de qui a fait le coup ?',
-        beuz: 'Je soupçonne La Blondasse : elle m’a déjà pris mes copies… Je vais suivre la piste jusqu’à La Défense !',
+        beuz: 'Je soupçonne La Blondasse : elle a enlevé Camille et rêve de me ruiner… Je vais suivre la piste jusqu’à La Défense !',
       },
       datacenter: {
         narrator: 'Paris, centre de données. Fredo examine les serveurs pour retrouver la trace du virement.',
         fredo1:
-          'Attends… ce n’est peut-être pas La Blondasse : le ver qui a attaqué le réseau porte la signature de Yannick, l’assistant de Jojo !',
-        beuz: 'Yannick ?! Mais pourquoi aurait-il vidé mon compte et piraté mes copies ?',
+          'Attends… ce n’est peut-être pas La Blondasse : le malware qui a attaqué le réseau porte la signature de Yannick, l’assistant de Jojo !',
+        beuz: 'Yannick ?! Mais pourquoi aurait-il vidé mon compte et attaqué le réseau ?',
         fredo2: 'Et quelqu’un a révoqué l’accès Excel de La Blondasse… Ça sent le règlement de comptes.',
       },
       gare: {
@@ -367,10 +367,11 @@ export const fr = {
         beuz: 'Tiens bon, Math ! Je remonte la piste jusqu’à l’amphi !',
       },
       amphi: {
-        narrator: 'Amphi de Centrale. Fredo analyse le malware.',
-        fredo1: 'Regarde : cette signature, c’est celle de Yannick !',
-        beuz: 'Yannick a hacké l’amphi… et il a révoqué l’accès Excel de La Blondasse ?',
-        fredo2: 'Exact. Yannick a monté toute cette histoire pour que La Blondasse s’en prenne à toi.',
+        narrator: 'Amphi de Centrale. Math recoupe les analyses de Fredo à Paris.',
+        math1:
+          'Fredo avait raison à Paris : le Malware porte bien la signature de Yannick !',
+        beuz: 'Donc Yannick a piraté le campus… et il a révoqué l’accès Excel de La Blondasse ?',
+        math2: 'Exact. Yannick a monté toute cette histoire pour que La Blondasse s’en prenne à toi.',
       },
       chu: {
         narrator: 'CHU de Nantes. Jojo accueille Beuz près des blocs opératoires.',
