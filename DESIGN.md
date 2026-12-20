@@ -1,11 +1,42 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v6.63 — USB key brick looks like a normal brick and hides in a five-brick row
+Status: v6.66 — Scenario fixes: Math replaces Fredo at the Amphi; Paris copies are Ana’s paper theft, not a hack
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
+> **v6.66 — Amphi/Paris dialogue coherence.** In `intro-amphi`, Math now replaces Fredo on stage
+> and in the script; he confirms Fredo’s Paris findings (the worm signature is Yannick’s) and
+> restates that the student copies were Ana’s paper theft. The Amphi map description credits Math
+> with confirming Fredo. Paris intros fixed: bank Beuz no longer claims La Blondasse took his
+> copies (she kidnapped Camille and he suspects her of ruining him); datacenter Fredo clarifies
+> the copies were Ana’s paper theft while the network worm carries Yannick’s signature; Beuz asks
+> why Yannick emptied his account and attacked the network, never “hacked my copies”. New
+> scenario tests guard the actor swap and ensure no Paris dialogue links copies to hacking. 151
+> tests pass.
+>
+> **v6.65 — Unreachable sky-platform fix.** Platform clusters are now atomic in the generator:
+> stairs stop on the first failed step and towers abort as a chain on the first failed segment, so
+> no orphaned high step can float with no way up (bank had a stranded row-5 staircase step).
+> Standalone bridges/floating platforms are capped at 2 tiles above ground (`g-2`), stair steps
+> use a 4-column stride (1-tile gap, 2-row rise) and towers keep 1-tile gaps so all climbs use
+> comfortable 48 px jumps. Reachability BFS is stricter: `dr=3` jumps max 2 columns, `dr=2` max
+> 3, and `checkCriticalReachability` now reports every `=` platform tile as unreachable if its
+> standing node was not visited. All 13 levels pass `validateLevel` with zero unreachable
+> platforms; bank rechecked at runtime (hidden key row `BBDBB` at col 110 row 8 still drops the
+> USB key in the middle brick, and its sky climb is 126@10 → 127@8 → 128@6 → 129-130@4). 149 tests
+> pass.
+>
+> **v6.64 — Menu hash routes.** `src/ui/routes.ts` defines `#menu`, `#map`, `#trophies`,
+> `#cutscenes`, `#options`, `#credits` (parsed case-insensitively, with optional slash; unknown
+> hashes fall back to `#menu`). Title/menu navigation, map entry/back, Trophy Room/Cinematics
+> enter/back, and Options/Credits open/close update the URL with `history.replaceState` (no extra
+> history entries). Reloading calls BootScene, which routes `#map` → WorldMapScene, `#trophies` →
+> TrophyRoomScene, `#cutscenes` → CinematicsScene, and `#options`/`#credits` → TitleScene with
+> that overlay opened; `#menu`/unknown → TitleScene. `#test` and dev query routes remain intact.
+> New `tests/routes.test.ts`; 149 tests pass.
+>
 > **v6.63 — Key brick hidden in plain sight.** The `D` tile now renders with the exact same
 > `lvl-<theme>-brick` texture as normal `B` bricks; the special cracked-platform art and
 > `destructible` tile variant were removed. The builder places a five-brick row `BBDBB` at the

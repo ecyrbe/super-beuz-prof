@@ -54,7 +54,8 @@ export function computeReachableNodes(
       for (let dr = 0; dr <= 3; dr++) {
         if (dc === 0 && dr === 0) continue;
         if (dr === 0 && Math.abs(dc) === 1) continue;
-        if (dr === 3 && Math.abs(dc) > 3) continue;
+        const maxDc = dr === 3 ? 2 : dr === 2 ? 3 : 4;
+        if (Math.abs(dc) > maxDc) continue;
         const c2 = c + dc;
         const r2 = r - dr;
         if (c2 < 0 || c2 >= width || r2 < 1) continue;
@@ -169,6 +170,10 @@ export function checkCriticalReachability(
       }
       if (!clear || g - r > 5 || !visited(c, g)) {
         issues.push({ message: `clé USB en (${c},${r}) inaccessible` });
+      }
+    } else if (ch === '=') {
+      if (!visited(c, r)) {
+        issues.push({ message: `plateforme '=' en (${c},${r}) inaccessible` });
       }
     } else if (ch === 's' || ch === 'r') {
       const below = r + 1 < height ? rows[r + 1][c] : '';

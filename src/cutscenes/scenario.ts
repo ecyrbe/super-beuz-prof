@@ -195,11 +195,11 @@ const INTRO_CAMPUS = build('intro-campus', 'campus', [
 
 const INTRO_AMPHI = build('intro-amphi', 'amphi', [
   idle('beuz', 'beuz', 100),
-  idle('fredo', 'fredo', 284, { depth: 11 }),
+  idle('math', 'math', 284, { depth: 11 }),
   say('narrator', I.amphi.narrator),
-  say('fredo', I.amphi.fredo1),
+  say('math', I.amphi.math1),
   say('beuz', I.amphi.beuz),
-  say('fredo', I.amphi.fredo2),
+  say('math', I.amphi.math2),
 ]);
 
 const INTRO_CHU = build('intro-chu', 'hospital', [

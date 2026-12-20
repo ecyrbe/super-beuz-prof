@@ -9,6 +9,7 @@ import { generateTileTextures } from '../art/tiles';
 import { generateTitleTextures } from '../art/titleArt';
 import { getCutscene } from '../cutscenes';
 import { fr } from '../i18n/fr';
+import { parseRouteHash } from '../ui/routes';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -40,7 +41,11 @@ export class BootScene extends Phaser.Scene {
       } else if (params.get('review') === 'cutscenes') {
         this.scene.start('CutsceneReviewScene');
       } else {
-        this.scene.start('TitleScene');
+        const route = parseRouteHash(window.location.hash);
+        if (route === 'map') this.scene.start('WorldMapScene');
+        else if (route === 'trophies') this.scene.start('TrophyRoomScene');
+        else if (route === 'cutscenes') this.scene.start('CinematicsScene');
+        else this.scene.start('TitleScene');
       }
     })();
   }

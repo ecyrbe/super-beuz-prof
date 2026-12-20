@@ -362,23 +362,24 @@ export function generateStage(cfg: StageConfig): LevelDefinition {
       const g = topAt(anchor) ?? base;
       const r0 = g - 2;
       const dir = rng() < 0.5 ? 1 : -1;
-      for (let s = 0; s < 3; s++) {
-        const sx = anchor + dir * s * 5;
-        tryPlatform(sx, r0 - s * 2, 3);
+      let chainOk = true;
+      for (let s = 0; s < 3 && chainOk; s++) {
+        const sx = anchor + dir * s * 4;
+        chainOk = tryPlatform(sx, r0 - s * 2, 3);
       }
     } else if (style === 'towers') {
       const g = topAt(anchor) ?? base;
       const r0 = g - 2;
-      tryPlatform(anchor, r0, 4);
-      tryPlatform(anchor + 5, r0 - 2, 4);
-      tryPlatform(anchor + 10, r0, 3);
+      let chainOk = tryPlatform(anchor, r0, 4);
+      if (chainOk) chainOk = tryPlatform(anchor + 5, r0 - 2, 4);
+      if (chainOk) tryPlatform(anchor + 10, r0, 3);
     } else if (style === 'bridges') {
       const len = 5 + Math.floor(rng() * 4);
       const g = topAt(anchor) ?? base;
-      tryPlatform(anchor, Math.max(2, g - 3), len);
+      tryPlatform(anchor, Math.max(2, g - 2), len);
     } else {
       const g = topAt(anchor) ?? base;
-      const rowY = Math.max(2, g - 2 - Math.floor(rng() * 2));
+      const rowY = Math.max(2, g - 2);
       const len = 3 + Math.floor(rng() * 3);
       tryPlatform(anchor, rowY, len);
     }

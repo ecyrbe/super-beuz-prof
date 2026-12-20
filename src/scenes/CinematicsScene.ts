@@ -16,6 +16,7 @@ import {
 import { fr } from '../i18n/fr';
 import { loadSave, writeSave, type SaveData } from '../systems/SaveSystem';
 import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
+import { setRoute } from '../ui/routes';
 import { TITLE_LOGO_FONT, TITLE_LOGO_OUTLINE } from '../ui/titleLogo';
 
 const CARD_W = 62;
@@ -99,6 +100,7 @@ export class CinematicsScene extends Phaser.Scene {
   }
 
   create(data: CinematicData = {}): void {
+    setRoute('cutscenes');
     this.save = loadSave();
     this.mergeLegacySeen();
     this.cards = listCinematicCards();
@@ -673,6 +675,7 @@ export class CinematicsScene extends Phaser.Scene {
   private backToTitle(): void {
     if (this.transitioning) return;
     this.transitioning = true;
+    setRoute('menu');
     this.cameras.main.fadeOut(160, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start('TitleScene');

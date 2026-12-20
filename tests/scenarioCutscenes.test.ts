@@ -176,7 +176,12 @@ describe('scenario cutscenes', () => {
     expect(i.campus.math).toContain('hacké');
     expect(i.amphi.beuz).toContain('accès Excel');
     expect(i.amphi.beuz).toContain('La Blondasse');
-    expect(i.amphi.fredo2).toContain('La Blondasse');
+    expect(i.amphi.math1).toContain('Fredo avait raison');
+    expect(i.amphi.math1).toContain('Yannick');
+    expect(i.amphi.math1).toContain('papier');
+    expect(i.amphi.math2).toContain('La Blondasse');
+    expect((i.amphi as Record<string, string>).fredo1).toBeUndefined();
+    expect((i.amphi as Record<string, string>).fredo2).toBeUndefined();
     expect(i.chu.jojo).toContain('Alex');
     expect(i.chu.yannick.length).toBeGreaterThan(10);
     expect(i.bloc.alex2).toContain('Bouclier Gantt');
@@ -195,6 +200,48 @@ describe('scenario cutscenes', () => {
         .map((step) => (step.type === 'say' ? step.text : ''));
       expect(texts.length, stageId).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  it('has Math confirm Fredo’s Paris findings at the amphitheatre', () => {
+    const steps = flatten(STAGE_INTROS.amphi.steps);
+    const actors = new Set(
+      steps.filter((s) => s.type === 'show').map((s) => (s.type === 'show' ? s.actor : '')),
+    );
+    expect(actors.has('math')).toBe(true);
+    expect(actors.has('fredo')).toBe(false);
+    const speakers = steps
+      .filter((s) => s.type === 'say')
+      .map((s) => (s.type === 'say' ? s.speaker : ''));
+    expect(speakers).toContain('math');
+    expect(speakers).not.toContain('fredo');
+  });
+
+  it('keeps the Paris paper copy theft separate from the network hack', () => {
+    const { bank, datacenter, gare } = fr.cutscene.intros;
+    const parisTexts = [
+      bank.narrator,
+      bank.fredo,
+      bank.beuz,
+      datacenter.narrator,
+      datacenter.fredo1,
+      datacenter.beuz,
+      datacenter.fredo2,
+      gare.narrator,
+      gare.beuz1,
+      gare.gri,
+      gare.beuz2,
+    ];
+    for (const text of parisTexts) {
+      expect(text, text).not.toMatch(/copies?[^.]*(pirat|hack)/i);
+      expect(text, text).not.toMatch(/(pirat|hack)[^.]*copies?/i);
+    }
+    expect(datacenter.fredo1).toContain('Ana');
+    expect(datacenter.fredo1).toContain('papier');
+    expect(datacenter.fredo1).toContain('réseau');
+    expect(datacenter.beuz).toContain('compte');
+    expect(datacenter.beuz).toContain('réseau');
+    expect(datacenter.beuz).not.toContain('copies');
+    expect(bank.beuz).not.toContain('copies');
   });
 
   it('every boss victory outro has the boss walk off and hide before Gri enters', () => {

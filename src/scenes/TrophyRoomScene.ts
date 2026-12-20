@@ -18,6 +18,7 @@ import {
   type PlayableCharacterId,
 } from '../systems/roster';
 import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
+import { setRoute } from '../ui/routes';
 import { TITLE_LOGO_FONT, TITLE_LOGO_OUTLINE } from '../ui/titleLogo';
 
 const CARD_W = 48;
@@ -128,6 +129,7 @@ export class TrophyRoomScene extends Phaser.Scene {
   }
 
   create(): void {
+    setRoute('trophies');
     this.save = loadSave();
     this.views = [];
     this.transitioning = false;
@@ -727,6 +729,7 @@ export class TrophyRoomScene extends Phaser.Scene {
   private backToTitle(): void {
     if (this.transitioning) return;
     this.transitioning = true;
+    setRoute('menu');
     this.cameras.main.fadeOut(160, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start('TitleScene');

@@ -41,6 +41,7 @@ import {
 } from '../worldmap/cities';
 import { formatStageCopies, formatStageScore, formatStageTime } from '../worldmap/records';
 import { buildTitleLogo } from '../ui/titleLogo';
+import { setRoute } from '../ui/routes';
 
 const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
@@ -164,6 +165,7 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   create(data: MapData = {}): void {
+    setRoute('map');
     this.save = loadSave();
     if (!this.save.started) {
       this.save = markStarted(this.save);
@@ -224,6 +226,7 @@ export class WorldMapScene extends Phaser.Scene {
     if (this.endingOpen) {
       if (pressed(this.keys.confirm) || pressed(this.keys.back)) {
         this.endingOpen = false;
+        setRoute('menu');
         this.scene.start('TitleScene');
       }
       return;
@@ -236,6 +239,7 @@ export class WorldMapScene extends Phaser.Scene {
         return;
       }
       this.transitioning = true;
+      setRoute('menu');
       this.cameras.main.fadeOut(180, 13, 17, 26);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
         this.scene.start('TitleScene');
@@ -1074,6 +1078,7 @@ export class WorldMapScene extends Phaser.Scene {
           nextScene: 'TitleScene',
         });
       } else {
+        setRoute('menu');
         this.scene.start('TitleScene');
       }
     });

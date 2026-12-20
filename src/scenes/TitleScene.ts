@@ -22,6 +22,7 @@ import {
   type SaveData,
 } from '../systems/SaveSystem';
 import { moveMenuSelection } from '../ui/menuModel';
+import { parseRouteHash, setRoute } from '../ui/routes';
 import {
   buildTitleLogo,
   TITLE_LOGO_FONT,
@@ -199,6 +200,15 @@ export class TitleScene extends Phaser.Scene {
     this.buildFooter();
     this.setupKeys();
     this.playIntro();
+
+    const route = parseRouteHash(window.location.hash);
+    if (route === 'options') {
+      this.openOptions();
+    } else if (route === 'credits') {
+      this.openCredits();
+    } else {
+      setRoute('menu');
+    }
 
     this.scale.on(Phaser.Scale.Events.ENTER_FULLSCREEN, this.handleFullscreenChange, this);
     this.scale.on(Phaser.Scale.Events.LEAVE_FULLSCREEN, this.handleFullscreenChange, this);
@@ -633,6 +643,7 @@ export class TitleScene extends Phaser.Scene {
   private openTrophyRoom(): void {
     if (this.transitioning) return;
     this.transitioning = true;
+    setRoute('trophies');
     this.cameras.main.fadeOut(180, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start('TrophyRoomScene');
@@ -642,6 +653,7 @@ export class TitleScene extends Phaser.Scene {
   private openCinematics(): void {
     if (this.transitioning) return;
     this.transitioning = true;
+    setRoute('cutscenes');
     this.cameras.main.fadeOut(180, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start('CinematicsScene');
@@ -704,10 +716,12 @@ export class TitleScene extends Phaser.Scene {
       zone.setInteractive({ useHandCursor: this.mainItems[i]?.enabled ?? true }),
     );
     this.panelMode = 'menu';
+    setRoute('menu');
     this.selectMain(this.mainIndex);
   }
 
   private openOptions(): void {
+    setRoute('options');
     this.panelMode = 'options';
     this.optionsIndex = 0;
     this.optionRows = [];
@@ -913,6 +927,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private openCredits(): void {
+    setRoute('credits');
     this.panelMode = 'credits';
     const overlay = this.beginOverlay(0.72);
     this.logoContainer.setVisible(false);
