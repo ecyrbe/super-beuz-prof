@@ -30,6 +30,8 @@ describe('animations', () => {
       'beuz-run',
       'beuz-jump',
       'beuz-fall',
+      'beuz-crouch',
+      'beuz-crouch-side',
     ]);
     expect(findAnim('beuz-idle')?.frames).toEqual(['beuz-idle-0', 'beuz-idle-1']);
     for (const key of ['beuz-walk', 'beuz-run', 'beuz-jump', 'beuz-fall']) {

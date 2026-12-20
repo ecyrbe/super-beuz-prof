@@ -8,6 +8,8 @@ export type AnimLabelKey =
   | 'animRun'
   | 'animJump'
   | 'animFall'
+  | 'animCrouch'
+  | 'animCrouchSide'
   | 'animFly';
 
 export interface AnimDef {
@@ -51,6 +53,20 @@ export const BEUZ_ANIMS: readonly AnimDef[] = [
     key: 'beuz-fall',
     labelKey: 'animFall',
     frames: ['beuz-side-fall-0'],
+    frameRate: 1,
+    repeat: 0,
+  },
+  {
+    key: 'beuz-crouch',
+    labelKey: 'animCrouch',
+    frames: ['beuz-crouch-0'],
+    frameRate: 1,
+    repeat: 0,
+  },
+  {
+    key: 'beuz-crouch-side',
+    labelKey: 'animCrouchSide',
+    frames: ['beuz-side-crouch-0'],
     frameRate: 1,
     repeat: 0,
   },

@@ -1,4 +1,5 @@
 import { TILE } from '../config/constants';
+import type { ReachLink } from './types';
 
 // Conservative movement model for the grown hitbox (14x28, scaled 1) which is
 // the largest Beuz can be; tiny Beuz (scale 0.65, 9.1x18.2) has strictly more
@@ -12,6 +13,7 @@ export function computeReachableNodes(
   width: number,
   height: number,
   spawn: { x: number; y: number },
+  links: readonly ReachLink[] = [],
 ): Set<string> {
   const solid = (c: number, r: number): boolean => SOLID.has(rows[r][c]);
   const free = (c: number, r: number): boolean =>
@@ -112,6 +114,14 @@ export function computeReachableNodes(
         if (ok) push(c2, r2);
       }
     }
+
+    for (const link of links) {
+      if (c === link.from.col && r === link.from.row) {
+        if (standable(link.to.col, link.to.row)) push(link.to.col, link.to.row);
+      } else if (c === link.to.col && r === link.to.row) {
+        if (standable(link.from.col, link.from.row)) push(link.from.col, link.from.row);
+      }
+    }
   }
 
   return visited;
@@ -126,9 +136,10 @@ export function checkCriticalReachability(
   width: number,
   height: number,
   spawn: { x: number; y: number },
+  links: readonly ReachLink[] = [],
 ): ReachabilityIssue[] {
   const issues: ReachabilityIssue[] = [];
-  const nodes = computeReachableNodes(rows, width, height, spawn);
+  const nodes = computeReachableNodes(rows, width, height, spawn, links);
   const visited = (c: number, r: number): boolean => nodes.has(nodeKey(c, r));
   const solidChar = (c: number, r: number): boolean =>
     c >= 0 && c < width && r >= 0 && r < height && SOLID.has(rows[r][c]);

@@ -1,0 +1,18 @@
+<!-- Vector master for traffic-van-pink — palette vector shapes, rasterized by scripts/build-art.mjs -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 26" width="460" height="260" data-id="traffic-van-pink" data-pixel-width="46" data-pixel-height="26" shape-rendering="geometricPrecision">
+  <path fill="#a13a62" stroke="#1f1830" stroke-width="0.7" stroke-linejoin="round" d="M1 9 Q1 5 5 4.5 L20 4 L24 2 L37 2 Q40 2 42 5 L45 11 L45 21 Q45 23 42 23 L4 23 Q1 23 1 20 Z"/>
+  <path fill="#742744" d="M3 19.5 L43 19.5 L43 21.5 Q42 23 40 23 L6 23 Q4 23 3 21.5 Z"/>
+  <path fill="#fbf8f0" d="M5 8 L19 8 L19 9.4 L5 9.4 Z"/>
+  <path fill="#ffd2a8" d="M6 11.5 L18 11.5 L18 16.5 L6 16.5 Z"/>
+  <path fill="none" stroke="#742744" stroke-width="0.8" d="M12 11.5 L12 16.5 M6 14 L18 14"/>
+  <path fill="#7fb7ee" stroke="#1f1830" stroke-width="0.45" d="M22 10.5 L25 5.5 L33 5.5 L35.5 10.5 Z"/>
+  <path fill="#7fb7ee" stroke="#1f1830" stroke-width="0.45" d="M37 10.5 L36 5.5 L39 5.5 L42.2 10.5 Z"/>
+  <path fill="#ffd95e" d="M42.2 12 L45 12.2 L45 14 L42.2 14 Z"/>
+  <path fill="#ffc84a" d="M1 11.6 L3 11.6 L3 13.6 L1 13.6 Z"/>
+  <path fill="#8f96a8" stroke="#1f1830" stroke-width="0.35" d="M42.5 18 L45.5 18 L45.5 20.5 L42.5 20.5 Z M1 18 L3 18 L3 20.5 L1 20.5 Z"/>
+  <path fill="#fbf8f0" d="M36.2 12.5 L39.2 12.5 L39.2 13.8 L36.2 13.8 Z"/>
+  <path fill="#1f1830" d="M5.5 21 A4.5 4.5 0 1 1 14.5 21 A4.5 4.5 0 1 1 5.5 21 Z"/>
+  <path fill="#c2c8d6" d="M8.2 21 A1.8 1.8 0 1 1 11.8 21 A1.8 1.8 0 1 1 8.2 21 Z"/>
+  <path fill="#1f1830" d="M31.5 21 A4.5 4.5 0 1 1 40.5 21 A4.5 4.5 0 1 1 31.5 21 Z"/>
+  <path fill="#c2c8d6" d="M34.2 21 A1.8 1.8 0 1 1 37.8 21 A1.8 1.8 0 1 1 34.2 21 Z"/>
+</svg>

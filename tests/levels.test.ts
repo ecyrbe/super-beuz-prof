@@ -49,6 +49,37 @@ describe('règles de niveau', () => {
 });
 
 describe('génération des 13 niveaux', () => {
+  it('garde les niveaux principaux sobres en collectibles et les sous-niveaux secrets riches', () => {
+    const countCollectibles = (rows: readonly string[]): number =>
+      rows.reduce(
+        (sum, row) => sum + [...row].filter((ch) => ch === 'o' || ch === 'm').length,
+        0,
+      );
+    for (const cfg of STAGE_CONFIGS) {
+      const level = getLevel(cfg.id)!;
+      const main = countCollectibles(level.rows);
+      const hidden = level.sublevels.reduce((sum, sub) => sum + countCollectibles(sub.rows), 0);
+      expect(main, cfg.id).toBeGreaterThanOrEqual(25);
+      expect(main, cfg.id).toBeLessThanOrEqual(50);
+      expect(hidden, cfg.id).toBeGreaterThanOrEqual(50);
+      expect(hidden, cfg.id).toBeGreaterThan(main);
+    }
+  });
+
+  it('expose une arène de test propre sans ennemi, tireur ni piège', () => {
+    const arena = getLevel('test-arena')!;
+    expect(arena).toBeDefined();
+    expect(listLevelIds()).not.toContain('test-arena');
+    expect(arena.rows.every((row) => /^[.#]+$/.test(row))).toBe(true);
+    expect(arena.shooters).toEqual([]);
+    expect(arena.sublevels).toEqual([]);
+    expect(arena.rotatingPlatforms ?? []).toEqual([]);
+    expect(arena.movingPlatforms ?? []).toEqual([]);
+    expect(arena.elevators ?? []).toEqual([]);
+    expect(arena.boss).toBeUndefined();
+    expect(arena.highway).toBeUndefined();
+  });
+
   it('couvre exactement les actes jouables de la campagne', () => {
     const playable = CAMPAIGN_NODES.filter(
       (node) => node.kind === 'stage' || node.kind === 'boss',
@@ -252,9 +283,208 @@ describe('génération des 13 niveaux', () => {
     for (let i = 0; i < 10; i++) expect(rngA()).toBe(rngB());
   });
 
-  it('builds sky climbs with hidden bonus pickups only on selected levels', () => {
-    const skyIds = STAGE_CONFIGS.filter((cfg) => (cfg.sky ?? 0) > 0).map((cfg) => cfg.id);
-    expect(skyIds).toEqual(['bank', 'campus', 'amphi', 'chu', 'city', 'castel']);
+  it('répartit les actes par type de niveau et expose les mécanismes dédiés', () => {
+    const expectedKinds: Record<string, string> = {
+      highway: 'highway',
+      airport: 'terraces',
+      launchpad: 'machines',
+      bank: 'classic',
+      datacenter: 'machines',
+      gare: 'classic',
+      campus: 'terraces',
+      amphi: 'classic',
+      chu: 'classic',
+      bloc: 'classic',
+      city: 'terraces',
+      castel: 'classic',
+      wc: 'machines',
+    };
+    for (const cfg of STAGE_CONFIGS) {
+      const level = getLevel(cfg.id);
+      expect(level, cfg.id).toBeDefined();
+      if (!level) continue;
+      expect(level.kind, cfg.id).toBe(expectedKinds[cfg.id]);
+      expect((level.shooters ?? []).length, cfg.id).toBe(cfg.shooters ?? 0);
+      expect(level.sublevels, cfg.id).toHaveLength(1);
+    }
+    for (const id of ['launchpad', 'datacenter']) {
+      const level = getLevel(id)!;
+      expect(level.movingPlatforms!.length, id).toBeGreaterThanOrEqual(1);
+      expect(level.rotatingPlatforms!.length, id).toBeGreaterThanOrEqual(1);
+      expect(level.elevators!.length, id).toBeGreaterThanOrEqual(1);
+      expect(level.links!.length, id).toBeGreaterThanOrEqual(3);
+      for (const mover of level.movingPlatforms!) {
+        expect(mover.toX, id).toBeGreaterThan(mover.fromX);
+      }
+      expect(level.elevators![0].yBottom, id).toBeGreaterThan(level.elevators![0].yTop);
+      for (const rotator of level.rotatingPlatforms!) {
+        expect(rotator.radius, id).toBeGreaterThan(0);
+        expect(rotator.speedDeg, id).toBeGreaterThan(0);
+      }
+    }
+    const launchpad = getLevel('launchpad')!;
+    expect(launchpad.movingPlatforms).toHaveLength(1);
+    expect(launchpad.rotatingPlatforms).toHaveLength(3);
+    expect(launchpad.elevators).toHaveLength(1);
+    expect(launchpad.links).toHaveLength(3);
+    const launchRotators = launchpad.rotatingPlatforms!;
+    expect(launchRotators.map((rotator) => rotator.cx)).toEqual([1838, 1956, 2074]);
+    expect(launchRotators.map((rotator) => rotator.cy)).toEqual([293, 269, 245]);
+    for (const rotator of launchRotators) {
+      expect(rotator.radius).toBe(14);
+      expect(rotator.speedDeg).toBe(140);
+    }
+    const launchWorstClimb =
+      launchRotators[0].cy + launchRotators[0].radius - launchRotators[0].thickness / 2 -
+      (launchRotators[1].cy - launchRotators[1].radius - launchRotators[1].thickness / 2);
+    expect(launchWorstClimb).toBe(52);
+    const launchWorstEdgeGap =
+      launchRotators[1].cx - launchRotators[0].cx + 2 * launchRotators[0].radius - launchRotators[0].length;
+    expect(launchWorstEdgeGap).toBe(98);
+    for (const [c, r] of [
+      [76, 11],
+      [77, 11],
+      [79, 10],
+      [81, 9],
+      [83, 10],
+      [85, 9],
+      [86, 9],
+    ]) {
+      expect(launchpad.rows[r][c], `launchpad copie (${c},${r})`).toBe('o');
+    }
+    const datacenter = getLevel('datacenter')!;
+    expect(datacenter.movingPlatforms).toHaveLength(2);
+    expect(datacenter.rotatingPlatforms).toHaveLength(1);
+    expect(datacenter.elevators).toHaveLength(1);
+    expect(datacenter.links).toHaveLength(4);
+    const dcRotator = datacenter.rotatingPlatforms![0];
+    expect([dcRotator.cx, dcRotator.cy, dcRotator.radius, dcRotator.length, dcRotator.speedDeg]).toEqual([
+      600, 282, 34, 5 * 24, 72,
+    ]);
+    expect(datacenter.movingPlatforms!.map((mover) => [mover.fromX, mover.toX])).toEqual([
+      [56 * 24, 76 * 24 - 3 * 24],
+      [120 * 24, 130 * 24 - 3 * 24],
+    ]);
+    for (const [c, r] of [
+      [19, 11],
+      [20, 11],
+      [22, 10],
+      [25, 9],
+      [27, 10],
+      [29, 9],
+      [30, 9],
+    ]) {
+      expect(datacenter.rows[r][c], `datacenter copie (${c},${r})`).toBe('o');
+    }
+    expect(datacenter.elevators![0].yTop).toBe(6 * 24);
+    expect(launchpad.elevators![0].yTop).toBe(7 * 24);
+    const wc = getLevel('wc')!;
+    expect(wc.kind).toBe('machines');
+    expect(wc.width).toBe(270);
+    expect(wc.boss).toBe('blondasse');
+    expect(wc.movingPlatforms).toHaveLength(3);
+    expect(wc.rotatingPlatforms).toHaveLength(3);
+    expect(wc.elevators).toHaveLength(1);
+    expect(wc.links).toHaveLength(5);
+    expect(wc.rotatingPlatforms!.map((rotator) => [rotator.cx, rotator.cy, rotator.radius, rotator.speedDeg])).toEqual([
+      [476, 293, 16, 120],
+      [600, 277, 16, 120],
+      [724, 261, 16, 120],
+    ]);
+    expect(wc.movingPlatforms!.map((mover) => [mover.fromX, mover.toX])).toEqual([
+      [54 * 24, 70 * 24 - 3 * 24],
+      [102 * 24, 114 * 24 - 3 * 24],
+      [146 * 24, 154 * 24 - 3 * 24],
+    ]);
+    expect(wc.elevators![0].yTop).toBe(8 * 24);
+    expect(wc.elevators![0].yBottom).toBe(12 * 24);
+    for (const [c, r] of [
+      [19, 11],
+      [20, 11],
+      [22, 10],
+      [25, 9],
+      [27, 10],
+      [29, 9],
+      [30, 9],
+    ]) {
+      expect(wc.rows[r][c], `wc copie (${c},${r})`).toBe('o');
+    }
+    expect(datacenter.rows).not.toEqual(launchpad.rows);
+    expect(datacenter.movingPlatforms![0].fromX).not.toBe(launchpad.movingPlatforms![0].fromX);
+    expect(
+      new Set(STAGE_CONFIGS.map((cfg) => getLevel(cfg.id)!.rows.join('|'))).size,
+    ).toBe(STAGE_CONFIGS.length);
+    for (const cfg of STAGE_CONFIGS) {
+      const level = getLevel(cfg.id)!;
+      let col = -1;
+      for (let r = 0; r < level.height && col < 0; r++) {
+        const c = level.rows[r].indexOf('G');
+        if (c >= 0) col = c;
+      }
+      expect(col, cfg.id).toBeGreaterThanOrEqual(0);
+      for (let r = 0; r < level.height; r++) {
+        for (let c = col + 1; c < level.width; c++) {
+          expect(['o', 'm'], `${cfg.id} collectible après le drapeau (${c},${r})`).not.toContain(
+            level.rows[r][c],
+          );
+        }
+      }
+      if (level.kind !== 'classic') {
+        for (let r = 0; r < level.height; r++) {
+          for (let c = col - 1; c < level.width; c++) {
+            expect(['o', 'm'], `${cfg.id} collectible final (${c},${r})`).not.toContain(
+              level.rows[r][c],
+            );
+          }
+        }
+      }
+    }
+    for (const cfg of STAGE_CONFIGS) {
+      if (cfg.kind === 'classic') continue;
+      const level = getLevel(cfg.id)!;
+      const enemyCols: number[] = [];
+      for (let r = 0; r < level.height; r++) {
+        for (let c = 0; c < level.width; c++) {
+          if ('etp'.includes(level.rows[r][c])) enemyCols.push(c);
+        }
+      }
+      enemyCols.sort((a, b) => a - b);
+      expect(enemyCols.length, cfg.id).toBeGreaterThanOrEqual(6);
+      expect(enemyCols.length, cfg.id).toBeLessThanOrEqual(cfg.kind === 'highway' ? 12 : 8);
+      for (let i = 1; i < enemyCols.length; i++) {
+        expect(enemyCols[i] - enemyCols[i - 1], `${cfg.id} ennemis trop proches`).toBeGreaterThanOrEqual(4);
+      }
+    }
+    const highway = getLevel('highway')!;
+    expect(highway.highway, 'highway').toBeDefined();
+    expect(highway.highway!.traffic.length).toBeGreaterThanOrEqual(5);
+    expect(highway.highway!.driveEndX).toBeGreaterThan(highway.highway!.driveStartX);
+    expect(highway.highway!.carX).toBeGreaterThan(highway.highway!.driveStartX + 24);
+    expect(highway.highway!.carX).toBeLessThan(highway.highway!.driveEndX - 24);
+    const roadRow = Math.round(highway.highway!.roadY / 24);
+    const startCol = Math.floor(highway.highway!.driveStartX / 24);
+    const endCol = Math.floor((highway.highway!.driveEndX - 1) / 24);
+    for (let c = startCol; c <= endCol; c++) {
+      expect(highway.rows[roadRow][c], `route ${c}`).toBe('#');
+    }
+    const goalCol = highway.width - 5;
+    highway.rows.forEach((row, r) => {
+      for (let c = goalCol; c < highway.width; c++) {
+        expect(row[c], `collectible après le drapeau (${c},${r})`).not.toMatch(/[om]/);
+      }
+    });
+    // Four roadside bonus platforms above the road with reward blocks.
+    for (const content of ['C', 'N', 'S', 'R']) {
+      expect(highway.rows.join('')).toContain(content);
+    }
+    expect([...highway.rows.join('')].filter((ch) => ch === '=').length).toBeGreaterThanOrEqual(16);
+  });
+
+  it('builds sky climbs with hidden bonus pickups only on classic levels', () => {
+    const skyConfigs = STAGE_CONFIGS.filter(
+      (cfg) => (cfg.kind ?? 'classic') === 'classic' && (cfg.sky ?? 0) > 0,
+    );
+    expect(skyConfigs.map((cfg) => cfg.id)).toEqual(['bank', 'amphi', 'chu', 'castel']);
     for (const cfg of STAGE_CONFIGS) {
       const level = getLevel(cfg.id);
       expect(level).toBeDefined();
@@ -263,39 +493,29 @@ describe('génération des 13 niveaux', () => {
         .join('')
         .split('')
         .filter((ch) => ch === 's' || ch === 'r').length;
-      expect(bonus, cfg.id).toBe(cfg.sky ?? 0);
+      if ((cfg.kind ?? 'classic') === 'classic') expect(bonus, cfg.id).toBe(cfg.sky ?? 0);
+      else expect(bonus, cfg.id).toBe(0);
       expect(validateLevel(level), cfg.id).toEqual([]);
-      if ((cfg.sky ?? 0) > 0) {
-        // Each climb reaches row 4 and puts a bonus pickup on row 3 above it.
-        let topPlatforms = 0;
-        let bonusCells = 0;
-        let stackedCells = 0;
-        for (let c = 0; c < level.width; c++) {
-          if (level.rows[4][c] === '=') {
-            topPlatforms += 1;
-            if (level.rows[3][c] === 's' || level.rows[3][c] === 'r') bonusCells += 1;
-          }
-          if (
-            level.rows[2][c] === '=' &&
-            (level.rows[3][c] === 'o' || level.rows[3][c] === 'm') &&
-            (level.rows[2][c] === 'o' || level.rows[2][c] === 'm')
-          ) {
-            stackedCells += 1;
-          }
+    }
+    for (const cfg of skyConfigs) {
+      const level = getLevel(cfg.id);
+      if (!level) continue;
+      let topPlatforms = 0;
+      let bonusCells = 0;
+      let row2Collectibles = 0;
+      for (let c = 0; c < level.width; c++) {
+        if (level.rows[4][c] === '=') {
+          topPlatforms += 1;
+          if (level.rows[3][c] === 's' || level.rows[3][c] === 'r') bonusCells += 1;
         }
-        expect(topPlatforms, cfg.id).toBeGreaterThanOrEqual((cfg.sky ?? 0) * 2);
-        expect(bonusCells, cfg.id).toBe(cfg.sky ?? 0);
-        // Every climb has a stacked upper collectible on row 2 (above row 3).
-        let row2Collectibles = 0;
-        for (let c = 0; c < level.width; c++) {
-          if (level.rows[2][c] === 'o' || level.rows[2][c] === 'm') row2Collectibles += 1;
-        }
-        expect(row2Collectibles, cfg.id).toBeGreaterThanOrEqual(cfg.sky ?? 0);
-        void stackedCells;
-        const all = level.rows.join('');
-        expect(all).toContain('s');
-        if ((cfg.sky ?? 0) >= 2) expect(all).toContain('r');
+        if (level.rows[2][c] === 'o' || level.rows[2][c] === 'm') row2Collectibles += 1;
       }
+      expect(topPlatforms, cfg.id).toBeGreaterThanOrEqual((cfg.sky ?? 0) * 2);
+      expect(bonusCells, cfg.id).toBe(cfg.sky ?? 0);
+      expect(row2Collectibles, cfg.id).toBeGreaterThanOrEqual(cfg.sky ?? 0);
+      const all = level.rows.join('');
+      expect(all).toContain('s');
+      if ((cfg.sky ?? 0) >= 2) expect(all).toContain('r');
     }
   });
 });

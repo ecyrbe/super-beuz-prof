@@ -22,10 +22,16 @@ Le jour de son mariage, le professeur Beuz voit La Blondasse débarquer à la ma
 
 ## Le jeu
 
-- **13 actes jouables** sur une carte de France colorée, avec 4 boss : Ana, Alex, Yannick et La Blondasse.
+- **13 actes jouables** sur une carte de France colorée, avec 4 boss : Ana, Alex, Yannick et La Blondasse. Chaque combat de boss s’ouvre sur une transition caméra fluide, un titre « Prépare-toi au combat » au nom du boss et une grille qui surgit du sol pour bloquer le retour en arrière.
 - **11 héros jouables** : Beuz, Camille, Pierre, Fredo, Math, Jojo, Gri, Alex, Ana, Yannick et La Blondasse, à collectionner sous forme de cartes.
 - **20 cinématiques** : ouverture, introductions des actes, victoires de boss, décollage en fusée et final à Bourg-en-Bresse.
 - **Sous-niveaux secrets** : chaque niveau possède au plus un sous-niveau archive. La clé USB du niveau est cachée dans la brique centrale d'une rangée de briques ; il faut être en taille adulte pour la briser. La clé ne fonctionne que dans ce niveau, sur n'importe quel ordinateur USB, et une seule fois — il faut parfois revenir en arrière pour trouver un ordinateur.
+- **Types de niveaux** :
+  - **Classiques** (banque, gare, CHU, bloc, amphi, château) : plateformes statiques, pièges, blocs, tireurs à projectiles horizontaux, escalades vers des caches bonus.
+  - **Machines** : trois parcours bien distincts. **Pas de tir** : 1 navette horizontale, 3 petits plateaux orbitaux (48×10 px, rayons 14 px, 140°/s, trois altitudes en alternance) et 1 ascenseur. **Datacenter** : 2 navettes horizontales, 1 grand plateau orbital (120×10 px, rayon 34 px, 72°/s) et 1 ascenseur vers la salle serveurs surélevée. **WC** (niveau allongé, 270 tuiles, boss La Blondasse) : 3 navettes horizontales, 3 plateaux orbitaux (48×10 px, rayon 16 px, 120°/s) et 1 ascenseur vers la plateforme du trône.
+  - **Terrasses** (aéroport, campus, centre-ville) : reliefs et plateaux à gravir de saut en saut, à la Super Mario World.
+  - **Autoroute** : voiture décapotable présente dans le niveau (montée et descente animées, demi-tour animé pour repartir en arrière, fusées), voitures et vans de circulation en SVG avec plusieurs coloris, explosions à l’impact, turbo avec traînées de poussière et d’élan, ennemis écrasés au passage ou détruits à la fusée, et plateformes bonus accessibles en sortant de la voiture.
+- **Escalade et discrétion** : Beuz adulte peut s'accroupir avec des sprites dédiés face (à l'arrêt) et profil (en déplacement, gauche/droite) : jambes raccourcies, pieds visibles, blouse compactée pour franchir les passages d'une tuile accessibles à Beuz petit.
 - **Collecte et progression** : copies d'étudiants, supports de cours, blocs question, briques cassables, bonus Croissance, Note, Étoile et RTT, vies supplémentaires.
 - **Difficultés** : Facile, Standard et Difficile, avec conservation des vies et pouvoirs entre les niveaux.
 - **Records** : meilleur temps, nombre de copies et meilleur score enregistrés pour chaque niveau.
@@ -40,7 +46,10 @@ Le jour de son mariage, le professeur Beuz voit La Blondasse débarquer à la ma
 | Se déplacer | `←` `→` ou `Q` `D` |
 | Sauter | `Espace`, `↑`, `W` ou `Z` |
 | Courir | `Maj` |
-| Lancer une note | `X` (avec le pouvoir Note) |
+| S'accroupir (Beuz adulte) | `↓` ou `S` |
+| Lancer une note / tirer une fusée en voiture | `X` |
+| Conduire sur l'autoroute | `→` accélérer, `←` freiner puis demi-tour et repartir en sens inverse, `Maj` turbo |
+| Monter dans la voiture / en descendre | `E` |
 | Interagir avec un ordinateur | `E` |
 | Pause | `Échap` ou `P` |
 | Menus | Flèches, `Entrée` / `Espace`, `Échap` |

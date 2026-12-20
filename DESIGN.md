@@ -1,11 +1,337 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v6.66 — Scenario fixes: Math replaces Fredo at the Amphi; Paris copies are Ana’s paper theft, not a hack
+Status: v9.1 — Kind reassignment (airport/city terraces, amphi/castel classic, WC machines 270 cols with 3 shuttles + 3 orbiters) + boss-safe terrace arena
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
+> **v9.1 — Level-kind reassignment + WC machines gauntlet.** Stage kinds now: airport **terraces**
+> (boss Ana), city **terraces** (boss Yannick), amphi **classic** (sky 1), castel **classic** (sky 2),
+> WC **machines** (boss La Blondasse, width 270, up from 206). `generateTerracesStage` now
+> supports boss acts: last 18-column segment is forced flat at row 12 and reserved as the boss
+> arena, computers/platforms/spikes avoid it, `collectShooters` accepts a `maxCol` cap (kept
+> 7 columns before the arena so lanes never cross the boss room), enemies/collectibles skip the
+> arena zone, and the goal sits at row 11 / col width−5. Airport and city both pass clean-arena
+> validation and runtime boss-object checks. WC has its own `generateWcStage`: 3 shuttles
+> (54→70 at 84 px/s, 102→114 at 76 px/s, 146→154 at 92 px/s), 3 orbiters (cx 476/600/724,
+> cy 293/277/261, radius 16, 48×10 px, 120°/s, 16 px altitude steps, phases 0/π/0), a 14-tile
+> opening pit with 7 copies, a 13-tile-high throne block at cols 180–192 (top row 8) reached by
+> elevator at col 178 (row 12→8, 56 px/s), computers at 6/44/186, key row at 158, reward blocks
+> 122–127, platforms 36/84/132/212, spike 222, 7 spread enemies, 2 shooters, and a flat
+> 18-column boss arena at cols 252–269 with goal at col 265 row 11. Links = 5. Runtime-verified
+> kind/boss boot for airport, amphi, city, castel, wc; WC rotator ride, elevator to row-8 throne
+> and walking onto the block; zero errors. Tests lock kinds, WC profile and boss arenas;
+> 18 files / 158 tests pass. Current content review: main collectibles 25–47, hidden USB
+> sublevels 53–70; only the three machines acts have dynamic mechanisms (launchpad 1/3/1,
+> datacenter 2/1/1, wc 3/3/1 for shuttle/orbiter/elevator).
+>
+> > **v9.0 — Collectible rebalance + mechanism variety.** Main-level collectible density was far
+> too high (machines/terraces ~187–219, highway 57); `fillGroundCollectibles` now places ground
+> pickups only every 5th eligible column (every 2nd on highway's limited on-foot stretch), stacks
+> only every 4th pickup, and puts a collectible on every other platform tile. Classic builder
+> ground probability dropped 0.34→0.18 (adjacent 0.35→0.15, stacked 0.28→0.12), one collectible
+> per platform, every other pit column; hidden USB sublevels were made richer (ground 0.6→0.85,
+> stacked 0.28→0.55). Main totals now 25–48, hidden totals 53–70. Tests assert 25≤main≤50,
+> hidden≥50 and hidden>main for every act. Datacenter mechanism composition changed from
+> launchpad's (1 shuttle / 3 orbiters / 1 elevator) to 2 shuttles / 1 large orbiter / 1 elevator:
+> one 120×10 px orbiter (radius 34 px, 72°/s) crosses pit 18–31, shuttle 1 crosses pit 56–75,
+> a second shuttle crosses new pit 120–129 (platform moved to 136), elevator at 174–176 rises
+> from row 12 to the row-6 server deck; links now 4. Launchpad stays 3 small orbiters / 1 shuttle /
+> 1 elevator (links 3). Tests lock both profiles; 18 files / 158 tests pass.
+>
+> > **v8.9 — Enemy placement spread + reduced counts.** `placeEnemies` used to fill every
+> consecutive free ground column from the first valid one, so launchpad/datacenter/terraces/
+> highway dumped all 8–10 enemies in a clump near the start. It now builds the eligible column
+> list (free ground, away from edges/shooters) and picks `count` evenly spaced targets across
+> the whole level span, preferring at least 6 columns between enemies (relaxing to 4/2/1 only if
+> needed), then assigns Bug/Troll/Popup cyclically. Counts reduced to 7 for launchpad, 7 for
+> datacenter, 6 for terraces and 6 on-foot for highway (plus its 4 fixed road enemies). Resulting
+> main-level enemy columns: launchpad 22,49,74,99,126,152,178; datacenter 17,51,78,106,134,161,189;
+> campus 22,52,80,108,136,165; highway 12,20,26,47,77,107,137,165,171,178. Tests assert 6–8
+> enemies (highway ≤12) and at least 4 columns between consecutive enemies in every non-classic
+> level. 18 files / 157 tests pass.
+>
+> > **v8.8 — Datacenter rebuilt as its own level + no post-flag collectibles.** `generateMachinesStage`
+> previously hard-coded one layout for both launchpad and datacenter; datacenter now uses a
+> dedicated `generateDatacenterStage`: start ground 0–17 → 3 orbiting platforms over pit 18–31
+> (centres x 480/600/720, cy 293/273/253, radius 16, 130°/s, 20 px altitude steps, length 48)
+> → ground 32–55 → 20-tile shuttle pit 56–75 (shuttle 1344→1752, speed 88) → long lower server
+> hall 76–119 with a 2-tile gap at 120–121 → 122–175 → elevator at x 4176 (yBottom 288 → yTop
+> 144) up to a higher deck starting at col 176 (row 6), goal at col 205 row 5. It has its own
+> computers (6, 40, 196), key row at 80, reward blocks 112–117, platforms 48/92/130/184, spike
+> 142, 10 enemies, different shooter positions and 7 pit copies at (19,11), (20,11), (22,10),
+> (25,9), (27,10), (29,9), (30,9). Launchpad keeps its own 140°/s rotators, 88–103 deck and row-7
+> upper gantry. Also fixed `fillGroundCollectibles` and the platform-collectible pass to skip
+> columns >= goalCol−1 (machines/terraces), removing unreachable collectibles past the flag.
+> Tests assert per-level mechanism coordinates, that all 13 main level row layouts are unique,
+> and that no level has `o`/`m` after the flag (nor in the final two columns for non-classic
+> kinds). Runtime-verified datacenter boots with after-flag collectibles 0, elevator carries Beuz
+> from y288 to y144 (gap 0) and he walks onto the row-6 plateau; 18 files / 157 tests pass.
+>
+> > **v8.7 — Harmless launcher bodies.** Touching a stationary shooter/turret enemy (the launchpad
+> fireball launcher) no longer damages Beuz: `handleShooterContact` now only handles star
+> invincibility/stomps and otherwise leaves the player untouched. Launcher projectiles remain
+> damaging, as verified in launchpad: overlapping the shooter body left power/lives untouched
+> (shooter alive, overlapping true), while a spawned projectile still downgraded super→normal
+> with hurt invulnerability; zero runtime errors. 18 files / 157 tests pass.
+>
+> > **v8.6 — Real moving-platform jitter cause fixed (pixel rounding).** Even with body/sprite sync
+> fixed, `camera.startFollow(player, true, 0.14, 0.14)` enabled `camera.roundPixels`, making
+> Phaser's MultiPipeline floor each game object's world `x/y` independently and floor the camera
+> scroll every frame. A rider standing at a fractional offset from a horizontally moving shuttle
+> (e.g. 3.37 px from center) therefore alternated between 3 and 4 logical pixels of separation
+> (`floor(playerX) - floor(platformX)` toggled 3↔4) as the platform moved, producing the visible
+> back-and-forth 2-render-pixel jiggle. All LevelScene camera follows (player, vehicle car, boss
+> restore) and TestRoomScene now pass `roundPixels = false`; the camera keeps fractional scroll
+> and world sprites/platforms render sub-pixel with `pixelArt: true` nearest filtering, so the
+> relative screen offset stays constant while the camera lerps smoothly. Runtime-verified on the
+> horizontal shuttle over 157 rendered frames at offset +3.37 px: `camRound=false`,
+> `camRenderRound=false`, relative world offset 3.37 (screen 6.74 at zoom 2) and vertical gap 0
+> for every frame, with smooth camera scroll increments; rotator and elevator checks also pass.
+>
+> > **v8.5 — Clean QA arena + conclusive stomp playtest.** Added `src/levels/testArena.ts`
+> (`TEST_ARENA_LEVEL`, reachable only via `getLevel('test-arena')` / dev scene start, not listed
+> in the campaign): 40×14 flat ground, no enemies, shooters, projectiles, hazards, mechanisms,
+> boss, goal or sublevels. Also routed `handleShooterContact` through `isEnemyStompContact` for
+> consistency. Ran real keyboard/physics trials in this clean arena against live moving/hopping
+> Bug/Troll/Popup enemies (24 jump-over trials from the right, full jump holds, with enemies
+> moving both directions): 12 overlap trials / 12 clean clears; 45 contact events produced 7
+> genuine stomps, 5 legit grounded side bumps after landing, **0 airborne false hurts and 0
+> unexplained hurts** (earlier contaminated trials had shooters/projectiles and badly timed short
+> hops landing into grounded enemies, which caused the inconclusive results). Clean-arena test is
+> locked by `tests/levels.test.ts`; 18 files / 157 tests pass.
+>
+> > **v8.4 — Enemy stomp hitbox fix.** Extracted `isEnemyStompContact` (`src/systems/enemyStomp.ts`)
+> and replaced the old `falling && feet <= enemyTop + max(8, 0.65*height)` check. The old rule
+> required downward velocity >20 and failed when (a) Beuz came from above while still rising or
+> near apex, (b) a fast landing/bounce put his feet at the enemy's lower body/ground level in the
+> same physics step, or (c) a hopping Popup/Troll rose into him. A stomp now also triggers when
+> his previous-frame feet were above the enemy's previous-frame top (relative body `prev`
+> positions) or when he is falling and his feet are not below the enemy's bottom (ground-level
+> landings). Grounded side hits and rising hits from below still hurt, and airborne lower-side
+> contacts while falling remain damage. Runtime-verified controlled cases for Bug/Troll/Popup
+> (above-rising, deep ground landing, edge-deep falling → stomp; grounded side and rising from
+> below → hurt), 24 actual drop-landings from right offsets with 0 false hurts, and jump-over
+> trials with 0 false hurts. Added `tests/enemyStomp.test.ts`; 18 files / 156 tests pass.
+>
+> > **v8.3 — Moving-platform ride jitter fix (high-refresh displays).** Arcade Physics runs fixed 60 Hz
+> steps, and `World.postUpdate` only syncs body deltas to Game Objects on frames that actually
+> stepped. On 120/144 Hz displays, platform images moved every render frame while Beuz's sprite only
+> followed on 60 Hz step frames, producing a visible giggle/jitter on shuttles, elevators and
+> orbiting platforms. Added `shiftPlayerBody(dx, dy)` used by both `carryPlayer` and
+> `applyPlatformSupport`: it moves `body.position`, updates center, shifts the player sprite by the
+> same delta and shifts `body.prevFrame` by the same delta so Phaser's step postUpdate neither
+> drops the carry on non-step frames nor double-applies it on step frames. Runtime-verified with
+> Arcade forced to 30 Hz while rendering at 60 Hz (simulating a higher-refresh mismatch): 85
+> elevator frames and 91 orbit frames all had gap 0.000 and constant relative X, and normal 60 Hz
+> boarding/riding/drop-landing still passes with zero errors.
+>
+> > **v8.2 — Pit copies as a risk/reward challenge.** Added 7 student copies (`o`) over the
+> machines pit in launchpad and datacenter: (76,11), (77,11), (79,10), (81,9), (83,10), (85,9)
+> and (86,9). Two sit along rotator 1's low path, one above rotator 2's orbit top, two above
+> rotator 3's highest position, and two float in the gaps between platforms to reward committed
+> jumps; they can only be gathered by riding the moving platforms at the right time or jumping
+> across the enlarged pit. Validator allows collectibles over pits, and tests assert all seven
+> cells; level collectible totals now include them. Runtime-verified all 7 spawn as `collect-copy`
+> items at the expected coordinates, riding rotator 2 over its top orbit collects the (81,9)
+> copy (copies 1→2, item removed) and zero errors.
+>
+> > **v8.1 — Wider pit, higher-spaced, larger/faster orbits.** The machines pit is widened from
+> cols 75–84 to cols 75–87 (13 tiles = 312 px; right ground now starts at col 88, link
+> 74→88, the right-side bonus platform moved to col 90), adding room for real spacing. The three
+> platforms keep 48×10 px size but gain a 14 px orbit radius (was 8) and 140°/s angular speed
+> (was 90; full orbit 2.57 s). Base altitudes are now 24 px apart (one tile): cy 293, 269, 245
+> (top surfaces 288, 264, 240 at their sides); orbit centres sit at cx 1838, 1956, 2074
+> (118 px spacing, was 88), with outer swept edges exactly at the ground landings (1800 / 2112).
+> Phases remain π, 0, π so adjacent platforms are opposite at top/bottom. Worst-case lower→upper
+> climb is 52 px (52+28) and worst side edge gap 98 px; a full running jump clears the 52 px
+> climb with ~60 px required center travel vs ~67 px available, while boarding can be done from
+> the left ground with a short walk-hop. Runtime-verified geometry (pit 312 px, radius 14,
+> speed 140, rotation 0), hopping onto platform 1 from ground (gap 0), and drop-landing on all
+> three moving platforms with zero errors; tests lock cx/cy, radius 14, speed 140, worst climb
+> 52 and worst edge gap 98. 152 tests pass.
+>
+> > **v8.0 — Staggered-altitude, faster orbiting platforms.** The three pit platforms now sit at
+> different base altitudes: cy = 293 (low), 275 (middle, 18 px higher) and 257 (high, 36 px higher),
+> each with a smaller 8 px orbit radius, 48×10 px size and faster 90°/s angular speed. Their phases
+> alternate (π, 0, π), so adjacent platforms are opposite in their orbit: when the lower one is at
+> the bottom the higher one is at the top. Worst-case adjacent climb is 34 px (296→262) while the
+> max jump apex is ~79 px; side-by-side max edge gap is 56 px (40 px when one is at top and the
+> other at bottom), keeping the crossing walk/run-jumpable. The outer platforms still flush-align
+> with their ground landing at their side extremes (left top 288, right top 252–260 above ground).
+> Runtime-verified rotations stay 0, orbit radius 8, distinct altitudes, boarding platform 1,
+> riding, and drop-landing on all three moving platforms with zero errors; tests assert counts,
+> altitudes, radius 8, speed 90, worst climb 34 and worst edge gap 56. 152 tests pass.
+>
+> > **v7.9 — Many small orbiting platforms across the pit.** Launchpad/datacenter now have **three**
+> small horizontal platforms instead of one full-width bridge: each is 2 tiles wide (48 px) × 10 px,
+> orbits a 10 px radius circle at 48°/s, and stays at rotation 0. Orbit centres sit at x = 1834,
+> 1920 and 2006 (cy = 293) across the 10-tile pit (x 1800..2040), with phases π, 3π/2 and 0 so
+> they are staggered; the left/right outer platforms align flush with the ground landings at
+> their side extremes, while the middle one orbits between them. Swept bounding boxes leave
+> 18 px between neighbours, so the player must jump across the small moving platforms as a
+> timing challenge. All three share the gap reach link and use the same mechanism support/carry
+> system; validator minimum platform length is now 36 px and tests assert 3 rotators with
+> radius < 24 and length 48. Runtime-verified all three horizontal (rotation 0) at orbit radius
+> 10, walking onto platform 1 from the left ground, riding it with gap 0, and drop-landing on
+> each of the three moving platforms while alive with zero errors.
+>
+> > **v7.8 — Horizontal orbiting "rotating" platform + landing fix.** `RotatingPlatformDef` no longer
+> tilts a beam: it is now a flat horizontal platform (`length`×`thickness`) whose centre of gravity
+> travels around a circle of `radius` centred at `(cx, cy)` at `speedDeg` (starting `phase`
+> radians). Launchpad/datacenter use radius 24 px (one tile), length 8 tiles, 42°/s, phase π, so
+> at the left/right extremes the 192 px platform top aligns flush with both ground landings
+> (col 74 / col 85) and at the top/bottom it sits centred over the pit. The platform is now a real
+> `mechanismGroup` Arcade body (origin 0,0, immovable, gravity off), always at rotation 0; the old
+> tilted-beam custom rider/collision code was removed. It is handled like the shuttle/elevator:
+> `applyPlatformSupport` catches the player from above, `updateMechanisms` carries riders by the
+> frame's `(dx, dy)` while keeping the body synced, so jumping onto/off it works and the player no
+> longer falls through. Validator checks the swept orbit bounding box for solid overlaps and the
+> new `radius` field (removed `amplitudeDeg`). Runtime-verified walk onto the platform from left
+> ground, riding 1 s with gap 0 while carried around the 24 px orbit (rotation 0), jumping off,
+> landing back on the moving platform, and zero errors. 152 tests pass.
+>
+> > **v7.7 — Dedicated front + side Beuz crouch sprites.** Added two dedicated chibi-crouch masters:
+> `art-src/characters/beuz-crouch.svg` (front, frame key `beuz-crouch-0`, animation
+> `beuz-crouch`) and `art-src/characters/beuz-side-crouch.svg` (profile, key
+> `beuz-side-crouch-0`, animation `beuz-crouch-side`), both derived from the standing Beuz
+> art: legs removed with only shoes peeking out (two shoes front, two offset shoes side), the
+> white blouse compressed vertically (coat, folds, pocket and magenta pen retained), head/beard
+> slightly compressed and tucked low, arms/hands resting near the ground (both sides front, near
+> arm profile). Grown Beuz no longer scales the whole body to 0.62 (which looked like small Beuz):
+> the dedicated sprite renders at scale 1 while the hitbox remains 14×16. Crouch idle uses the
+> **front** sprite; crouch-walking uses the **profile** sprite mirrored by facing (left/right);
+> stopping returns to front. Other heroes keep the scale fallback. Character SVG master count is
+> 26 (141 raster keys); tests cover the new masters and animations. Runtime-verified front idle
+> (`beuz-crouch-0`), profile walk right/left (`beuz-side-crouch-0`), stop back to front, body
+> height 16, scaleY 1, stand-up and zero errors.
+>
+> **v7.6 — Smoother, longer boss preparation.** The boss sprite is hidden (and its body disabled) from
+> arena setup until the preparation sequence ends, so the arena is empty while the camera glides in.
+> The title now dims the whole screen behind it, eases/scales in over 280 ms, holds 1650 ms and
+> eases back out (about 2.2 s visible); the total intro lock is 2500 ms (was 1650 ms) and the
+> camera pan is 900 ms (was 640 ms) with a 560 ms grille rise. Only after the title has faded does
+> `boss.begin()` reveal Ana/any boss with an accent burst and a tiny 140 ms camera shake, start
+> the boss HUD/coffee drop and resume player control/timer. Retry-after-death still skips the
+> title, keeps the grille raised and restarts immediately. Runtime verified boss hidden through
+> the title, camera pan interpolation, grille rise, delayed reveal/HUD and zero errors.
+>
+> > **v7.5 — Smooth boss entrance + rising grille.** Crossing the arena trigger (`arenaLeft + 28`) no
+> longer hard-cuts the camera or immediately starts the fight. `startBossFight` now enters
+> `bossIntroActive` for 1650 ms: player input/timer are paused, the camera stops following and
+> eases from its current logical scroll to the arena over 640 ms (`Sine.easeInOut`, world bounds
+> kept until the end), a full-width temporary title fades/slides in (`Prépare-toi au combat`,
+> large boss name, power, pink `Boss` tag) and a steel-violet pixel **grille** with gold spikes
+> rises out of the ground at `arenaLeft + 10` with five dust puffs over 460 ms. A full-height
+> static wall at the grille is enabled immediately, so the player cannot jump or walk back.
+> After the title, the camera locks to the arena bounds, `boss.begin()` and the coffee drop start
+> normally. Retry after death keeps the grille raised and the arena camera locked, respawns at
+> `arenaLeft + 30` and immediately restarts the boss without replaying the title; defeating the
+> boss disables the wall and lowers the grille back underground. Runtime verified mid-transition
+> states/screenshots, blocked-left position (`arenaLeft + 21`), death/retry and victory lowering,
+> with zero errors; 152 tests pass.
+> **Boss-note crash fix:** `physics.add.overlap(noteGroup, boss.sprite, …)` passes the single
+> sprite first and the group child second to the callback regardless of registration order, so
+> `handleBossNote` was receiving the boss sprite as `noteObj` and destroying it on the first
+> music-note hit; `Boss.update` then threw in `syncBody` reading `undefined.enable`, freezing the
+> scene. The overlap is now registered `(boss.sprite, noteGroup, (_boss, note) => …)`.
+> Runtime-verified three music-note hits on Ana: HP 3→2→1→0, normal hit reactions, defeat,
+> gate lowering and outro with zero errors.
+>
+> **v7.4 — Turbo, traffic colors, explosions and vehicle combat.** Holding run (`Maj`) while driving
+> in the car's facing direction raises top speed from 150→225 forward (80→125 reverse) with a
+> faster accel rate; a run-style presentation leans the car in the direction of travel, adds engine
+> rumble, and emits the same `fx-dust` puffs and `fx-streak` speed lines as running Beuz while
+> moving >60 px/s. Prompt updated to `←/→ Conduire · Maj : turbo · X : fusée · E : descendre`.
+> Runtime verified normal 150 → boost 225 → release 150, car lean, 2 streaks + 6 dust particles.
+>
+> Added four SVG traffic variants
+> rasterized to `traffic-car-blue`, `traffic-car-violet`, `traffic-van-gold` and `traffic-van-pink`
+> (41 asset SVGs total); traffic now cycles car colors 0/1/2 and van colors 0/1/2 across 13
+> vehicles (including three vans). Rocket impacts on traffic call `spawnVehicleExplosion(x, y,
+> big)`: light impacts show a flash/ring/fireball/smoke burst; destroyed vehicles add debris,
+> a bigger fireball ring, camera shake and score. Rockets also hit road enemies and call
+> `defeatEnemy` with a burst. Highway now places four road enemies (bug/troll/popup) between
+> traffic waves; driving the car over any enemy calls `defeatEnemy` only (normal squash/fade
+> enemy death, no explosion — explosions on enemies come from rockets). Traffic static bodies
+> collide with walking enemies too. Runtime verified five traffic textures
+> at boot, run-over kill, rocket + explosion destroying traffic, and rocket killing an enemy.
+> 152 tests pass.
+>
+> **v7.3 — Traffic SVGs + animated U-turn.** Added vector raster assets `traffic-car.svg` (38×20,
+> orange compact car) and `traffic-van.svg` (46×26, teal delivery van), rasterized through
+> `npm run art:build`; `buildHighwaySection` now uses the `traffic-car`/`traffic-van` rasters and
+> the old procedural traffic textures were removed. The hero car now tracks `vehicleFacing`:
+> pressing the opposite direction brakes to a stop, then a 320 ms U-turn animation squashes the
+> car edge-on (`scaleX = |cos πt|`), lifts it 5 px, flips the SVG at midpoint, hides the driver
+> during the spin and emits dust puffs at both wheels; the driver seat mirrors to the correct
+> side, and the car then accelerates in the new facing direction (Right 150 px/s, Left -80 px/s).
+> Rockets spawn from the facing side and flip with the car. Runtime verified mid-turn state,
+> flip/facing, mirrored driver, left/right travel, traffic sprite textures and zero errors. Asset
+> count is now 37 SVGs; 152 tests pass.
+>
+> **v7.2 — Highway level revamp.** The highway is now a real persistent world space, not an
+> auto-triggered mode swap: the car (`art-src/assets/car-beuz.svg` → `car-beuz` 48×28 raster SVG
+> convertible) is parked in the level from the start and remains where it is parked. Walking near
+> it shows `E : monter dans la voiture`; pressing E plays a 340 ms parabolic jump into the seat,
+> hides the walking sprite and shows the current hero (e.g. Prof Beuz) as driver behind the body
+> with the idle animation. Pressing E while driving stops the car and plays a 380 ms jump-out
+> animation to a free side of the car, then returns to on-foot control; the car stays visible,
+> solid (invisible static blocker for on-foot collisions) and can be re-entered. Traffic vehicles
+> are static solids for on-foot play too. Driving is manual: Right accelerates forward, Left
+> brakes then reverses (up to -80 px/s), no input coasts to a stop; the car is clamped within
+> driveStartX+24..driveEndX-24 and can reverse along the road. Rockets (X, 360 ms cooldown) clear
+> jam vehicles; the car stays active until E. All enemies/shooters/notes/timer continue updating
+> while driving. The level now has four road-side platforms two tiles above car clearance
+> (row 9, 72 px above the road, car fits under) each carrying collectibles and a bumpable reward
+> block (`C`/`N`/`S`/`R`), reachable from the road beside the platform; the start zone holds USB
+> computers, key row and blocks, the end zone holds the third computer, bonus blocks and goal.
+> Collectibles are never generated at/after the goal column (fixes unreachable copies after the
+> flag). Validator checks `carX` inside car bounds; runtime verified parked car, no auto-entry,
+> board/exit animation, driver visible (`beuz-idle`), reverse, rocket destruction and re-entry.
+> 152 tests pass.
+>
+> **v7.1 — Gameplay expansion shipped.** Implemented per the v7.0 recipe below.
+> `src/levels/types.ts` adds `LevelKind`, `movingPlatforms`, `rotatingPlatforms`, `elevators`,
+> `shooters`, `highway` and reachability `links`; `src/levels/kinds.ts` holds dedicated builders
+> for machines (launchpad, datacenter: one 3-tile horizontal shuttle over a giant pit, an
+> 8-tile horizontal orbiting platform whose centre follows a circle (since v7.8), a 2-tile elevator between base and upper
+> plateau), terraces (campus, amphi, castel: 10 heightfield plateaus/ridges, ≤2-tile steps and
+> 2-tile gaps, occasional static ledges, 3 USB computers, key row, blocks, spike, shooters) and
+> highway (hybrid on-foot start/end + 130-column road with 5 traffic-jam waves / 13 vehicles);
+> classic levels keep the existing generator and gain `collectShooters`. Validator checks
+> mechanisms (bounds, sweep clearance, standable link ports, shooter lanes, highway road and
+> traffic) and reachability BFS traverses links bidirectionally and requires every `=` platform
+> to be visited. `LevelScene` adds grown crouch support (Player hitbox 28×14 → 16×14, dedicated
+> Beuz crouch sprite since v7.7, slow crouch-walk, no jump, auto-stand only with headroom; Down/S), horizontal/elevator
+> platform carrying via body deltas + top support (no double carry), orbiting-platform support
+> via the same mechanism carry (since v7.8), telegraphed straight-line shooter enemies/projectiles
+> (stomp/note/star kill), and the highway car controller (auto-cruise, brake/boost, X rockets
+> with 360 ms cooldown clearing traffic vehicles, auto entry/exit, `highwayCompleted` persisted).
+> Runtime verified crouch tunnel pass/auto-stand, shooter fire, shuttle/elevator exact carry,
+> rotator attach/jump, all 13 level boot smoke test, car entry/rocket kill/exit; 152 tests pass.
+>
+> **v7.0 — Gameplay expansion: one level = one recipe.** Static `rows` remain the collision
+> terrain layer; dynamic elements become typed `LevelDefinition` layers (`movingPlatforms`,
+> `rotatingPlatforms`, `elevators`, `shooters`, `highway`, plus reachability `links`). Dedicated
+> builders per `LevelKind` (`classic`, `machines`, `terraces`, `highway`) share a common skeleton
+> (dimensions, spawn, goal, key-brick row, USB computers, sublevel portal) and own their terrain
+> grammar/mechanisms; a shared validator applies common + kind rules + reachability with dynamic
+> ports. Proposed mapping: highway → highway hybrid (on-foot start/end + car traffic-jam/rocket
+> section); launchpad/datacenter → machines (horizontal pit shuttles, central-axis rotating beam,
+> elevators); campus/amphi/castel → terraces (Super Mario World-style upward landform jumps, ≤2
+> tile steps, 1–2 tile gaps); airport/bank/gare/chu/bloc/city/wc → classic with progressive
+> straight-line projectile shooters. Global crouch: grown Beuz holds Down/S to shrink his hitbox
+> to 14×16, crouch-walks slowly, cannot jump, auto-stands only with two free tiles above, so he
+> can use small-Beuz passages. Mechanism rules: horizontal shuttles carry riders, dock flush at
+> reachable static landings and reserve their sweep; elevators carry between reachable stops in a
+> clear shaft; rotating beams oscillate around a central pivot with riders attached to the surface
+> and reserved sweep radius; shooters telegraph and fire horizontal projectiles along clear lanes
+> with jump/cover counterplay; highway car auto-cruises, brakes/boosts, fires rockets with a short
+> cooldown to clear traffic-jam vehicles blocking the road, and has no bottomless road pits.
+> Implementation proceeds in slices: foundation + crouch + shooters, machines, terraces, highway.
+>
 > **v6.66 — Amphi/Paris dialogue coherence.** In `intro-amphi`, Math now replaces Fredo on stage
 > and in the script; he confirms Fredo’s Paris findings (the worm signature is Yannick’s) and
 > restates that the student copies were Ana’s paper theft. The Amphi map description credits Math

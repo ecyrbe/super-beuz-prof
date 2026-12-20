@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SHARED_TILES, levelTileKey } from '../art/levelTiles';
+import { SHARED_TILES, TILESET_PALETTES, levelTileKey } from '../art/levelTiles';
 import { CHARACTERS } from '../art/sprites';
 import { TITLE_TEXTURES } from '../art/titleArt';
 import { PLAYER_TUNING, TILE, VIEW_H, VIEW_W } from '../config/constants';
@@ -15,7 +15,16 @@ import { Player, type PlayerInput } from '../entities/Player';
 import { fr } from '../i18n/fr';
 import { levelCollectibleTotal } from '../levels/collectibles';
 import { getLevel } from '../levels/stages';
-import type { LevelDefinition, SublevelDefinition } from '../levels/types';
+import type {
+  ElevatorDef,
+  HighwaySectionDef,
+  LevelDefinition,
+  MovingPlatformDef,
+  RotatingPlatformDef,
+  ShooterDef,
+  SublevelDefinition,
+  TrafficVehicleDef,
+} from '../levels/types';
 import { BOSS_DEFS, type BossId } from '../systems/bossRules';
 import {
   SCORE,
@@ -25,6 +34,7 @@ import {
   type PowerState,
   type PowerUpItem,
 } from '../systems/levelRules';
+import { isEnemyStompContact } from '../systems/enemyStomp';
 import {
   applyDamage,
   applyGrowPickup,
@@ -62,6 +72,10 @@ import { buildTitleLogo } from '../ui/titleLogo';
 
 const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
+function hexColor(hex: string): number {
+  return parseInt(hex.replace('#', ''), 16);
+}
+
 type RoomKind = 'main' | number;
 
 interface LevelSceneData {
@@ -92,6 +106,49 @@ interface PendingStrike {
   marker: Phaser.GameObjects.Rectangle;
 }
 
+interface MovingPlatformView {
+  def: MovingPlatformDef;
+  image: Phaser.Physics.Arcade.Image;
+  x: number;
+  y: number;
+}
+
+interface ElevatorView {
+  def: ElevatorDef;
+  image: Phaser.Physics.Arcade.Image;
+  x: number;
+  y: number;
+}
+
+interface RotatorView {
+  def: RotatingPlatformDef;
+  image: Phaser.Physics.Arcade.Image;
+  x: number;
+  y: number;
+}
+
+interface ShooterRuntime {
+  def: ShooterDef;
+  sprite: Phaser.Physics.Arcade.Sprite;
+  nextShotAt: number;
+  flashMs: number;
+  dead: boolean;
+}
+
+interface TrafficRuntime {
+  def: TrafficVehicleDef;
+  sprite: Phaser.GameObjects.Image;
+  hp: number;
+  alive: boolean;
+}
+
+interface RocketRuntime {
+  image: Phaser.GameObjects.Image;
+  x: number;
+  y: number;
+  speed: number;
+}
+
 interface RunState {
   stageId: string;
   character: PlayableCharacterId;
@@ -119,6 +176,7 @@ interface Keys {
   left: Phaser.Input.Keyboard.Key[];
   right: Phaser.Input.Keyboard.Key[];
   jump: Phaser.Input.Keyboard.Key[];
+  down: Phaser.Input.Keyboard.Key[];
   run: Phaser.Input.Keyboard.Key[];
   shoot: Phaser.Input.Keyboard.Key;
   interact: Phaser.Input.Keyboard.Key;
@@ -134,8 +192,13 @@ const NOTE_SPEED = 240;
 const NOTE_BOUNCE = 240;
 const NOTE_LIFETIME_MS = 1800;
 const SHOOT_COOLDOWN_MS = 240;
-const BOSS_TRIGGER_OFFSET = 24;
-const BOSS_RESPAWN_OFFSET = 10;
+const BOSS_TRIGGER_OFFSET = 28;
+const BOSS_RESPAWN_OFFSET = 30;
+const BOSS_GATE_OFFSET = 10;
+const BOSS_GATE_WIDTH = 20;
+const BOSS_GATE_HEIGHT = VIEW_H - TILE;
+const BOSS_CAMERA_PAN_MS = 900;
+const BOSS_INTRO_MS = 2500;
 const GOAL_FLAG_W = 132;
 const GOAL_FLAG_H = 46;
 const ENEMY_CHAR: Readonly<Record<string, EnemyKind>> = { e: 'bug', t: 'troll', p: 'popup' };
@@ -223,6 +286,31 @@ export class LevelScene extends Phaser.Scene {
   private collectGroup!: Phaser.Physics.Arcade.Group;
   private powerups!: Phaser.Physics.Arcade.Group;
   private noteGroup!: Phaser.Physics.Arcade.Group;
+  private mechanismGroup!: Phaser.Physics.Arcade.Group;
+  private shooterGroup!: Phaser.Physics.Arcade.Group;
+  private shooterProjectileGroup!: Phaser.Physics.Arcade.Group;
+  private trafficGroup!: Phaser.Physics.Arcade.StaticGroup;
+  private mechanismClockMs = 0;
+  private movingViews: MovingPlatformView[] = [];
+  private elevatorViews: ElevatorView[] = [];
+  private rotatorViews: RotatorView[] = [];
+  private shooterRuntimes: ShooterRuntime[] = [];
+  private vehicleSection: HighwaySectionDef | null = null;
+  private vehicleActive = false;
+  private vehicleX = 0;
+  private vehicleSpeed = 0;
+  private vehicleCooldownMs = 0;
+  private vehicleTraffic: TrafficRuntime[] = [];
+  private vehicleRockets: RocketRuntime[] = [];
+  private vehicleCar: Phaser.GameObjects.Image | null = null;
+  private vehicleDriver: Phaser.GameObjects.Sprite | null = null;
+  private vehicleBlocker: Phaser.Physics.Arcade.Image | null = null;
+  private vehicleTransition: 'enter' | 'exit' | null = null;
+  private vehicleFacing: 1 | -1 = 1;
+  private vehicleTurning = false;
+  private vehicleBoosting = false;
+  private vehicleDustMs = 0;
+  private vehicleStreakMs = 0;
   private enemies: Enemy[] = [];
   private blocks = new Map<string, Phaser.Physics.Arcade.Image>();
   private blockMeta = new Map<string, BlockMeta>();
@@ -235,6 +323,9 @@ export class LevelScene extends Phaser.Scene {
   private arenaLeft = 0;
   private arenaGroundY = 0;
   private bossWall: Phaser.GameObjects.Rectangle | null = null;
+  private bossGate: Phaser.GameObjects.Container | null = null;
+  private bossTitle: Phaser.GameObjects.Container | null = null;
+  private bossIntroActive = false;
   private bossProjectiles: Phaser.Physics.Arcade.Group | null = null;
   private bossFalling: Phaser.Physics.Arcade.Group | null = null;
   private bossStrikes: PendingStrike[] = [];
@@ -293,6 +384,9 @@ export class LevelScene extends Phaser.Scene {
     this.goalSequence = false;
     this.boss = null;
     this.bossWall = null;
+    this.bossGate = null;
+    this.bossTitle = null;
+    this.bossIntroActive = false;
     this.bossProjectiles = null;
     this.bossFalling = null;
     this.bossStrikes = [];
@@ -303,6 +397,24 @@ export class LevelScene extends Phaser.Scene {
     this.bossContactGraceMs = 0;
     this.shootCooldownMs = 0;
     this.pauseGuardMs = 0;
+    this.mechanismClockMs = 0;
+    this.movingViews = [];
+    this.elevatorViews = [];
+    this.rotatorViews = [];
+    this.shooterRuntimes = [];
+    this.vehicleSection = null;
+    this.vehicleActive = false;
+    this.vehicleX = 0;
+    this.vehicleSpeed = 0;
+    this.vehicleCooldownMs = 0;
+    this.vehicleTraffic = [];
+    this.vehicleRockets = [];
+    this.vehicleCar = null;
+    this.vehicleDriver = null;
+    this.vehicleBlocker = null;
+    this.vehicleTransition = null;
+    this.vehicleFacing = 1;
+    this.vehicleTurning = false;
 
     if (!activeRun || activeRun.stageId !== stageId || data.fresh) {
       const save = loadSave();
@@ -366,8 +478,15 @@ export class LevelScene extends Phaser.Scene {
     this.collectGroup = this.physics.add.group({ allowGravity: false, immovable: true });
     this.powerups = this.physics.add.group({ allowGravity: true });
     this.noteGroup = this.physics.add.group({ allowGravity: true });
+    this.mechanismGroup = this.physics.add.group({ allowGravity: false, immovable: true });
+    this.shooterGroup = this.physics.add.group({ allowGravity: true });
+    this.shooterProjectileGroup = this.physics.add.group({ allowGravity: false });
+    this.trafficGroup = this.physics.add.staticGroup();
 
     this.buildRoom();
+    this.buildMechanisms();
+    this.buildShooters();
+    this.buildHighwaySection();
 
     this.player = new Player(
       this,
@@ -381,11 +500,44 @@ export class LevelScene extends Phaser.Scene {
       this.handlePlayerSolid(solidObj as Phaser.Physics.Arcade.Image);
     });
     this.physics.add.collider(this.enemiesGroup, this.solids);
+    this.physics.add.collider(this.enemiesGroup, this.trafficGroup);
     this.physics.add.collider(this.powerups, this.solids);
     this.physics.add.collider(this.noteGroup, this.solids, (noteObj) => {
       this.handleNoteSolid(noteObj as Phaser.Physics.Arcade.Image);
     });
+    this.physics.add.collider(this.enemiesGroup, this.mechanismGroup);
+    this.physics.add.collider(this.powerups, this.mechanismGroup);
+    this.physics.add.collider(this.noteGroup, this.mechanismGroup, (noteObj) => {
+      this.handleNoteSolid(noteObj as Phaser.Physics.Arcade.Image);
+    });
+    this.physics.add.collider(this.shooterGroup, this.solids);
+    this.physics.add.collider(this.shooterGroup, this.mechanismGroup);
+    this.physics.add.collider(this.shooterProjectileGroup, this.solids, (proj) => {
+      const image = proj as Phaser.Physics.Arcade.Image;
+      if (image.active) image.destroy();
+    });
+    this.physics.add.collider(this.shooterProjectileGroup, this.mechanismGroup, (proj) => {
+      const image = proj as Phaser.Physics.Arcade.Image;
+      if (image.active) image.destroy();
+    });
+    this.physics.add.overlap(this.player, this.shooterGroup, (_playerObj, shooterObj) => {
+      this.handleShooterContact(shooterObj as Phaser.Physics.Arcade.Sprite);
+    });
+    this.physics.add.overlap(this.player, this.shooterProjectileGroup, (_playerObj, projObj) => {
+      const proj = projObj as Phaser.Physics.Arcade.Image;
+      if (!proj.active) return;
+      proj.destroy();
+      this.damagePlayer();
+    });
+    this.physics.add.overlap(this.noteGroup, this.shooterGroup, (noteObj, shooterObj) => {
+      const note = noteObj as Phaser.Physics.Arcade.Image;
+      if (!note.active) return;
+      note.destroy();
+      this.defeatShooter(shooterObj as Phaser.Physics.Arcade.Sprite);
+    });
 
+    this.physics.add.collider(this.player, this.trafficGroup);
+    if (this.vehicleBlocker) this.physics.add.collider(this.player, this.vehicleBlocker);
     this.physics.add.overlap(this.player, this.collectGroup, (_playerObj, itemObj) => {
       this.collectItem(itemObj as Phaser.Physics.Arcade.Image);
     });
@@ -408,7 +560,7 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.setZoom(RENDER_SCALE);
     this.cameras.main.setScroll(CAMERA_SCROLL_X, CAMERA_SCROLL_Y);
     this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
-    this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
+    this.cameras.main.startFollow(this.player, false, 0.14, 0.14);
     this.cameras.main.setDeadzone(60, 80);
     this.cameras.main.fadeIn(180, 13, 17, 26);
 
@@ -425,7 +577,15 @@ export class LevelScene extends Phaser.Scene {
     this.updateHud();
     this.updateToast(time);
 
-    if (this.dying || this.stageComplete || this.transitioning || this.goalSequence) return;
+    if (
+      this.dying ||
+      this.stageComplete ||
+      this.transitioning ||
+      this.goalSequence ||
+      this.bossIntroActive
+    ) {
+      return;
+    }
 
     this.shootCooldownMs = Math.max(0, this.shootCooldownMs - dt);
     this.pauseGuardMs = Math.max(0, this.pauseGuardMs - dt);
@@ -438,16 +598,38 @@ export class LevelScene extends Phaser.Scene {
       return;
     }
 
+    this.mechanismClockMs += dt;
+    if (this.vehicleTransition) {
+      this.updateTimer(dt);
+      return;
+    }
+    if (this.vehicleActive) {
+      this.updateEnemies(dt);
+      this.updateShooters(dt);
+      this.updateShooterProjectiles(dt);
+      this.updateNotes(dt);
+      this.updatePowerUps();
+      this.updateTimer(dt);
+      this.updateVehicle(dt);
+      if (this.vehicleActive) this.runOverEnemiesWithVehicle();
+      return;
+    }
+    this.updateMechanisms();
+    this.applyPlatformSupport();
+
     const input: PlayerInput = {
       left: this.keys.left.some((k) => k.isDown),
       right: this.keys.right.some((k) => k.isDown),
       jump: this.keys.jump.some((k) => k.isDown),
+      down: this.keys.down.some((k) => k.isDown),
       run: this.keys.run.some((k) => k.isDown),
     };
     this.player.updateMovement(dt, input);
     if (Phaser.Input.Keyboard.JustDown(this.keys.shoot)) this.tryShoot();
 
     this.updateEnemies(dt);
+    this.updateShooters(dt);
+    this.updateShooterProjectiles(dt);
     this.updateNotes(dt);
     this.updatePowerUps();
     this.updateTimer(dt);
@@ -456,13 +638,985 @@ export class LevelScene extends Phaser.Scene {
 
     if (this.stageComplete || this.transitioning) return;
 
-    this.updateComputerInteraction();
+    if (!this.updateVehicleInteraction()) this.updateComputerInteraction();
+    if (this.vehicleTransition) return;
 
     if (this.player.y > this.worldH + 60) {
       this.loseLife();
       return;
     }
     this.checkGoal();
+  }
+
+  private pingPong(
+    from: number,
+    to: number,
+    speed: number,
+    pauseMs: number,
+    phase: number,
+    timeMs: number,
+  ): number {
+    const dist = Math.abs(to - from);
+    if (dist <= 0 || speed <= 0) return from;
+    const travel = (dist / speed) * 1000;
+    const pause = Math.max(0, pauseMs);
+    const cycle = 2 * (travel + pause);
+    let t = (((timeMs + phase * cycle) % cycle) + cycle) % cycle;
+    if (t < pause) return from;
+    t -= pause;
+    if (t < travel) return from + (to - from) * (t / travel);
+    t -= travel;
+    if (t < pause) return to;
+    t -= pause;
+    return to + (from - to) * (t / travel);
+  }
+
+  private rotatorPosition(
+    def: RotatingPlatformDef,
+    timeMs: number,
+  ): { x: number; y: number } {
+    const omega = (def.speedDeg * Math.PI) / 180;
+    const angle = def.phase + (timeMs / 1000) * omega;
+    return {
+      x: def.cx + Math.cos(angle) * def.radius - def.length / 2,
+      y: def.cy + Math.sin(angle) * def.radius - def.thickness / 2,
+    };
+  }
+
+  private ensureMechanismTexture(
+    key: string,
+    width: number,
+    height: number,
+    draw: (g: Phaser.GameObjects.Graphics) => void,
+  ): void {
+    if (this.textures.exists(key)) return;
+    const g = this.add.graphics();
+    draw(g);
+    g.generateTexture(key, width, height);
+    g.destroy();
+  }
+
+  private ensurePlatformTexture(width: number, height: number): string {
+    const key = `mech-platform-${this.theme}-${width}x${height}`;
+    const palette = TILESET_PALETTES[this.theme];
+    const edge = hexColor(palette.platformEdge);
+    const body = hexColor(palette.platform);
+    const top = hexColor(palette.platformTop);
+    const rivet = hexColor(palette.rivet);
+    this.ensureMechanismTexture(key, width, height, (g) => {
+      g.fillStyle(edge, 1);
+      g.fillRect(0, 0, width, height);
+      g.fillStyle(body, 1);
+      g.fillRect(2, 2, width - 4, height - 4);
+      g.fillStyle(top, 1);
+      g.fillRect(2, 2, width - 4, 3);
+      g.fillStyle(edge, 1);
+      g.fillRect(2, height - 4, width - 4, 2);
+      g.fillStyle(rivet, 1);
+      for (let x = 5; x < width - 4; x += 14) g.fillRect(x, Math.round(height / 2) - 2, 2, 3);
+    });
+    return key;
+  }
+
+  private buildMechanisms(): void {
+    if (this.isSub) return;
+    for (const def of this.mainLevel.movingPlatforms ?? []) {
+      const key = this.ensurePlatformTexture(def.width, def.height);
+      const x = this.pingPong(def.fromX, def.toX, def.speed, def.pauseMs, def.phase, 0);
+      const image = this.mechanismGroup.create(x, def.y, key) as Phaser.Physics.Arcade.Image;
+      image.setOrigin(0, 0).setDepth(5);
+      const body = image.body as Phaser.Physics.Arcade.Body;
+      body.setAllowGravity(false);
+      body.setImmovable(true);
+      body.moves = false;
+      body.updateFromGameObject();
+      this.movingViews.push({ def, image, x, y: def.y });
+    }
+    for (const def of this.mainLevel.elevators ?? []) {
+      const key = this.ensurePlatformTexture(def.width, def.height);
+      const y = this.pingPong(def.yBottom, def.yTop, def.speed, def.pauseMs, def.phase, 0);
+      const image = this.mechanismGroup.create(def.x, y, key) as Phaser.Physics.Arcade.Image;
+      image.setOrigin(0, 0).setDepth(5);
+      const body = image.body as Phaser.Physics.Arcade.Body;
+      body.setAllowGravity(false);
+      body.setImmovable(true);
+      body.moves = false;
+      body.updateFromGameObject();
+      this.elevatorViews.push({ def, image, x: def.x, y });
+    }
+    for (const def of this.mainLevel.rotatingPlatforms ?? []) {
+      const key = this.ensurePlatformTexture(def.length, def.thickness);
+      const pos = this.rotatorPosition(def, 0);
+      const image = this.mechanismGroup.create(pos.x, pos.y, key) as Phaser.Physics.Arcade.Image;
+      image.setOrigin(0, 0).setDepth(5);
+      const body = image.body as Phaser.Physics.Arcade.Body;
+      body.setAllowGravity(false);
+      body.setImmovable(true);
+      body.moves = false;
+      body.updateFromGameObject();
+      this.rotatorViews.push({ def, image, x: pos.x, y: pos.y });
+    }
+  }
+
+  private isStandingOn(px: number, py: number, pw: number): boolean {
+    if (this.vehicleActive) return false;
+    const body = this.player.body;
+    if (!body.enable) return false;
+    return Math.abs(body.bottom - py) <= 5 && body.right > px + 1 && body.left < px + pw - 1;
+  }
+
+  private shiftPlayerBody(dx: number, dy: number): void {
+    if (dx === 0 && dy === 0) return;
+    const body = this.player.body;
+    body.position.x += dx;
+    body.position.y += dy;
+    body.updateCenter();
+    this.player.x += dx;
+    this.player.y += dy;
+    body.prevFrame.x += dx;
+    body.prevFrame.y += dy;
+  }
+
+  private carryPlayer(dx: number, dy: number): void {
+    this.shiftPlayerBody(dx, dy);
+  }
+
+  private applyPlatformSupport(): void {
+    if (this.vehicleActive || this.dying) {
+      this.player.setSupported(false);
+      return;
+    }
+    const body = this.player.body;
+    if (!body.enable) {
+      this.player.setSupported(false);
+      return;
+    }
+    let supported = false;
+    const trySupport = (px: number, py: number, pw: number): void => {
+      if (supported) return;
+      const horizontal = body.right > px + 1 && body.left < px + pw - 1;
+      if (!horizontal || body.velocity.y < -5) return;
+      const gap = body.bottom - py;
+      if (gap < -2 || gap > 16) return;
+      if (gap > 2 && body.velocity.y <= 0) return;
+      if (Math.abs(gap) > 0.01) {
+        this.shiftPlayerBody(0, -gap);
+      }
+      body.setVelocityY(0);
+      supported = true;
+    };
+    for (const view of this.movingViews) trySupport(view.x, view.y, view.def.width);
+    for (const view of this.elevatorViews) trySupport(view.x, view.y, view.def.width);
+    for (const view of this.rotatorViews) trySupport(view.x, view.y, view.def.length);
+    this.player.setSupported(supported);
+  }
+
+  private updateMechanisms(): void {
+    for (const view of this.movingViews) {
+      const nextX = this.pingPong(
+        view.def.fromX,
+        view.def.toX,
+        view.def.speed,
+        view.def.pauseMs,
+        view.def.phase,
+        this.mechanismClockMs,
+      );
+      const dx = nextX - view.x;
+      if (dx === 0) continue;
+      const riding = this.isStandingOn(view.x, view.y, view.def.width);
+      view.x = nextX;
+      view.image.setX(nextX);
+      (view.image.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
+      if (riding) this.carryPlayer(dx, 0);
+    }
+    for (const view of this.elevatorViews) {
+      const nextY = this.pingPong(
+        view.def.yBottom,
+        view.def.yTop,
+        view.def.speed,
+        view.def.pauseMs,
+        view.def.phase,
+        this.mechanismClockMs,
+      );
+      const dy = nextY - view.y;
+      if (dy === 0) continue;
+      const riding = this.isStandingOn(view.x, view.y, view.def.width);
+      view.y = nextY;
+      view.image.setY(nextY);
+      (view.image.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
+      if (riding) this.carryPlayer(0, dy);
+    }
+    for (const view of this.rotatorViews) {
+      const next = this.rotatorPosition(view.def, this.mechanismClockMs);
+      const dx = next.x - view.x;
+      const dy = next.y - view.y;
+      if (dx === 0 && dy === 0) continue;
+      const riding = this.isStandingOn(view.x, view.y, view.def.length);
+      view.x = next.x;
+      view.y = next.y;
+      view.image.setPosition(view.x, view.y);
+      (view.image.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
+      if (riding) this.carryPlayer(dx, dy);
+    }
+  }
+
+  private ensureShooterTextures(): void {
+    this.ensureMechanismTexture('mech-shooter', 16, 14, (g) => {
+      g.fillStyle(0x1f1830, 1);
+      g.fillRoundedRect(1, 3, 13, 10, 2);
+      g.fillStyle(0x4b3d9e, 1);
+      g.fillRect(3, 5, 9, 5);
+      g.fillStyle(0x3f7cc9, 1);
+      g.fillRect(9, 1, 6, 4);
+      g.fillStyle(0xff5c7a, 1);
+      g.fillCircle(9, 8, 2);
+      g.fillStyle(0xd6d1c3, 1);
+      g.fillRect(1, 12, 13, 2);
+    });
+    this.ensureMechanismTexture('mech-projectile', 10, 6, (g) => {
+      g.fillStyle(0x1f1830, 1);
+      g.fillRoundedRect(0, 0, 10, 6, 2);
+      g.fillStyle(0xff5c7a, 1);
+      g.fillRoundedRect(1, 1, 8, 4, 2);
+      g.fillStyle(0xfff0c8, 1);
+      g.fillRect(3, 2, 4, 2);
+    });
+  }
+
+  private buildShooters(): void {
+    if (this.isSub) return;
+    const shooters = this.mainLevel.shooters ?? [];
+    if (shooters.length === 0) return;
+    this.ensureShooterTextures();
+    for (const def of shooters) {
+      const sprite = this.shooterGroup.create(def.x, def.y, 'mech-shooter') as Phaser.Physics.Arcade.Sprite;
+      sprite.setOrigin(0.5, 1).setDepth(5).setFlipX(def.dir < 0);
+      const body = sprite.body as Phaser.Physics.Arcade.Body;
+      body.setSize(12, 12);
+      body.setOffset(2, 2);
+      body.setGravityY(1300);
+      this.shooterRuntimes.push({
+        def,
+        sprite,
+        nextShotAt: def.phaseMs,
+        flashMs: 0,
+        dead: false,
+      });
+    }
+  }
+
+  private isPlayerNearShooter(def: ShooterDef): boolean {
+    const dx = this.player.x - def.x;
+    return dx * def.dir >= -16 && Math.abs(dx) <= def.range + 70 && Math.abs(this.player.y - def.y) <= 90;
+  }
+
+  private updateShooters(dt: number): void {
+    if (this.vehicleActive) return;
+    for (const runtime of this.shooterRuntimes) {
+      if (runtime.dead || !runtime.sprite.active) continue;
+      if (this.mechanismClockMs >= runtime.nextShotAt) {
+        if (this.isPlayerNearShooter(runtime.def)) {
+          runtime.flashMs = 260;
+          runtime.sprite.setTint(0xff5c7a);
+          runtime.nextShotAt = this.mechanismClockMs + runtime.def.intervalMs;
+        } else {
+          runtime.nextShotAt = this.mechanismClockMs + 300;
+        }
+      }
+      if (runtime.flashMs > 0) {
+        runtime.flashMs -= dt;
+        if (runtime.flashMs <= 0) {
+          runtime.sprite.clearTint();
+          this.spawnShooterProjectile(runtime.def);
+        }
+      }
+    }
+  }
+
+  private spawnShooterProjectile(def: ShooterDef): void {
+    const proj = this.shooterProjectileGroup.create(
+      def.x + def.dir * 9,
+      def.y - 9,
+      'mech-projectile',
+    ) as Phaser.Physics.Arcade.Image;
+    proj.setDepth(7).setFlipX(def.dir < 0);
+    const body = proj.body as Phaser.Physics.Arcade.Body;
+    body.setAllowGravity(false);
+    body.setVelocityX(def.dir * def.speed);
+    proj.setData('dir', def.dir).setData('traveled', 0).setData('range', def.range);
+  }
+
+  private updateShooterProjectiles(dt: number): void {
+    for (const child of [...this.shooterProjectileGroup.getChildren()]) {
+      const proj = child as Phaser.Physics.Arcade.Image;
+      if (!proj.active) continue;
+      const speed = Math.abs((proj.body as Phaser.Physics.Arcade.Body).velocity.x) || 82;
+      const next = (proj.getData('traveled') as number) + speed * (dt / 1000);
+      proj.setData('traveled', next);
+      const range = proj.getData('range') as number;
+      if (next >= range || proj.x < -20 || proj.x > this.worldW + 20 || proj.y > this.worldH + 20) {
+        proj.destroy();
+      }
+    }
+  }
+
+  private handleShooterContact(sprite: Phaser.Physics.Arcade.Sprite): void {
+    const runtime = this.shooterRuntimes.find((entry) => entry.sprite === sprite);
+    if (!runtime || runtime.dead || !sprite.active) return;
+    if (this.player.isInvincible) {
+      this.defeatShooter(sprite);
+      return;
+    }
+    const pb = this.player.body;
+    const sb = sprite.body as Phaser.Physics.Arcade.Body;
+    const stomp = isEnemyStompContact({
+      feet: pb.bottom,
+      prevFeet: pb.prev.y + pb.height,
+      vy: pb.velocity.y,
+      enemyTop: sb.top,
+      prevEnemyTop: sb.prev.y,
+      enemyBottom: sb.bottom,
+      enemyHeight: sb.height,
+    });
+    if (stomp) {
+      this.defeatShooter(sprite);
+      const held = this.keys.jump.some((k) => k.isDown);
+      this.player.bounce(held ? -330 : -270);
+    }
+  }
+
+  private defeatShooter(sprite: Phaser.Physics.Arcade.Sprite): void {
+    const runtime = this.shooterRuntimes.find((entry) => entry.sprite === sprite);
+    if (!runtime || runtime.dead) return;
+    runtime.dead = true;
+    runtime.sprite.clearTint();
+    (runtime.sprite.body as Phaser.Physics.Arcade.Body).enable = false;
+    runtime.sprite.setVelocity(0, 0);
+    this.addScore(200);
+    this.tweens.add({
+      targets: runtime.sprite,
+      y: runtime.sprite.y - 6,
+      alpha: 0,
+      duration: 220,
+      onComplete: () => runtime.sprite.destroy(),
+    });
+  }
+
+  private ensureHighwayTextures(): void {
+    this.ensureMechanismTexture('mech-rocket', 14, 6, (g) => {
+      g.fillStyle(0x1f1830, 1);
+      g.fillRoundedRect(2, 0, 12, 6, 2);
+      g.fillStyle(0xfff6d8, 1);
+      g.fillRoundedRect(3, 1, 9, 4, 2);
+      g.fillStyle(0xe02358, 1);
+      g.fillRect(4, 1, 3, 4);
+      g.fillStyle(0xffd95e, 1);
+      g.fillTriangle(0, 1, 4, 3, 0, 5);
+    });
+  }
+
+  private buildHighwaySection(): void {
+    if (this.isSub) return;
+    const section = this.mainLevel.highway;
+    if (!section) return;
+    this.ensureHighwayTextures();
+    this.vehicleSection = section;
+    this.vehicleX = section.carX;
+    this.vehicleSpeed = 0;
+    this.vehicleCooldownMs = 0;
+    this.vehicleTransition = null;
+    this.vehicleFacing = 1;
+    this.vehicleTurning = false;
+    const carTextures = ['traffic-car', 'traffic-car-blue', 'traffic-car-violet'];
+    const vanTextures = ['traffic-van', 'traffic-van-gold', 'traffic-van-pink'];
+    let carColor = 0;
+    let vanColor = 0;
+    this.vehicleTraffic = section.traffic.map((def) => {
+      const textures = def.kind === 'van' ? vanTextures : carTextures;
+      const color = def.kind === 'van' ? vanColor++ : carColor++;
+      const sprite = this.trafficGroup.create(
+        def.x,
+        def.y,
+        textures[color % textures.length],
+      ) as Phaser.Physics.Arcade.Image;
+      sprite.setOrigin(0.5, 1).setDepth(4);
+      sprite.refreshBody();
+      return { def, sprite, hp: def.hp, alive: true };
+    });
+    this.vehicleCar = this.add
+      .image(section.carX, section.roadY, 'car-beuz')
+      .setOrigin(0.5, 1)
+      .setDepth(6);
+    const def = CHARACTERS.find((character) => character.id === this.run.character) ?? CHARACTERS[0];
+    const driverScale = Math.min(22 / def.size[1], 18 / def.size[0]);
+    this.vehicleDriver = this.add
+      .sprite(section.carX - 4, section.roadY - 5, `${def.id}-idle-0`)
+      .setOrigin(0.5, 1)
+      .setScale(driverScale)
+      .setDepth(5.95)
+      .setVisible(false);
+    if (this.anims.exists(`${def.id}-idle`)) this.vehicleDriver.play(`${def.id}-idle`);
+    this.vehicleBlocker = this.physics.add
+      .staticImage(section.carX, section.roadY - 14, 'car-beuz')
+      .setVisible(false);
+  }
+
+  private syncVehicleBlocker(enabled: boolean): void {
+    const blocker = this.vehicleBlocker;
+    const section = this.vehicleSection;
+    if (!blocker || !section) return;
+    const body = blocker.body as Phaser.Physics.Arcade.StaticBody;
+    if (!enabled) {
+      body.enable = false;
+      return;
+    }
+    blocker.setPosition(this.vehicleX, section.roadY - 14);
+    blocker.refreshBody();
+    body.enable = true;
+  }
+
+  private spawnVehicleExplosion(x: number, y: number, big: boolean): void {
+    const cy = y - (big ? 12 : 9);
+    const depth = 9;
+    const flash = this.add.circle(x, cy, big ? 10 : 7, 0xfff6d8, 0.95).setDepth(depth);
+    this.tweens.add({
+      targets: flash,
+      scale: big ? 3 : 2,
+      alpha: 0,
+      duration: big ? 220 : 160,
+      ease: 'Quad.out',
+      onComplete: () => flash.destroy(),
+    });
+    const ring = this.add
+      .circle(x, cy, big ? 9 : 6, 0xffd95e, 0)
+      .setStrokeStyle(big ? 2.5 : 1.5, 0xffd95e, 0.9)
+      .setDepth(depth);
+    this.tweens.add({
+      targets: ring,
+      scale: big ? 4.2 : 2.6,
+      alpha: 0,
+      duration: big ? 340 : 230,
+      ease: 'Cubic.out',
+      onComplete: () => ring.destroy(),
+    });
+    const colors = [0xffd95e, 0xff9a3d, 0xff5c7a, 0xfff6d8];
+    const count = big ? 9 : 5;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (i % 2 ? 0.3 : 0);
+      const dist = (big ? 22 : 14) * (0.55 + ((i * 7) % 5) / 5);
+      const puff = this.add
+        .circle(x, cy, big ? 5 + (i % 3) : 3 + (i % 2), colors[i % colors.length], 0.95)
+        .setDepth(depth);
+      this.tweens.add({
+        targets: puff,
+        x: x + Math.cos(angle) * dist,
+        y: cy + Math.sin(angle) * dist * 0.8 - (big ? 8 : 4),
+        scale: big ? 0.35 : 0.5,
+        alpha: 0,
+        duration: big ? 420 + ((i * 30) % 140) : 280 + ((i * 20) % 100),
+        ease: 'Quad.out',
+        onComplete: () => puff.destroy(),
+      });
+    }
+    const smokeCount = big ? 5 : 2;
+    for (let i = 0; i < smokeCount; i++) {
+      const smoke = this.add
+        .image(x + (i % 2 ? 8 : -8), cy - 4, 'fx-dust')
+        .setOrigin(0.5, 1)
+        .setDepth(depth)
+        .setTint(i % 2 ? 0x39324f : 0x8f96a8)
+        .setScale(big ? 1.8 : 1.2)
+        .setAlpha(0.85);
+      this.tweens.add({
+        targets: smoke,
+        x: smoke.x + (i % 2 ? 18 : -18) * (0.5 + (i % 3) * 0.25),
+        y: smoke.y - (big ? 28 : 16),
+        scale: big ? 3.4 : 2.2,
+        alpha: 0,
+        duration: big ? 650 + ((i * 50) % 150) : 380,
+        ease: 'Quad.out',
+        onComplete: () => smoke.destroy(),
+      });
+    }
+    if (big) {
+      for (let i = 0; i < 8; i++) {
+        const angle = Math.PI + (Math.PI * i) / 7;
+        const piece = this.add
+          .rectangle(x, cy, 3 + (i % 3), 2 + (i % 2), i % 2 ? 0x1f1830 : 0xe02358)
+          .setDepth(depth);
+        this.tweens.add({
+          targets: piece,
+          x: x + Math.cos(angle) * (26 + (i % 4) * 8),
+          y: cy + Math.sin(angle) * (24 + (i % 3) * 8) - 10,
+          angle: (i % 2 ? 1 : -1) * (120 + ((i * 37) % 180)),
+          alpha: 0,
+          duration: 420 + ((i * 35) % 180),
+          ease: 'Quad.out',
+          onComplete: () => piece.destroy(),
+        });
+      }
+      this.cameras.main.shake(160, 0.006);
+    }
+  }
+
+  private runOverEnemiesWithVehicle(): void {
+    const section = this.vehicleSection;
+    if (!section || !this.vehicleActive) return;
+    for (const enemy of [...this.enemies]) {
+      if (!enemy.active || enemy.dead) continue;
+      if (
+        Math.abs(enemy.x - this.vehicleX) <= 30 &&
+        enemy.y >= section.roadY - 30 &&
+        enemy.y <= section.roadY + 12
+      ) {
+        this.defeatEnemy(enemy);
+      }
+    }
+  }
+
+  private updateVehicleInteraction(): boolean {
+    if (
+      !this.vehicleSection ||
+      this.vehicleActive ||
+      this.vehicleTransition ||
+      this.dying
+    ) {
+      return false;
+    }
+    const section = this.vehicleSection;
+    const dx = Math.abs(this.player.x - this.vehicleX);
+    const dy = Math.abs(this.player.y - section.roadY);
+    if (dx > 54 || dy > 20) return false;
+    this.promptText.setText(fr.levels.prompts.enterCar).setVisible(true).setAlpha(1);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.interact)) {
+      this.enterVehicle();
+      return true;
+    }
+    return true;
+  }
+
+  private chooseExitSide(carX: number): number {
+    const minX = 16;
+    const maxX = this.worldW - 16;
+    const candidates = this.keys.left.some((key) => key.isDown)
+      ? [carX - 36, carX + 36]
+      : [carX + 36, carX - 36];
+    for (const raw of candidates) {
+      const x = Phaser.Math.Clamp(raw, minX, maxX);
+      if (Math.abs(x - carX) < 30) continue;
+      const blocked = this.vehicleTraffic.some(
+        (traffic) =>
+          traffic.alive && Math.abs(x - traffic.def.x) < traffic.def.width / 2 + 8,
+      );
+      if (!blocked) return x;
+    }
+    return Phaser.Math.Clamp(carX + 36, minX, maxX);
+  }
+
+  private enterVehicle(): void {
+    const section = this.vehicleSection;
+    if (!section || this.vehicleActive || this.vehicleTransition) return;
+    const player = this.player;
+    player.setSupported(false);
+    player.body.setVelocity(0, 0);
+    player.body.enable = false;
+    this.syncVehicleBlocker(false);
+    this.vehicleTransition = 'enter';
+    this.promptText.setVisible(false);
+    player.play(`${player.character}-jump`, true);
+    const startX = player.x;
+    const startY = player.y;
+    const seatX = this.vehicleX - 4 * this.vehicleFacing;
+    const seatY = section.roadY - 5;
+    const state = { t: 0 };
+    this.tweens.add({
+      targets: state,
+      t: 1,
+      duration: 340,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        const x = Phaser.Math.Linear(startX, seatX, state.t);
+        const y =
+          Phaser.Math.Linear(startY, seatY, state.t) -
+          Math.sin(Math.PI * state.t) * 30;
+        player.setPosition(x, y);
+      },
+      onComplete: () => {
+        player.setVisible(false);
+        player.setPosition(seatX, seatY);
+        this.syncVehicleVisual();
+        this.vehicleDriver?.setVisible(true);
+        if (this.vehicleDriver && this.anims.exists(`${player.character}-idle`)) {
+          this.vehicleDriver.play(`${player.character}-idle`, true);
+        }
+        this.vehicleActive = true;
+        this.vehicleTransition = null;
+        this.vehicleSpeed = 0;
+        this.vehicleBoosting = false;
+        this.vehicleDustMs = 0;
+        this.vehicleStreakMs = 0;
+        this.vehicleCooldownMs = 0;
+        if (this.vehicleCar) {
+          this.cameras.main.startFollow(this.vehicleCar, false, 0.14, 0.14);
+          this.cameras.main.setDeadzone(60, 80);
+        }
+      },
+    });
+  }
+
+  private exitVehicle(): void {
+    const section = this.vehicleSection;
+    if (!section) return;
+    this.vehicleActive = false;
+    this.vehicleTransition = 'exit';
+    this.vehicleSpeed = 0;
+    this.vehicleBoosting = false;
+    this.vehicleCar?.setRotation(0);
+    this.promptText.setVisible(false);
+    this.vehicleDriver?.setVisible(false).stop();
+    for (const rocket of this.vehicleRockets) rocket.image.destroy();
+    this.vehicleRockets = [];
+    const carX = this.vehicleX;
+    const exitX = this.chooseExitSide(carX);
+    const seatX = carX - 4 * this.vehicleFacing;
+    const seatY = section.roadY - 5;
+    const player = this.player;
+    player.setSupported(false);
+    player.setAngle(0);
+    player.setPosition(seatX, seatY);
+    player.setVisible(true);
+    player.play(`${player.character}-jump`, true);
+    this.cameras.main.startFollow(player, false, 0.14, 0.14);
+    this.cameras.main.setDeadzone(60, 80);
+    const state = { t: 0 };
+    this.tweens.add({
+      targets: state,
+      t: 1,
+      duration: 380,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        const x = Phaser.Math.Linear(seatX, exitX, state.t);
+        const y =
+          Phaser.Math.Linear(seatY, section.roadY, state.t) -
+          Math.sin(Math.PI * state.t) * 34;
+        player.setPosition(x, y);
+      },
+      onComplete: () => {
+        player.resetAt(exitX, section.roadY);
+        player.setVisible(true);
+        player.body.enable = true;
+        this.syncVehicleBlocker(true);
+        this.vehicleTransition = null;
+      },
+    });
+  }
+
+  private syncVehicleVisual(yOffset = 0): void {
+    const section = this.vehicleSection;
+    if (!section) return;
+    this.vehicleCar
+      ?.setPosition(this.vehicleX, section.roadY - yOffset)
+      .setScale(1, 1)
+      .setFlipX(this.vehicleFacing < 0)
+      .setRotation(0);
+    this.vehicleDriver?.setPosition(
+      this.vehicleX - 4 * this.vehicleFacing,
+      section.roadY - 5,
+    );
+  }
+
+  private spawnTurnDust(carX: number): void {
+    const section = this.vehicleSection;
+    if (!section) return;
+    for (const dir of [-1, 1]) {
+      const puff = this.add
+        .image(carX + dir * 14, section.roadY - 2, 'fx-dust')
+        .setOrigin(0.5, 1)
+        .setDepth(5)
+        .setAlpha(0.7)
+        .setScale(1.1);
+      this.tweens.add({
+        targets: puff,
+        x: puff.x + dir * 10,
+        y: puff.y - 7,
+        alpha: 0,
+        scaleX: 1.8,
+        scaleY: 1.8,
+        duration: 260,
+        ease: 'Quad.out',
+        onComplete: () => puff.destroy(),
+      });
+    }
+  }
+
+  private updateVehicleRunPresentation(dt: number, boosting: boolean): void {
+    const section = this.vehicleSection;
+    const car = this.vehicleCar;
+    if (!section || !car) return;
+    const visual = this.vehicleBoosting && boosting && Math.abs(this.vehicleSpeed) > 60;
+    if (!visual) {
+      this.vehicleDustMs = 0;
+      this.vehicleStreakMs = 0;
+      return;
+    }
+    const dir = this.vehicleFacing;
+    const t = this.mechanismClockMs;
+    car.setRotation(Phaser.Math.DegToRad(dir * 3.2) + Math.sin(t / 48) * 0.015);
+    const rumble = Math.abs(Math.sin(t / 58));
+    car.y -= rumble;
+    this.vehicleDriver?.setY(section.roadY - 5 - rumble);
+    this.vehicleDustMs += dt;
+    while (this.vehicleDustMs >= 110) {
+      this.vehicleDustMs -= 110;
+      this.emitVehicleDust(dir, 2);
+    }
+    this.vehicleStreakMs += dt;
+    while (this.vehicleStreakMs >= 140) {
+      this.vehicleStreakMs -= 140;
+      this.emitVehicleStreak(dir);
+    }
+  }
+
+  private emitVehicleDust(dir: 1 | -1, count: number): void {
+    const section = this.vehicleSection;
+    if (!section) return;
+    for (let i = 0; i < count; i++) {
+      const puff = this.add
+        .image(
+          this.vehicleX - dir * 14 + (Math.random() * 6 - 3),
+          section.roadY - 1 - Math.random() * 2,
+          'fx-dust',
+        )
+        .setOrigin(0.5, 1)
+        .setDepth(5)
+        .setAlpha(0.72)
+        .setScale(1.15 + Math.random() * 0.35);
+      const baseScale = puff.scaleX;
+      this.tweens.add({
+        targets: puff,
+        x: puff.x - dir * (11 + Math.random() * 9),
+        y: puff.y - (4 + Math.random() * 4),
+        scaleX: baseScale * (1.35 + Math.random() * 0.3),
+        scaleY: baseScale * (1.35 + Math.random() * 0.3),
+        alpha: 0,
+        duration: 260 + Math.random() * 120,
+        ease: 'Quad.out',
+        onComplete: () => puff.destroy(),
+      });
+    }
+  }
+
+  private emitVehicleStreak(dir: 1 | -1): void {
+    const section = this.vehicleSection;
+    if (!section) return;
+    const streak = this.add
+      .image(
+        this.vehicleX - dir * (26 + Math.random() * 6),
+        section.roadY - 8 - Math.random() * 12,
+        'fx-streak',
+      )
+      .setOrigin(0.5, 0.5)
+      .setFlipX(dir > 0)
+      .setDepth(5.5)
+      .setAlpha(0.55)
+      .setScale(1.4 + Math.random() * 0.4);
+    this.tweens.add({
+      targets: streak,
+      x: streak.x - dir * (20 + Math.random() * 12),
+      alpha: 0,
+      duration: 200 + Math.random() * 80,
+      ease: 'Quad.out',
+      onComplete: () => streak.destroy(),
+    });
+  }
+
+  private beginTurn(newFacing: 1 | -1): void {
+    const section = this.vehicleSection;
+    const car = this.vehicleCar;
+    if (!section || !car || this.vehicleTurning || newFacing === this.vehicleFacing) return;
+    const fromFacing = this.vehicleFacing;
+    this.vehicleTurning = true;
+    this.vehicleBoosting = false;
+    this.vehicleSpeed = 0;
+    car.setRotation(0);
+    this.vehicleDriver?.setVisible(false);
+    this.spawnTurnDust(this.vehicleX);
+    const state = { t: 0 };
+    this.tweens.add({
+      targets: state,
+      t: 1,
+      duration: 320,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        const t = state.t;
+        const sx = Math.max(0.05, Math.abs(Math.cos(Math.PI * t)));
+        car.setScale(sx, 1);
+        car.setPosition(this.vehicleX, section.roadY - Math.sin(Math.PI * t) * 5);
+        if (t >= 0.5 && this.vehicleFacing === fromFacing) {
+          this.vehicleFacing = newFacing;
+          car.setFlipX(newFacing < 0);
+        }
+      },
+      onComplete: () => {
+        this.vehicleFacing = newFacing;
+        this.vehicleTurning = false;
+        this.syncVehicleVisual();
+        if (this.vehicleActive) this.vehicleDriver?.setVisible(true);
+        this.spawnTurnDust(this.vehicleX);
+      },
+    });
+  }
+
+  private fireVehicleRocket(): void {
+    const section = this.vehicleSection;
+    if (!section) return;
+    const dir = this.vehicleFacing;
+    this.vehicleCooldownMs = 360;
+    const rx = this.vehicleX + dir * 28;
+    const image = this.add
+      .image(rx, section.roadY - 14, 'mech-rocket')
+      .setOrigin(0.5, 0.5)
+      .setDepth(7)
+      .setFlipX(dir < 0);
+    this.vehicleRockets.push({
+      image,
+      x: rx,
+      y: section.roadY - 14,
+      speed: dir * 320,
+    });
+  }
+
+  private updateVehicleRockets(dtS: number): void {
+    for (let i = this.vehicleRockets.length - 1; i >= 0; i--) {
+      const rocket = this.vehicleRockets[i];
+      rocket.x += rocket.speed * dtS;
+      rocket.image.setPosition(rocket.x, rocket.y);
+      let hit = false;
+      for (const traffic of this.vehicleTraffic) {
+        if (!traffic.alive) continue;
+        const leftEdge = traffic.def.x - traffic.def.width / 2;
+        const rightEdge = traffic.def.x + traffic.def.width / 2;
+        if (rocket.x >= leftEdge && rocket.x <= rightEdge + 6) {
+          traffic.hp -= 1;
+          rocket.image.destroy();
+          this.vehicleRockets.splice(i, 1);
+          hit = true;
+          this.spawnVehicleExplosion(traffic.def.x, traffic.def.y, traffic.hp <= 0);
+          if (traffic.hp <= 0) {
+            traffic.alive = false;
+            const body = traffic.sprite.body as Phaser.Physics.Arcade.StaticBody;
+            if (body) body.enable = false;
+            this.addScore(200);
+            const sprite = traffic.sprite;
+            this.tweens.add({
+              targets: sprite,
+              y: sprite.y - 10,
+              alpha: 0,
+              angle: 18,
+              duration: 260,
+              onComplete: () => sprite.destroy(),
+            });
+          } else {
+            traffic.sprite.setTint(0xffd95e);
+            this.time.delayedCall(90, () => {
+              if (traffic.sprite.active) traffic.sprite.clearTint();
+            });
+          }
+          break;
+        }
+      }
+      if (!hit) {
+        for (const enemy of this.enemies) {
+          if (!enemy.active || enemy.dead) continue;
+          const eb = enemy.body as Phaser.Physics.Arcade.Body;
+          if (
+            rocket.x >= enemy.x - eb.halfWidth - 4 &&
+            rocket.x <= enemy.x + eb.halfWidth + 4 &&
+            rocket.y >= eb.top - 4 &&
+            rocket.y <= eb.bottom + 4
+          ) {
+            rocket.image.destroy();
+            this.vehicleRockets.splice(i, 1);
+            hit = true;
+            this.spawnVehicleExplosion(enemy.x, enemy.y, false);
+            this.defeatEnemy(enemy);
+            break;
+          }
+        }
+      }
+      if (!hit && (rocket.x > this.worldW + 40 || rocket.x < -40)) {
+        rocket.image.destroy();
+        this.vehicleRockets.splice(i, 1);
+      }
+    }
+  }
+
+  private updateVehicle(dt: number): void {
+    const section = this.vehicleSection;
+    if (!section) return;
+    const dtS = dt / 1000;
+    this.promptText.setText(fr.levels.prompts.driveCar).setVisible(true).setAlpha(1);
+    this.vehicleCooldownMs = Math.max(0, this.vehicleCooldownMs - dt);
+    this.updateVehicleRockets(dtS);
+    if (this.vehicleTurning) {
+      this.vehicleBoosting = false;
+      return;
+    }
+    if (Phaser.Input.Keyboard.JustDown(this.keys.interact)) {
+      this.exitVehicle();
+      return;
+    }
+    const left = this.keys.left.some((key) => key.isDown);
+    const right = this.keys.right.some((key) => key.isDown);
+    const desiredDir: 1 | -1 | 0 = right ? 1 : left ? -1 : 0;
+    const needsTurn = desiredDir !== 0 && desiredDir !== this.vehicleFacing;
+    const boosting =
+      this.keys.run.some((key) => key.isDown) && desiredDir !== 0 && !needsTurn;
+    this.vehicleBoosting = boosting;
+    const target =
+      desiredDir === 0 || needsTurn ? 0 : desiredDir > 0 ? (boosting ? 225 : 150) : boosting ? -125 : -80;
+    const rate = boosting ? 360 : 260;
+    this.vehicleSpeed += Phaser.Math.Clamp(
+      target - this.vehicleSpeed,
+      -rate * dtS,
+      rate * dtS,
+    );
+    if (target === 0 && Math.abs(this.vehicleSpeed) < 4) this.vehicleSpeed = 0;
+    if (needsTurn && Math.abs(this.vehicleSpeed) <= 8) {
+      this.vehicleSpeed = 0;
+      this.beginTurn(desiredDir);
+    }
+    if (this.vehicleTurning) return;
+
+    const minX = section.driveStartX + 24;
+    const maxX = section.driveEndX - 24;
+    let nextX = this.vehicleX + this.vehicleSpeed * dtS;
+    let blocked = false;
+    for (const traffic of this.vehicleTraffic) {
+      if (!traffic.alive) continue;
+      const leftEdge = traffic.def.x - traffic.def.width / 2;
+      const rightEdge = traffic.def.x + traffic.def.width / 2;
+      if (nextX + 22 > leftEdge + 2 && nextX - 22 < rightEdge - 2) {
+        if (this.vehicleSpeed > 0) nextX = Math.min(nextX, leftEdge - 22);
+        else if (this.vehicleSpeed < 0) nextX = Math.max(nextX, rightEdge + 22);
+        blocked = true;
+      }
+    }
+    if (nextX < minX) {
+      nextX = minX;
+      if (this.vehicleSpeed < 0) this.vehicleSpeed = 0;
+    }
+    if (nextX > maxX) {
+      nextX = maxX;
+      if (this.vehicleSpeed > 0) this.vehicleSpeed = 0;
+    }
+    if (blocked) this.vehicleSpeed = 0;
+    this.vehicleX = Phaser.Math.Clamp(nextX, minX, maxX);
+    this.syncVehicleVisual();
+    this.updateVehicleRunPresentation(dt, boosting);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.shoot) && this.vehicleCooldownMs <= 0) {
+      this.fireVehicleRocket();
+    }
   }
 
   private buildRoom(): void {
@@ -705,6 +1859,7 @@ export class LevelScene extends Phaser.Scene {
       left: [add('LEFT'), add('A'), add('Q')],
       right: [add('RIGHT'), add('D')],
       jump: [add('SPACE'), add('UP'), add('W'), add('Z')],
+      down: [add('DOWN'), add('S')],
       run: [add('SHIFT')],
       shoot: add('X'),
       interact: add('E'),
@@ -1033,8 +2188,15 @@ export class LevelScene extends Phaser.Scene {
     }
     const pb = this.player.body;
     const eb = enemy.body;
-    const falling = pb.velocity.y > 20;
-    const stomp = falling && pb.bottom <= eb.top + Math.max(8, eb.height * 0.65);
+    const stomp = isEnemyStompContact({
+      feet: pb.bottom,
+      prevFeet: pb.prev.y + pb.height,
+      vy: pb.velocity.y,
+      enemyTop: eb.top,
+      prevEnemyTop: eb.prev.y,
+      enemyBottom: eb.bottom,
+      enemyHeight: eb.height,
+    });
     if (stomp) {
       this.defeatEnemy(enemy);
       const held = this.keys.jump.some((k) => k.isDown);
@@ -1890,8 +3052,9 @@ export class LevelScene extends Phaser.Scene {
       this.onBossFallingHit(hazObj as Phaser.Physics.Arcade.Image);
     });
 
+    const gateX = this.arenaLeft + BOSS_GATE_OFFSET;
     const wall = this.add.rectangle(
-      this.arenaLeft - 4,
+      gateX,
       this.worldH / 2,
       8,
       this.worldH,
@@ -1902,6 +3065,7 @@ export class LevelScene extends Phaser.Scene {
     (wall.body as Phaser.Physics.Arcade.StaticBody).enable = false;
     this.bossWall = wall;
     this.physics.add.collider(this.player, wall);
+    this.bossGate = this.createBossGate(gateX);
 
     const host: BossHost = {
       scene: this,
@@ -1924,9 +3088,199 @@ export class LevelScene extends Phaser.Scene {
 
     const homeX = this.arenaLeft + 10.5 * TILE;
     this.boss = new Boss(host, bossId, homeX);
+    this.boss.sprite.setVisible(false);
+    (this.boss.sprite.body as Phaser.Physics.Arcade.Body).enable = false;
     this.physics.add.overlap(this.player, this.boss.sprite, () => this.handleBossTouch());
-    this.physics.add.overlap(this.noteGroup, this.boss.sprite, (noteObj) => {
+    this.physics.add.overlap(this.boss.sprite, this.noteGroup, (_bossObj, noteObj) => {
       this.handleBossNote(noteObj as Phaser.Physics.Arcade.Image);
+    });
+  }
+
+  private createBossGate(gateX: number): Phaser.GameObjects.Container {
+    const gate = this.add
+      .container(gateX, this.arenaGroundY + BOSS_GATE_HEIGHT)
+      .setDepth(8)
+      .setVisible(false);
+    const g = this.add.graphics();
+    g.fillStyle(0x0d111a, 0.3);
+    g.fillRect(-BOSS_GATE_WIDTH / 2, -BOSS_GATE_HEIGHT, BOSS_GATE_WIDTH, BOSS_GATE_HEIGHT);
+    for (let y = -12; y >= -BOSS_GATE_HEIGHT + 8; y -= 30) {
+      g.fillStyle(0x151221, 1);
+      g.fillRect(-BOSS_GATE_WIDTH / 2, y - 2, BOSS_GATE_WIDTH, 4);
+      g.fillStyle(0x4a3f6b, 1);
+      g.fillRect(-BOSS_GATE_WIDTH / 2, y - 1, BOSS_GATE_WIDTH, 2);
+    }
+    for (const x of [-8, -4, 0, 4, 8]) {
+      g.fillStyle(0x151221, 1);
+      g.fillRect(x - 1, -BOSS_GATE_HEIGHT, 2, BOSS_GATE_HEIGHT);
+      g.fillStyle(0x6b5b9b, 1);
+      g.fillRect(x - 1, -BOSS_GATE_HEIGHT, 1, BOSS_GATE_HEIGHT);
+      g.fillStyle(0xffd95e, 1);
+      g.fillTriangle(x - 2, -BOSS_GATE_HEIGHT, x + 2, -BOSS_GATE_HEIGHT, x, -BOSS_GATE_HEIGHT - 5);
+    }
+    g.fillStyle(0xffd95e, 0.85);
+    g.fillRect(-BOSS_GATE_WIDTH / 2, -5, BOSS_GATE_WIDTH, 2);
+    gate.add(g);
+    return gate;
+  }
+
+  private setBossWallEnabled(enabled: boolean): void {
+    if (!this.bossWall) return;
+    (this.bossWall.body as Phaser.Physics.Arcade.StaticBody).enable = enabled;
+  }
+
+  private raiseBossGate(instant = false): void {
+    const gate = this.bossGate;
+    if (!gate) return;
+    this.tweens.killTweensOf(gate);
+    gate.setVisible(true);
+    if (instant) {
+      gate.setY(this.arenaGroundY);
+      return;
+    }
+    for (let i = 0; i < 5; i++) {
+      const puff = this.add
+        .image(
+          this.arenaLeft + BOSS_GATE_OFFSET + (Math.random() * BOSS_GATE_WIDTH - BOSS_GATE_WIDTH / 2),
+          this.arenaGroundY - 1,
+          'fx-dust',
+        )
+        .setOrigin(0.5, 1)
+        .setDepth(7)
+        .setAlpha(0.8)
+        .setScale(1.1 + Math.random() * 0.4);
+      this.tweens.add({
+        targets: puff,
+        x: puff.x + (Math.random() * 14 - 7),
+        y: puff.y - (5 + Math.random() * 5),
+        alpha: 0,
+        scaleX: puff.scaleX * 1.5,
+        scaleY: puff.scaleY * 1.5,
+        duration: 380 + Math.random() * 140,
+        ease: 'Quad.out',
+        onComplete: () => puff.destroy(),
+      });
+    }
+    this.tweens.add({
+      targets: gate,
+      y: this.arenaGroundY,
+      duration: 560,
+      ease: 'Cubic.easeOut',
+    });
+  }
+
+  private lowerBossGate(): void {
+    const gate = this.bossGate;
+    if (!gate) return;
+    this.tweens.killTweensOf(gate);
+    this.tweens.add({
+      targets: gate,
+      y: this.arenaGroundY + BOSS_GATE_HEIGHT,
+      duration: 380,
+      ease: 'Cubic.easeIn',
+      onComplete: () => gate.setVisible(false),
+    });
+  }
+
+  private showBossIntroTitle(bossName: string, bossPower: string): void {
+    this.bossTitle?.destroy(true);
+    const container = this.add
+      .container(UI_OFFSET_X, UI_OFFSET_Y + 8)
+      .setScrollFactor(0)
+      .setDepth(225)
+      .setAlpha(0)
+      .setScale(0.97);
+    const band = this.add.graphics();
+    band.fillStyle(0x0d111a, 0.24);
+    band.fillRect(0, 0, VIEW_W, VIEW_H);
+    band.fillStyle(0x0d111a, 0.9);
+    band.fillRect(0, 64, VIEW_W, 88);
+    band.fillStyle(0xffd95e, 0.9);
+    band.fillRect(0, 64, VIEW_W, 1);
+    band.fillRect(0, 151, VIEW_W, 1);
+    band.fillStyle(0xffd95e, 0.3);
+    band.fillRect(0, 67, VIEW_W, 1);
+    band.fillRect(0, 148, VIEW_W, 1);
+    const kicker = this.add
+      .text(VIEW_W / 2, 75, fr.bosses.prepare, {
+        fontFamily: FONT_SANS,
+        fontSize: '7px',
+        fontStyle: 'bold',
+        color: '#fff6d8',
+      })
+      .setOrigin(0.5, 0);
+    const name = this.add
+      .text(VIEW_W / 2, 89, bossName, {
+        fontFamily: FONT_SANS,
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#ffd95e',
+        stroke: '#2b2140',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5, 0);
+    const power = this.add
+      .text(VIEW_W / 2, 121, bossPower, {
+        fontFamily: FONT_SANS,
+        fontSize: '8px',
+        fontStyle: 'bold',
+        color: '#fff6d8',
+        align: 'center',
+        wordWrap: { width: 290 },
+      })
+      .setOrigin(0.5, 0);
+    const crown = this.add
+      .text(VIEW_W / 2, 135, fr.worldmap.bossBadge, {
+        fontFamily: FONT_SANS,
+        fontSize: '6px',
+        fontStyle: 'bold',
+        color: '#ff8fb0',
+      })
+      .setOrigin(0.5, 0);
+    container.add([band, kicker, name, power, crown]);
+    this.bossTitle = container;
+    this.tweens.add({
+      targets: container,
+      alpha: 1,
+      y: UI_OFFSET_Y,
+      scaleX: 1,
+      scaleY: 1,
+      duration: 280,
+      hold: 1650,
+      yoyo: true,
+      ease: 'Sine.easeInOut',
+      onComplete: () => {
+        if (this.bossTitle === container) this.bossTitle = null;
+        container.destroy(true);
+      },
+    });
+  }
+
+  private panCameraToBossArena(): void {
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    const startX = cam.scrollX + UI_OFFSET_X;
+    const startY = cam.scrollY + UI_OFFSET_Y;
+    const targetX = this.arenaLeft;
+    const targetY = this.worldH - VIEW_H;
+    if (Math.abs(startX - targetX) < 1 && Math.abs(startY - targetY) < 1) {
+      setLogicalCameraScroll(cam, targetX, targetY);
+      return;
+    }
+    const state = { t: 0 };
+    this.tweens.add({
+      targets: state,
+      t: 1,
+      duration: BOSS_CAMERA_PAN_MS,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        setLogicalCameraScroll(
+          cam,
+          Phaser.Math.Linear(startX, targetX, state.t),
+          Phaser.Math.Linear(startY, targetY, state.t),
+        );
+      },
+      onComplete: () => setLogicalCameraScroll(cam, targetX, targetY),
     });
   }
 
@@ -1940,14 +3294,15 @@ export class LevelScene extends Phaser.Scene {
     if (
       !boss.defeated &&
       !this.bossFightActive &&
+      !this.bossIntroActive &&
       this.player.x >= this.arenaLeft + BOSS_TRIGGER_OFFSET
     ) {
-      this.startBossFight();
+      this.startBossFight(this.bossReached);
     }
     boss.update(dtMs);
   }
 
-  private startBossFight(): void {
+  private startBossFight(retry = false): void {
     const boss = this.boss;
     if (!boss || boss.defeated || this.bossFightActive) return;
     this.bossFightActive = true;
@@ -1955,31 +3310,52 @@ export class LevelScene extends Phaser.Scene {
     this.bossContactGraceMs = 0;
     this.timeLeftMs = Math.max(this.timeLeftMs, 120000);
     if (!this.isSub) this.run.mainTimeLeftMs = this.timeLeftMs;
-    boss.begin();
-    this.spawnBossPowerUpAt('coffee', this.arenaLeft + 56, this.arenaGroundY - 24);
-    if (this.bossWall) {
-      (this.bossWall.body as Phaser.Physics.Arcade.StaticBody).enable = true;
+    this.setBossWallEnabled(true);
+
+    if (retry) {
+      this.raiseBossGate(true);
+      boss.begin();
+      this.spawnBossPowerUpAt('coffee', this.arenaLeft + 56, this.arenaGroundY - 24);
+      return;
     }
-    const cam = this.cameras.main;
-    cam.stopFollow();
-    cam.setBounds(this.arenaLeft, 0, VIEW_W, this.worldH);
-    setLogicalCameraScroll(cam, this.arenaLeft, this.worldH - VIEW_H);
-    this.showToast(`${boss.def.name} · ${boss.def.power}`, 1600);
+
+    this.bossIntroActive = true;
+    this.player.body.setVelocity(0, 0);
+    this.player.setFlipX(false);
+    this.player.anims.play(`${this.player.character}-idle`, true);
+    this.raiseBossGate();
+    this.panCameraToBossArena();
+    this.showBossIntroTitle(boss.def.name, boss.def.power);
+    this.time.delayedCall(BOSS_INTRO_MS, () => {
+      this.bossIntroActive = false;
+      if (!this.boss || this.boss.defeated || this.transitioning || this.stageComplete) return;
+      const cam = this.cameras.main;
+      cam.setBounds(this.arenaLeft, 0, VIEW_W, this.worldH);
+      setLogicalCameraScroll(cam, this.arenaLeft, this.worldH - VIEW_H);
+      this.boss.begin();
+      this.bossBurst(
+        this.boss.sprite.x,
+        this.boss.sprite.y - 30,
+        this.boss.def.accent,
+        26,
+      );
+      this.cameras.main.shake(140, 0.002);
+      this.spawnBossPowerUpAt('coffee', this.arenaLeft + 56, this.arenaGroundY - 24);
+    });
   }
 
   private restoreArenaCamera(): void {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, this.worldW, this.worldH);
-    cam.startFollow(this.player, true, 0.14, 0.14);
+    cam.startFollow(this.player, false, 0.14, 0.14);
     cam.setDeadzone(60, 80);
   }
 
   private resetBossFightForRespawn(): void {
     this.bossFightActive = false;
     this.bossContactGraceMs = 0;
-    if (this.bossWall) {
-      (this.bossWall.body as Phaser.Physics.Arcade.StaticBody).enable = false;
-    }
+    this.setBossWallEnabled(true);
+    this.raiseBossGate(true);
     this.clearBossHazards();
     this.clearBossMinions();
     if (this.powerups) {
@@ -1992,15 +3368,18 @@ export class LevelScene extends Phaser.Scene {
       }
     }
     this.boss?.reset();
-    this.restoreArenaCamera();
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.setBounds(this.arenaLeft, 0, VIEW_W, this.worldH);
+    setLogicalCameraScroll(cam, this.arenaLeft, this.worldH - VIEW_H);
   }
 
   private onBossDefeated(bossId: BossId): void {
     this.bossFightActive = false;
+    this.bossIntroActive = false;
     this.run.bossDefeated = true;
-    if (this.bossWall) {
-      (this.bossWall.body as Phaser.Physics.Arcade.StaticBody).enable = false;
-    }
+    this.setBossWallEnabled(false);
+    this.lowerBossGate();
     this.clearBossHazards();
     this.clearBossMinions();
     this.restoreArenaCamera();

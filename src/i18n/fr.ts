@@ -254,12 +254,15 @@ export const fr = {
       sublevelUsed: 'Sous-niveau déjà visité',
       noPort: 'Pas de port USB…',
       exitSublevel: 'E : retourner au niveau',
+      enterCar: 'E : monter dans la voiture',
+      driveCar: '←/→ Conduire · Maj : turbo · X : fusée · E : descendre',
     },
     messages: {
       noKey: 'Il faut la clé USB du niveau !',
       usbKeyFound: 'Clé USB du niveau récupérée !',
       needGrownForPlatform: 'Grandis pour briser cette plateforme !',
       sublevelAlreadyUsed: 'La clé USB a déjà servi dans ce niveau.',
+      carHint: '←/→ Conduire · Maj : turbo · X : fusée · E : descendre',
       lifeUp: '+1 vie !',
       bonusLife: '50 collectés : +1 vie !',
       invincible: 'Titularisation !',
@@ -272,6 +275,7 @@ export const fr = {
     },
   },
   bosses: {
+    prepare: 'Prépare-toi au combat',
     status: {
       intro: 'Prépare son attaque…',
       anaAttack: 'Lance ses exceptions !',
@@ -540,6 +544,8 @@ export const fr = {
     animRun: 'Course (profil)',
     animJump: 'Saut (profil)',
     animFall: 'Chute (profil)',
+    animCrouch: 'Accroupi (face)',
+    animCrouchSide: 'Accroupi (profil)',
     animFly: 'Vol (menu)',
   },
 } as const;

@@ -14,9 +14,12 @@ export interface PlayerInput {
   right: boolean;
   jump: boolean;
   run: boolean;
+  down: boolean;
 }
 
 const RUN_LEAN_DEG = 4.5;
+const CROUCH_BODY_HEIGHT = 16;
+const CROUCH_SCALE_Y = 0.62;
 const RUN_DUST_INTERVAL_MS = 110;
 const RUN_STREAK_INTERVAL_MS = 140;
 
@@ -25,6 +28,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private readonly tuning: PlayerTuning;
   private readonly characterId: CharacterId;
+  private readonly defSize: readonly [number, number];
+  private crouched = false;
+  private supported = false;
   private prevJumpDown = false;
   private coyoteMs = 0;
   private jumpBufferMs = 0;
@@ -54,6 +60,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, `${def.id}-idle-0`);
     this.tuning = tuning;
     this.characterId = def.id;
+    this.defSize = def.size;
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -115,6 +122,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.powerState === 'notes';
   }
 
+  get isCrouched(): boolean {
+    return this.crouched;
+  }
+
+  setSupported(on: boolean): void {
+    this.supported = on;
+  }
+
   get invincibleRemainingMs(): number {
     return this.invincibleMs;
   }
@@ -124,6 +139,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   setPower(state: PowerState, instant = false): void {
+    if (this.crouched && state === 'normal') this.setCrouched(false);
     const target = playerScaleForPower(state);
     const changed = target !== this.baseScale;
     this.powerState = state;
@@ -167,6 +183,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   applyLifeReset(): void {
+    this.supported = false;
+    this.setCrouched(false);
     this.setPower('normal', true);
     this.invincibleMs = 0;
     this.hurtMs = 0;
@@ -214,7 +232,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       .setDepth(this.depth + 0.2);
   }
 
+  setRideState(angleDeg: number, moving: boolean): void {
+    this.setAngle(angleDeg);
+    this.playAnim(this.animName(moving ? 'walk' : 'idle'));
+  }
+
   resetAt(x: number, y: number): void {
+    this.supported = false;
+    this.setCrouched(false);
     this.body.reset(x, y);
     this.setPosition(x, y);
     this.setVelocity(0, 0);
@@ -237,17 +262,24 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   updateMovement(dtMs: number, input: PlayerInput): void {
     const body = this.body;
     const t = this.tuning;
-    const grounded = body.blocked.down;
+    const grounded = body.blocked.down || this.supported;
+    const canCrouch = this.powerState !== 'normal';
+    if (!this.crouched && input.down && grounded && canCrouch) {
+      this.setCrouched(true);
+    } else if (this.crouched && (!input.down || !canCrouch) && this.hasHeadroom()) {
+      this.setCrouched(false);
+    }
+    const crouched = this.crouched;
 
     const moveDir: -1 | 0 | 1 = input.left === input.right ? 0 : input.left ? -1 : 1;
     const vx = computeHorizontalVelocity({
       vx: body.velocity.x,
       moveDir,
-      running: input.run,
+      running: input.run && !crouched,
       grounded,
       dtMs,
-      walkSpeed: t.walkSpeed,
-      runSpeed: t.runSpeed,
+      walkSpeed: crouched ? t.walkSpeed * 0.5 : t.walkSpeed,
+      runSpeed: crouched ? t.walkSpeed * 0.5 : t.runSpeed,
       groundAccel: t.groundAccel,
       groundFriction: t.groundFriction,
       airAccel: t.airAccel,
@@ -260,7 +292,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.coyoteMs = grounded ? t.coyoteTimeMs : Math.max(0, this.coyoteMs - dtMs);
 
-    if (input.jump && !this.prevJumpDown) {
+    if (!crouched && input.jump && !this.prevJumpDown) {
       this.jumpBufferMs = t.jumpBufferMs;
     } else {
       this.jumpBufferMs = Math.max(0, this.jumpBufferMs - dtMs);
@@ -268,7 +300,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.prevJumpDown = input.jump;
 
     let jumped = false;
-    if (this.jumpBufferMs > 0 && this.coyoteMs > 0) {
+    if (!crouched && this.jumpBufferMs > 0 && this.coyoteMs > 0) {
       body.setVelocityY(jumpSpeedFor(t.jumpVelocity));
       this.jumpBufferMs = 0;
       this.coyoteMs = 0;
@@ -286,7 +318,46 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.wasGrounded = grounded && !jumped;
 
     this.updateAnimation(grounded, jumped, vx, body.velocity.y);
-    this.updateRunPresentation(grounded, vx, dtMs);
+    this.updateRunPresentation(grounded, crouched ? 0 : vx, dtMs);
+  }
+
+  private hasHeadroom(): boolean {
+    const body = this.body;
+    const left = body.left;
+    const top = this.y - this.tuning.bodyHeight;
+    const regionHeight = this.tuning.bodyHeight - CROUCH_BODY_HEIGHT;
+    const hits = this.scene.physics.overlapRect(left, top, body.width, regionHeight, false, true);
+    return hits.length === 0;
+  }
+
+  private setCrouched(on: boolean): void {
+    if (this.crouched === on) return;
+    this.crouched = on;
+    const dedicatedCrouch = this.characterId === 'beuz';
+    const scaleX = this.baseScale;
+    const scaleY = on && !dedicatedCrouch ? this.baseScale * CROUCH_SCALE_Y : this.baseScale;
+    this.scaleTween?.stop();
+    this.setScale(scaleX, scaleY);
+    const body = this.body;
+    const vx = body.velocity.x;
+    const vy = body.velocity.y;
+    if (on) {
+      const srcW = this.tuning.bodyWidth / scaleX;
+      const srcH = CROUCH_BODY_HEIGHT / scaleY;
+      body.setSize(srcW, srcH, false);
+      body.setOffset(
+        Math.round((this.defSize[0] - srcW) / 2),
+        Math.max(0, this.defSize[1] - srcH),
+      );
+    } else {
+      body.setSize(this.tuning.bodyWidth, this.tuning.bodyHeight, false);
+      body.setOffset(
+        Math.round((this.defSize[0] - this.tuning.bodyWidth) / 2),
+        Math.max(0, this.defSize[1] - this.tuning.bodyHeight),
+      );
+    }
+    body.reset(this.x, this.y);
+    body.setVelocity(vx, vy);
   }
 
   private updateRunPresentation(grounded: boolean, vx: number, dtMs: number): void {
@@ -387,6 +458,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     } else {
       key = this.animName('idle');
     }
+    if (this.crouched) {
+      if (this.characterId === 'beuz') {
+        key = Math.abs(vx) > 12 ? 'beuz-crouch-side' : 'beuz-crouch';
+      } else {
+        key = this.animName('idle');
+      }
+    }
     this.playAnim(key);
   }
 
@@ -397,6 +475,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private pulse(scaleX: number, scaleY: number): void {
+    if (this.crouched) return;
     this.scaleTween?.stop();
     const base = this.baseScale;
     this.setScale(base * scaleX, base * scaleY);

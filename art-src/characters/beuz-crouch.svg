@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340"
+     data-id="beuz-crouch" data-pixel-width="24" data-pixel-height="34"
+     data-frames="0=idle">
+  <!-- Front crouched Beuz: short legs (shoes peeking), compact blouse, head tucked low -->
+  <!-- Shoes -->
+  <rect x="62" y="304" width="52" height="32" rx="14" fill="#a85c2e"/>
+  <rect x="68" y="326" width="40" height="10" rx="4" fill="#733c1e"/>
+  <rect x="126" y="304" width="52" height="32" rx="14" fill="#a85c2e"/>
+  <rect x="132" y="326" width="40" height="10" rx="4" fill="#733c1e"/>
+
+  <!-- Shortened white blouse + pocket/pen -->
+  <g transform="matrix(1 0 0 0.58 0 159.4)">
+    <path fill="#fbf8f0" d="M80 174 C54 180 40 200 38 230 L44 270 L196 270 L202 230 C200 200 186 180 160 174 Z"/>
+    <path fill="#d6d1c3" d="M160 178 C186 184 198 202 200 230 L196 268 L172 268 C180 242 176 204 160 178 Z"/>
+    <path fill="none" stroke="#d6d1c3" stroke-width="8" stroke-linecap="round" d="M68 216 C64 234 66 250 70 262"/>
+    <path fill="none" stroke="#d6d1c3" stroke-width="7" stroke-linecap="round" d="M56 262 C92 268 148 268 184 262"/>
+    <rect x="138" y="214" width="34" height="28" rx="6" fill="none" stroke="#d6d1c3" stroke-width="7"/>
+    <rect x="150" y="192" width="11" height="32" rx="4" fill="#e02358"/>
+    <rect x="158" y="194" width="5" height="13" rx="2" fill="#ffc84a"/>
+  </g>
+
+  <!-- Arms resting low at both sides -->
+  <g transform="translate(0 52)">
+    <g id="beuz-crouch-arm">
+      <path fill="#fbf8f0" d="M68 186 C46 204 34 230 34 246 L60 254 C62 232 72 212 86 198 Z"/>
+      <path fill="#d6d1c3" d="M40 238 L64 247 L60 260 L36 251 Z"/>
+      <circle cx="46" cy="252" r="16" fill="#ffd2a8"/>
+      <ellipse cx="44" cy="258" rx="10" ry="5" fill="#e8a97e"/>
+    </g>
+    <use href="#beuz-crouch-arm" transform="translate(240 0) scale(-1 1)"/>
+  </g>
+
+  <!-- Compressed head + beard tucked down -->
+  <g transform="matrix(1 0 0 0.78 0 114.4)">
+    <ellipse cx="120" cy="96" rx="86" ry="76" fill="#ffd2a8"/>
+    <path fill="#1f1830" d="M42 82 C26 92 24 118 38 134 C48 130 54 114 54 98 Z"/>
+    <path fill="#1f1830" d="M198 82 C214 92 216 118 202 134 C192 130 186 114 186 98 Z"/>
+    <path fill="#1f1830" d="M50 122 C40 156 58 192 98 206 C108 210 114 212 120 212 C128 212 136 210 146 206 C186 192 202 156 190 122 C182 144 158 156 120 156 C82 156 60 144 50 122 Z"/>
+    <g fill="none" stroke="#39324f" stroke-width="8" stroke-linecap="round">
+      <path d="M74 154 C80 174 94 190 112 198"/>
+      <path d="M166 154 C160 174 146 190 128 198"/>
+      <path d="M104 172 C108 182 114 190 120 196"/>
+    </g>
+    <ellipse cx="120" cy="158" rx="32" ry="16" fill="#1f1830"/>
+    <rect x="98" y="145" width="44" height="13" rx="5" fill="#fbf8f0"/>
+    <rect x="111" y="145" width="5" height="13" fill="#d6d1c3"/>
+    <rect x="126" y="145" width="5" height="13" fill="#d6d1c3"/>
+    <ellipse cx="120" cy="168" rx="17" ry="6" fill="#a21440"/>
+    <path fill="#39324f" d="M116 138 C96 128 74 132 60 148 C78 156 100 152 116 146 Z"/>
+    <path fill="#39324f" d="M124 138 C144 128 166 132 180 148 C162 156 140 152 124 146 Z"/>
+    <circle cx="82" cy="102" r="20" fill="#e4f4fc"/>
+    <circle cx="158" cy="102" r="20" fill="#e4f4fc"/>
+    <circle cx="86" cy="106" r="8.5" fill="#1f1830"/>
+    <circle cx="162" cy="106" r="8.5" fill="#1f1830"/>
+    <circle cx="82" cy="102" r="4" fill="#fbf8f0"/>
+    <circle cx="158" cy="102" r="4" fill="#fbf8f0"/>
+    <g fill="none" stroke="#1f1830" stroke-width="10">
+      <circle cx="82" cy="102" r="25"/>
+      <circle cx="158" cy="102" r="25"/>
+      <path d="M57 100 L42 96" stroke-linecap="round"/>
+      <path d="M183 100 L198 96" stroke-linecap="round"/>
+    </g>
+    <rect x="106" y="98" width="28" height="8" rx="4" fill="#1f1830"/>
+    <ellipse cx="120" cy="121" rx="11" ry="10" fill="#e8a97e"/>
+    <ellipse cx="117" cy="118" rx="4" ry="3" fill="#ffd2a8"/>
+  </g>
+</svg>

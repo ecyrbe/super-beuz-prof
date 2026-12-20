@@ -1,9 +1,13 @@
 import { generateStage, type StageConfig } from './builder';
+import { generateStageForKind } from './kinds';
 import type { LevelDefinition } from './types';
+import { TEST_ARENA_LEVEL } from './testArena';
 
 export const STAGE_CONFIGS: readonly StageConfig[] = [
   {
     id: 'highway',
+    kind: 'highway',
+    shooters: 0,
     backdrop: 'highway',
     width: 190,
     seed: 1101,
@@ -19,6 +23,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'airport',
+    kind: 'terraces',
+    shooters: 1,
     backdrop: 'airport',
     width: 206,
     seed: 2202,
@@ -35,6 +41,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'launchpad',
+    kind: 'machines',
+    shooters: 1,
     backdrop: 'launchpad',
     outro: 'outro-launchpad',
     width: 198,
@@ -51,6 +59,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'bank',
+    kind: 'classic',
+    shooters: 1,
     backdrop: 'bank',
     width: 196,
     seed: 3303,
@@ -68,6 +78,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'datacenter',
+    kind: 'machines',
+    shooters: 1,
     backdrop: 'datacenter',
     width: 210,
     seed: 4404,
@@ -83,6 +95,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'gare',
+    kind: 'classic',
+    shooters: 1,
     backdrop: 'gare',
     width: 196,
     seed: 5505,
@@ -98,6 +112,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'campus',
+    kind: 'terraces',
+    shooters: 1,
     backdrop: 'campus',
     width: 186,
     seed: 6606,
@@ -114,6 +130,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'amphi',
+    kind: 'classic',
+    shooters: 1,
     backdrop: 'amphi',
     width: 190,
     seed: 7707,
@@ -130,6 +148,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'chu',
+    kind: 'classic',
+    shooters: 2,
     backdrop: 'hospital',
     width: 202,
     seed: 8808,
@@ -146,6 +166,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'bloc',
+    kind: 'classic',
+    shooters: 2,
     backdrop: 'bloc',
     width: 200,
     seed: 9909,
@@ -162,6 +184,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'city',
+    kind: 'terraces',
+    shooters: 2,
     backdrop: 'city',
     width: 210,
     seed: 10110,
@@ -179,6 +203,8 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'castel',
+    kind: 'classic',
+    shooters: 1,
     backdrop: 'castel',
     width: 210,
     seed: 11111,
@@ -195,8 +221,10 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
   },
   {
     id: 'wc',
+    kind: 'machines',
+    shooters: 2,
     backdrop: 'wc',
-    width: 206,
+    width: 270,
     seed: 12121,
     boss: 'blondasse',
     style: 'mixed',
@@ -214,11 +242,15 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
 const levelCache = new Map<string, LevelDefinition>();
 
 export function getLevel(id: string): LevelDefinition | undefined {
+  if (id === TEST_ARENA_LEVEL.id) return TEST_ARENA_LEVEL;
   const config = STAGE_CONFIGS.find((stage) => stage.id === id);
   if (!config) return undefined;
   let level = levelCache.get(id);
   if (!level) {
-    level = generateStage(config);
+    level =
+      config.kind && config.kind !== 'classic'
+        ? generateStageForKind(config)
+        : generateStage(config);
     levelCache.set(id, level);
   }
   return level;

@@ -123,7 +123,7 @@ export class TestRoomScene extends Phaser.Scene {
     this.cameras.main.setZoom(RENDER_SCALE);
     this.cameras.main.setScroll(CAMERA_SCROLL_X, CAMERA_SCROLL_Y);
     this.cameras.main.setBounds(0, 0, worldW, worldH);
-    this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
+    this.cameras.main.startFollow(this.player, false, 0.14, 0.14);
     this.cameras.main.setDeadzone(60, 80);
 
     this.createHints();
@@ -153,6 +153,7 @@ export class TestRoomScene extends Phaser.Scene {
       left: this.keys.left.some((k) => k.isDown),
       right: this.keys.right.some((k) => k.isDown),
       jump: this.keys.jump.some((k) => k.isDown),
+      down: false,
       run: this.keys.run.some((k) => k.isDown),
     };
     this.player.updateMovement(Math.min(delta, 50), input);

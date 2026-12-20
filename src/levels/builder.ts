@@ -2,7 +2,12 @@ import type { BackdropTheme } from '../art/backdrops';
 import { TILE } from '../config/constants';
 import { fr } from '../i18n/fr';
 import type { BossId } from '../systems/bossRules';
-import type { LevelDefinition, SublevelDefinition } from './types';
+import type {
+  LevelDefinition,
+  LevelKind,
+  ShooterDef,
+  SublevelDefinition,
+} from './types';
 
 export type StageStyle = 'bridges' | 'towers' | 'stairs' | 'floating' | 'mixed' | 'hills';
 
@@ -11,6 +16,8 @@ export interface StageConfig {
   backdrop: BackdropTheme;
   width: number;
   seed: number;
+  kind?: LevelKind;
+  shooters?: number;
   style?: StageStyle;
   groundVar?: number;
   pits?: number;
@@ -590,13 +597,14 @@ export function generateStage(cfg: StageConfig): LevelDefinition {
 
   for (const p of platforms) {
     for (let k = 0; k < p.len; k++) {
-      if (k % 2 === 0 || p.len <= 4) placeCollectible(p.x + k, p.row - 1);
+      if (k === Math.floor(p.len / 2)) placeCollectible(p.x + k, p.row - 1);
     }
   }
   for (const pit of pits) {
     const ref = groundTop[pit.start - 1] ?? base;
     const span = pit.end - pit.start + 1;
     for (let i = 0; i < span; i++) {
+      if (i % 2 !== 0) continue;
       const arc = Math.round(Math.sin(((i + 1) / (span + 1)) * Math.PI) * 1.4);
       placeCollectible(pit.start + i, ref - 2 - arc);
     }
@@ -607,15 +615,15 @@ export function generateStage(cfg: StageConfig): LevelDefinition {
     if (x < 0 || x >= width || groundTop[x] !== g) return;
     if (!isOpen(x, g - 1) || !isOpen(x, g - 2)) return;
     if (!place(x, g - 1, rng() < 0.55 ? 'o' : 'm')) return;
-    if (rng() < 0.28 && isOpen(x, g - 2)) place(x, g - 2, rng() < 0.55 ? 'o' : 'm');
+    if (rng() < 0.12 && isOpen(x, g - 2)) place(x, g - 2, rng() < 0.55 ? 'o' : 'm');
   };
   for (let x = 10; x < width - 8; x++) {
-    if (rng() > 0.34) continue;
+    if (rng() > 0.18) continue;
     const g = groundTop[x];
     if (g === null) continue;
     if (groundTop[x - 1] !== g || groundTop[x + 1] !== g) continue;
     placeGroundCollectible(x, g);
-    if (rng() < 0.35) placeGroundCollectible(x + 1, g);
+    if (rng() < 0.15) placeGroundCollectible(x + 1, g);
   }
 
   // ---- Commit ground tiles ----
@@ -638,6 +646,7 @@ export function generateStage(cfg: StageConfig): LevelDefinition {
 
   return {
     id: cfg.id,
+    kind: 'classic',
     backdrop: cfg.backdrop,
     theme: cfg.backdrop,
     rows,
@@ -646,6 +655,7 @@ export function generateStage(cfg: StageConfig): LevelDefinition {
     spawn,
     timeLimit: cfg.timeLimit ?? 220,
     sublevels,
+    shooters: collectShooters(rows, width, height, cfg.shooters ?? 0),
     boss: cfg.boss,
     outro: cfg.outro,
   };
@@ -746,12 +756,12 @@ export function generateSublevel(
   const placeGroundCollectible = (x: number): void => {
     if (!isOpen(x, base - 1) || !isOpen(x, base - 2)) return;
     if (!place(x, base - 1, rng() < 0.5 ? 'o' : 'm')) return;
-    if (rng() < 0.28 && isOpen(x, base - 2)) {
+    if (rng() < 0.55 && isOpen(x, base - 2)) {
       place(x, base - 2, rng() < 0.5 ? 'o' : 'm');
     }
   };
   for (let x = 9; x < width - 4; x++) {
-    if (rng() < 0.6) placeGroundCollectible(x);
+    if (rng() < 0.85) placeGroundCollectible(x);
   }
 
   // Commit ground.
@@ -769,4 +779,68 @@ export function generateSublevel(
     spawn: { x: (spawnCol + 0.5) * TILE, y: base * TILE },
     timeLimit: 120,
   };
+}
+
+const SHOOTER_SOLID = new Set(['#', '=', '?', 'C', 'N', 'S', 'R', 'B', 'D', 'w', '1', '2', 'X']);
+
+export function collectShooters(
+  rows: readonly string[],
+  width: number,
+  height: number,
+  count: number,
+  maxCol?: number,
+): ShooterDef[] {
+  const out: ShooterDef[] = [];
+  if (count <= 0) return out;
+  const used: number[] = [];
+  const highest = Math.min(width - 21, maxCol ?? width - 21);
+  const span = Math.max(1, highest - 16 + 1);
+  for (let attempt = 0; attempt < width * 4 && out.length < count; attempt++) {
+    const c = 16 + ((attempt * 37 + 11) % span);
+    if (c > highest) continue;
+    if (used.some((u) => Math.abs(u - c) < 9)) continue;
+    let g = -1;
+    for (let r = 0; r < height; r++) {
+      if (rows[r][c] === '#') {
+        g = r;
+        break;
+      }
+    }
+    if (g < 5 || g >= height) continue;
+    if (rows[g - 1][c] !== '.' || rows[g - 2][c] !== '.') continue;
+    let dir: 1 | -1 | 0 = 0;
+    for (const d of [-1, 1] as const) {
+      let clear = true;
+      for (let k = 1; k <= 6; k++) {
+        const x = c + d * k;
+        if (
+          x < 0 ||
+          x >= width ||
+          rows[g][x] !== '#' ||
+          SHOOTER_SOLID.has(rows[g - 1][x]) ||
+          SHOOTER_SOLID.has(rows[g - 2][x])
+        ) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) {
+        dir = d;
+        break;
+      }
+    }
+    if (!dir) continue;
+    used.push(c);
+    out.push({
+      id: `shooter-${out.length + 1}`,
+      x: (c + 0.5) * TILE,
+      y: g * TILE,
+      dir,
+      intervalMs: 1700 + (c % 4) * 160,
+      speed: 82,
+      range: 6 * TILE,
+      phaseMs: 450 + out.length * 350,
+    });
+  }
+  return out;
 }

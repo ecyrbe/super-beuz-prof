@@ -47,8 +47,10 @@ describe('SVG → binary raster pipeline', () => {
     const assetSvgs = readdirSync(join(process.cwd(), 'art-src', 'assets')).filter((f) =>
       f.endsWith('.svg'),
     );
-    expect(characterSvgs.length).toBe(24);
-    expect(assetSvgs.length).toBe(34);
+    expect(characterSvgs.length).toBe(26);
+    expect(characterSvgs).toContain('beuz-crouch.svg');
+    expect(characterSvgs).toContain('beuz-side-crouch.svg');
+    expect(assetSvgs.length).toBe(41);
     for (const key of [
       'collect-copy',
       'collect-lecture',
@@ -65,6 +67,13 @@ describe('SVG → binary raster pipeline', () => {
       'gri-fly-0',
       'prop-gantt',
       'fx-dust',
+      'car-beuz',
+      'traffic-car',
+      'traffic-car-blue',
+      'traffic-car-violet',
+      'traffic-van',
+      'traffic-van-gold',
+      'traffic-van-pink',
     ]) {
       const svgPath = join(process.cwd(), 'art-src', 'assets', `${key}.svg`);
       expect(existsSync(svgPath), key).toBe(true);
@@ -79,7 +88,7 @@ describe('SVG → binary raster pipeline', () => {
   it('asset SVG masters are vector paths, not pixel-grid rectangles or embedded images', () => {
     const assetsDir = join(process.cwd(), 'art-src', 'assets');
     const files = readdirSync(assetsDir).filter((file) => file.endsWith('.svg'));
-    expect(files.length).toBe(34);
+    expect(files.length).toBe(41);
     for (const file of files) {
       const svg = readFileSync(join(assetsDir, file), 'utf8');
       expect(svg, file).toContain('<path');

@@ -231,8 +231,193 @@ function checkSublevel(sub: SublevelDefinition, issues: LevelIssue[]): void {
   }
 }
 
+function nodeStandable(
+  rows: readonly string[],
+  width: number,
+  height: number,
+  col: number,
+  row: number,
+): boolean {
+  if (col < 0 || col >= width || row < 2 || row >= height) return false;
+  if (!SOLID_CHARS.has(rows[row][col])) return false;
+  return !isSolidAt(rows, col, row - 1) && !isSolidAt(rows, col, row - 2);
+}
+
+function validateMechanisms(level: LevelDefinition, issues: LevelIssue[]): void {
+  const width = level.width;
+  const height = level.height;
+  const worldW = width * TILE;
+  const worldH = height * TILE;
+  const moving = level.movingPlatforms ?? [];
+  const rotating = level.rotatingPlatforms ?? [];
+  const elevators = level.elevators ?? [];
+  const shooters = level.shooters ?? [];
+  const links = level.links ?? [];
+  const checkLink = (label: string, from: { col: number; row: number }, to: { col: number; row: number }): void => {
+    if (!nodeStandable(level.rows, width, height, from.col, from.row) || !nodeStandable(level.rows, width, height, to.col, to.row)) {
+      issues.push({ levelId: level.id, message: `${label}: port de passage introuvable` });
+    }
+  };
+
+  for (const m of moving) {
+    if (m.fromX < 0 || m.toX <= m.fromX || m.toX + m.width > worldW) {
+      issues.push({ levelId: level.id, message: `plateforme mobile '${m.id}' hors limites` });
+    }
+    if (m.y <= 0 || m.y + m.height >= worldH) {
+      issues.push({ levelId: level.id, message: `plateforme mobile '${m.id}' hauteur invalide` });
+    }
+    if (m.width < 48 || m.height < 6 || m.speed <= 0) {
+      issues.push({ levelId: level.id, message: `plateforme mobile '${m.id}' dimensions invalides` });
+    }
+    const c0 = Math.floor(m.fromX / TILE);
+    const c1 = Math.floor((m.toX + m.width - 1) / TILE);
+    const r0 = Math.floor(m.y / TILE);
+    const r1 = Math.floor((m.y + m.height - 1) / TILE);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (c < 0 || c >= width || r < 0 || r >= height || isSolidAt(level.rows, c, r)) {
+          issues.push({ levelId: level.id, message: `plateforme mobile '${m.id}' bloquée en (${c},${r})` });
+        }
+      }
+    }
+    checkLink(`plateforme mobile '${m.id}'`, m.link.from, m.link.to);
+  }
+
+  for (const e of elevators) {
+    if (e.x < 0 || e.x + e.width > worldW || e.yTop <= 0 || e.yBottom <= e.yTop || e.yBottom + e.height > worldH) {
+      issues.push({ levelId: level.id, message: `ascenseur '${e.id}' hors limites` });
+    }
+    if (e.width < 48 || e.height < 6 || e.speed <= 0) {
+      issues.push({ levelId: level.id, message: `ascenseur '${e.id}' dimensions invalides` });
+    }
+    const c0 = Math.floor(e.x / TILE);
+    const c1 = Math.floor((e.x + e.width - 1) / TILE);
+    const r0 = Math.max(0, Math.floor(e.yTop / TILE) - 2);
+    const r1 = Math.floor((e.yBottom - 1) / TILE);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (c < 0 || c >= width || r < 0 || r >= height || isSolidAt(level.rows, c, r)) {
+          issues.push({ levelId: level.id, message: `ascenseur '${e.id}' bloqué en (${c},${r})` });
+        }
+      }
+    }
+    checkLink(`ascenseur '${e.id}'`, e.link.from, e.link.to);
+  }
+
+  for (const p of rotating) {
+    const reachX = p.length / 2 + p.radius;
+    const reachY = p.thickness / 2 + p.radius;
+    const left = p.cx - reachX;
+    const right = p.cx + reachX;
+    const top = p.cy - reachY;
+    const bottom = p.cy + reachY;
+    if (left < 0 || right > worldW || top < 0 || bottom > worldH) {
+      issues.push({ levelId: level.id, message: `plateau rotatif '${p.id}' hors limites` });
+    }
+    if (p.length < 36 || p.thickness < 6 || p.radius <= 0 || p.speedDeg <= 0) {
+      issues.push({ levelId: level.id, message: `plateau rotatif '${p.id}' dimensions invalides` });
+    }
+    const c0 = Math.max(0, Math.floor((left + 0.01) / TILE));
+    const c1 = Math.min(width - 1, Math.floor((right - 0.01) / TILE));
+    const r0 = Math.max(0, Math.floor((top + 0.01) / TILE));
+    const r1 = Math.min(height - 1, Math.floor((bottom - 0.01) / TILE));
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (
+          isSolidAt(level.rows, c, r) &&
+          left < (c + 1) * TILE &&
+          right > c * TILE &&
+          top < (r + 1) * TILE &&
+          bottom > r * TILE
+        ) {
+          issues.push({ levelId: level.id, message: `plateau rotatif '${p.id}' bloqué en (${c},${r})` });
+        }
+      }
+    }
+    checkLink(`plateau rotatif '${p.id}'`, p.link.from, p.link.to);
+  }
+
+  for (const sh of shooters) {
+    const c = Math.floor(sh.x / TILE);
+    const g = Math.round(sh.y / TILE);
+    if (c < 1 || c >= width - 1 || g < 3 || g >= height || level.rows[g][c] !== '#') {
+      issues.push({ levelId: level.id, message: `tireur '${sh.id}' sans sol` });
+      continue;
+    }
+    if (isSolidAt(level.rows, c, g - 1) || isSolidAt(level.rows, c, g - 2)) {
+      issues.push({ levelId: level.id, message: `tireur '${sh.id}' bloqué` });
+    }
+    let lane = 0;
+    for (let k = 1; k <= 4; k++) {
+      const x = c + sh.dir * k;
+      if (x < 0 || x >= width) break;
+      if (!isSolidAt(level.rows, x, g - 1) && !isSolidAt(level.rows, x, g - 2)) lane += 1;
+      else break;
+    }
+    if (lane < 3) {
+      issues.push({ levelId: level.id, message: `tireur '${sh.id}' sans ligne de tir` });
+    }
+    if (sh.intervalMs < 500 || sh.speed <= 0 || sh.range <= 0) {
+      issues.push({ levelId: level.id, message: `tireur '${sh.id}' cadence invalide` });
+    }
+  }
+
+  for (const link of links) checkLink('lien', link.from, link.to);
+
+  if (level.kind === 'machines') {
+    if (moving.length < 1 || rotating.length < 1 || elevators.length < 1) {
+      issues.push({
+        levelId: level.id,
+        message: 'un niveau machines doit contenir navette, plateau rotatif et ascenseur',
+      });
+    }
+  }
+
+  if (level.kind === 'highway') {
+    const hw = level.highway;
+    if (!hw) {
+      issues.push({ levelId: level.id, message: 'section highway manquante' });
+      return;
+    }
+    if (hw.driveStartX < 0 || hw.driveEndX <= hw.driveStartX || hw.driveEndX > worldW) {
+      issues.push({ levelId: level.id, message: 'section highway hors limites' });
+    }
+    if (hw.carX <= hw.driveStartX + 24 || hw.carX >= hw.driveEndX - 24) {
+      issues.push({ levelId: level.id, message: 'voiture highway hors de la route' });
+    }
+    if (hw.roadY <= 0 || hw.roadY >= worldH) {
+      issues.push({ levelId: level.id, message: 'route highway hors limites' });
+    }
+    const roadRow = Math.round(hw.roadY / TILE);
+    const c0 = Math.max(0, Math.floor(hw.driveStartX / TILE));
+    const c1 = Math.min(width - 1, Math.floor((hw.driveEndX - 1) / TILE));
+    for (let c = c0; c <= c1; c++) {
+      if (roadRow < 0 || roadRow >= height || level.rows[roadRow][c] !== '#') {
+        issues.push({ levelId: level.id, message: `route highway interrompue en ${c}` });
+        break;
+      }
+    }
+    if (hw.traffic.length < 3) {
+      issues.push({ levelId: level.id, message: 'pas assez de véhicules dans les embouteillages' });
+    }
+    for (const car of hw.traffic) {
+      if (
+        car.x < hw.driveStartX ||
+        car.x > hw.driveEndX ||
+        car.y !== hw.roadY ||
+        car.width <= 0 ||
+        car.height <= 0 ||
+        car.hp < 1
+      ) {
+        issues.push({ levelId: level.id, message: 'véhicule highway invalide' });
+      }
+    }
+  }
+}
+
 export function validateLevel(level: LevelDefinition): LevelIssue[] {
   const issues: LevelIssue[] = [];
+  const kind = level.kind ?? 'classic';
   checkRectangular(level.id, level.rows, issues);
 
   if (level.width < 180) issues.push({ levelId: level.id, message: 'niveau trop court' });
@@ -250,7 +435,9 @@ export function validateLevel(level: LevelDefinition): LevelIssue[] {
     if (isGap && !inGap) gaps += 1;
     inGap = isGap;
   }
-  if (gaps < 3) issues.push({ levelId: level.id, message: 'pas assez de fosses' });
+  if (kind !== 'highway' && gaps < 3) {
+    issues.push({ levelId: level.id, message: 'pas assez de fosses' });
+  }
 
   if (countChar(level.rows, 'G') !== 1) {
     issues.push({ levelId: level.id, message: 'doit contenir exactement un drapeau G' });
@@ -324,10 +511,11 @@ export function validateLevel(level: LevelDefinition): LevelIssue[] {
   if (countChar(level.rows, 'B') < 2) {
     issues.push({ levelId: level.id, message: 'pas assez de briques cassables' });
   }
-  if (countChar(level.rows, '=') < 8) {
+  const minPlatforms = kind === 'classic' || kind === 'machines' ? 8 : 4;
+  if (countChar(level.rows, '=') < minPlatforms) {
     issues.push({ levelId: level.id, message: 'pas assez de plateformes' });
   }
-  if (countChar(level.rows, '^') < 1) {
+  if (kind !== 'highway' && countChar(level.rows, '^') < 1) {
     issues.push({ levelId: level.id, message: 'aucun pic' });
   }
 
@@ -351,12 +539,15 @@ export function validateLevel(level: LevelDefinition): LevelIssue[] {
     }
   }
 
+  validateMechanisms(level, issues);
+
   checkGeometry(level.rows, level.width, level.height, level.id, issues);
   for (const entry of checkCriticalReachability(
     level.rows,
     level.width,
     level.height,
     level.spawn,
+    level.links ?? [],
   )) {
     issues.push({ levelId: level.id, message: entry.message });
   }
