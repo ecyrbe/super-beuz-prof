@@ -351,7 +351,7 @@ export const fr = {
       datacenter: {
         narrator: 'Paris, centre de données. Fredo examine les serveurs pour retrouver la trace du virement.',
         fredo1:
-          'Attends… ce n’est peut-être pas La Blondasse : le malware qui a attaqué le réseau porte la signature de Yannick, l’assistant de Jojo !',
+          'Attends… ce n’est peut-être pas La Blondasse : les copies, c’était Ana, volées en papier ; et le ver qui a attaqué le réseau porte la signature de Yannick, l’assistant de Jojo !',
         beuz: 'Yannick ?! Mais pourquoi aurait-il vidé mon compte et attaqué le réseau ?',
         fredo2: 'Et quelqu’un a révoqué l’accès Excel de La Blondasse… Ça sent le règlement de comptes.',
       },
@@ -369,7 +369,7 @@ export const fr = {
       amphi: {
         narrator: 'Amphi de Centrale. Math recoupe les analyses de Fredo à Paris.',
         math1:
-          'Fredo avait raison à Paris : le Malware porte bien la signature de Yannick !',
+          'Fredo avait raison à Paris : les copies, c’était un vol papier d’Ana, et le ver porte bien la signature de Yannick !',
         beuz: 'Donc Yannick a piraté le campus… et il a révoqué l’accès Excel de La Blondasse ?',
         math2: 'Exact. Yannick a monté toute cette histoire pour que La Blondasse s’en prenne à toi.',
       },
