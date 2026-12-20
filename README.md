@@ -65,6 +65,14 @@ npm test            # suite de tests Vitest
 npm run art:build   # régénérer les rasters .px depuis les SVG masters
 ```
 
+## Déploiement
+
+Le site est publié automatiquement sur **GitHub Pages** à chaque push sur `main` via le workflow officiel `.github/workflows/deploy-pages.yml` (`actions/checkout`, `actions/setup-node`, `actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`).
+
+URL du jeu : **https://ecyrbe.github.io/super-beuz-prof/**
+
+Le build Vite utilise une base relative (`base: './'`), ce qui permet au jeu et à ses routes par ancre de fonctionner aussi bien à la racine qu'en sous-chemin GitHub Pages.
+
 ## Routes
 
 Les menus principaux utilisent des routes par ancre, conservées au rechargement de la page :
@@ -81,6 +89,7 @@ Les menus principaux utilisent des routes par ancre, conservées au rechargement
 ## Structure du projet
 
 ```text
+.github/workflows/   Workflow de déploiement GitHub Pages
 art-src/
   characters/        SVG masters des personnages (idle, profil, marche)
   assets/            SVG masters des objets, blocs, ordinateurs, boss, décors
