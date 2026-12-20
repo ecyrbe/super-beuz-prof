@@ -15,7 +15,7 @@ import {
   parseSave,
   setSelectedCharacter,
   startNewGame,
-  unlockAllCharactersWithCheat,
+  toggleCheatUnlockAll,
 } from '../src/systems/SaveSystem';
 import { CAMPAIGN_NODES, isPlayableNode } from '../src/worldmap/campaign';
 import { hasSprite } from './helpers/raster';
@@ -70,18 +70,42 @@ describe('trophy room roster', () => {
     expect(fresh.completedStages).toEqual([]);
   });
 
-  it('hidden cheat unlocks all characters and survives New Game for testing', () => {
+  it('hidden cheat toggles unlock-all on and off without erasing earned progress', () => {
     expect(isCharacterUnlocked('ana', [], true)).toBe(true);
     expect(unlockedCharacterIds([], true)).toEqual([...PLAYABLE_CHARACTER_IDS]);
     const base = createDefaultSave();
     expect(base.cheatUnlockedAll).toBe(false);
-    const cheated = unlockAllCharactersWithCheat(base);
+    const cheated = toggleCheatUnlockAll(base);
     expect(cheated.cheatUnlockedAll).toBe(true);
     expect(unlockedCharacterIds(cheated.completedStages, cheated.cheatUnlockedAll)).toEqual([
       ...PLAYABLE_CHARACTER_IDS,
     ]);
+
     const asAna = setSelectedCharacter(cheated, 'ana');
     expect(asAna.selectedCharacter).toBe('ana');
+    const reverted = toggleCheatUnlockAll(asAna);
+    expect(reverted.cheatUnlockedAll).toBe(false);
+    expect(reverted.completedStages).toEqual([]);
+    expect(reverted.selectedCharacter).toBe('beuz');
+    expect(unlockedCharacterIds(reverted.completedStages, reverted.cheatUnlockedAll)).toEqual([
+      'beuz',
+    ]);
+
+    const earned = { ...base, completedStages: ['airport'] };
+    const earnedCheated = toggleCheatUnlockAll(earned);
+    const earnedAsAna = setSelectedCharacter(earnedCheated, 'ana');
+    const earnedReverted = toggleCheatUnlockAll(earnedAsAna);
+    expect(earnedReverted.cheatUnlockedAll).toBe(false);
+    expect(earnedReverted.selectedCharacter).toBe('ana');
+    expect(unlockedCharacterIds(earnedReverted.completedStages, earnedReverted.cheatUnlockedAll)).toEqual([
+      'beuz',
+      'ana',
+    ]);
+
+    const asCamille = setSelectedCharacter(earnedCheated, 'camille');
+    expect(asCamille.selectedCharacter).toBe('camille');
+    expect(toggleCheatUnlockAll(asCamille).selectedCharacter).toBe('beuz');
+
     const fresh = startNewGame(asAna);
     expect(fresh.completedStages).toEqual([]);
     expect(fresh.cheatUnlockedAll).toBe(true);

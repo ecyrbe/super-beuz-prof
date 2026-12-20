@@ -1,105 +1,188 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280"
      data-id="fredo-side" data-pixel-width="24" data-pixel-height="28"
      data-frames="idle-0=idle;walk-0=stride-a;walk-1=passing;walk-2=stride-b;walk-3=passing" data-split-row="22">
-  <!-- Legs -->
+  <defs>
+    <clipPath id="shoe-back-clip">
+      <rect x="82" y="244" width="54" height="28" rx="13"/>
+    </clipPath>
+    <clipPath id="shoe-front-clip">
+      <rect x="104" y="244" width="60" height="30" rx="14"/>
+    </clipPath>
+    <clipPath id="poncho-clip-side">
+      <path d="M 78 168 L 152 168 C 176 176 190 196 190 214 C 190 218 186 221 180 221 L 54 221 C 48 221 44 218 44 214 C 46 196 58 176 78 168 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Back Leg & Shoe (one pose per walk frame) -->
   <g data-pose="idle">
-    <rect x="90" y="222" width="28" height="32" rx="9" fill="#2b5a99"/>
-    <rect x="82" y="247" width="54" height="30" rx="13" fill="#a85c2e"/>
-    <rect x="106" y="220" width="30" height="34" rx="10" fill="#3f7cc9"/>
-    <rect x="98" y="247" width="62" height="30" rx="14" fill="#a85c2e"/>
-    <rect x="104" y="267" width="48" height="8" rx="4" fill="#733c1e"/>
+    <rect x="92" y="216" width="32" height="34" rx="10" fill="#2b5a99"/>
+    <g clip-path="url(#shoe-back-clip)">
+      <rect x="82" y="244" width="54" height="28" rx="13" fill="#874823"/>
+      <rect x="80" y="263" width="58" height="12" fill="#5e3015"/>
+    </g>
+  </g>
+  <g data-pose="passing" transform="translate(4 0)">
+    <rect x="92" y="216" width="32" height="34" rx="10" fill="#2b5a99"/>
+    <g clip-path="url(#shoe-back-clip)">
+      <rect x="82" y="244" width="54" height="28" rx="13" fill="#874823"/>
+      <rect x="80" y="263" width="58" height="12" fill="#5e3015"/>
+    </g>
+  </g>
+  <g data-pose="stride-a" transform="rotate(16 108 222)">
+    <rect x="92" y="216" width="32" height="34" rx="10" fill="#2b5a99"/>
+    <g clip-path="url(#shoe-back-clip)">
+      <rect x="82" y="244" width="54" height="28" rx="13" fill="#874823"/>
+      <rect x="80" y="263" width="58" height="12" fill="#5e3015"/>
+    </g>
+  </g>
+  <g data-pose="stride-b" transform="rotate(-16 108 222)">
+    <rect x="92" y="216" width="32" height="34" rx="10" fill="#2b5a99"/>
+    <g clip-path="url(#shoe-back-clip)">
+      <rect x="82" y="244" width="54" height="28" rx="13" fill="#874823"/>
+      <rect x="80" y="263" width="58" height="12" fill="#5e3015"/>
+    </g>
+  </g>
+
+  <!-- Front Leg & Shoe (one pose per walk frame) -->
+  <g data-pose="idle">
+    <rect x="108" y="218" width="38" height="34" rx="11" fill="#3f7cc9"/>
+    <rect x="123" y="224" width="5" height="22" rx="2.5" fill="#2b5a99"/>
+    <rect x="108" y="218" width="38" height="6" rx="3" fill="#2b5a99" opacity="0.55"/>
+    <g clip-path="url(#shoe-front-clip)">
+      <rect x="104" y="244" width="60" height="30" rx="14" fill="#a85c2e"/>
+      <rect x="102" y="264" width="64" height="12" fill="#733c1e"/>
+    </g>
+  </g>
+  <g data-pose="passing" transform="translate(-4 -2)">
+    <rect x="108" y="218" width="38" height="34" rx="11" fill="#3f7cc9"/>
+    <rect x="123" y="224" width="5" height="22" rx="2.5" fill="#2b5a99"/>
+    <rect x="108" y="218" width="38" height="6" rx="3" fill="#2b5a99" opacity="0.55"/>
+    <g clip-path="url(#shoe-front-clip)">
+      <rect x="104" y="244" width="60" height="30" rx="14" fill="#a85c2e"/>
+      <rect x="102" y="264" width="64" height="12" fill="#733c1e"/>
+    </g>
+  </g>
+  <g data-pose="stride-a" transform="rotate(-16 130 224)">
+    <rect x="108" y="218" width="38" height="34" rx="11" fill="#3f7cc9"/>
+    <rect x="123" y="224" width="5" height="22" rx="2.5" fill="#2b5a99"/>
+    <rect x="108" y="218" width="38" height="6" rx="3" fill="#2b5a99" opacity="0.55"/>
+    <g clip-path="url(#shoe-front-clip)">
+      <rect x="104" y="244" width="60" height="30" rx="14" fill="#a85c2e"/>
+      <rect x="102" y="264" width="64" height="12" fill="#733c1e"/>
+    </g>
+  </g>
+  <g data-pose="stride-b" transform="rotate(16 130 224)">
+    <rect x="108" y="218" width="38" height="34" rx="11" fill="#3f7cc9"/>
+    <rect x="123" y="224" width="5" height="22" rx="2.5" fill="#2b5a99"/>
+    <rect x="108" y="218" width="38" height="6" rx="3" fill="#2b5a99" opacity="0.55"/>
+    <g clip-path="url(#shoe-front-clip)">
+      <rect x="104" y="244" width="60" height="30" rx="14" fill="#a85c2e"/>
+      <rect x="102" y="264" width="64" height="12" fill="#733c1e"/>
+    </g>
+  </g>
+
+  <!-- Neck & Collar (blends seamlessly behind beard & poncho) -->
+  <rect x="92" y="146" width="36" height="28" rx="10" fill="#e8a97e"/>
+  <path d="M 92 150 Q 110 162 128 152 L 128 164 Q 110 168 92 162 Z" fill="#d48e61" opacity="0.65"/>
+
+  <!-- Poncho / Torso -->
+  <g id="poncho" clip-path="url(#poncho-clip-side)">
+    <path d="M 78 168 L 152 168 C 176 176 190 196 190 214 C 190 218 186 221 180 221 L 54 221 C 48 221 44 218 44 214 C 46 196 58 176 78 168 Z" fill="#24232e"/>
+    <!-- Hem stripe -->
+    <path d="M 42 207 Q 118 215 192 207 L 192 215 Q 118 223 42 215 Z" fill="#39324f"/>
+    <!-- Subtle arm drape fold -->
+    <path d="M 88 174 C 76 185 74 202 82 214 L 146 214 C 152 200 144 182 128 172 Z" fill="#2c2b38" opacity="0.6"/>
+    <!-- Beard shadow on shoulder -->
+    <path d="M 118 168 L 160 168 L 168 184 L 148 193 L 122 182 Z" fill="#181720" opacity="0.7"/>
+  </g>
+
+  <!-- Side Hand (one pose per walk frame) -->
+  <g data-pose="idle">
+    <circle cx="114" cy="204" r="16" fill="#ffd2a8"/>
+    <ellipse cx="114" cy="211" rx="9" ry="5" fill="#e8a97e"/>
   </g>
   <g data-pose="passing">
-    <rect x="94" y="222" width="28" height="32" rx="9" fill="#2b5a99"/>
-    <rect x="86" y="247" width="54" height="30" rx="13" fill="#a85c2e"/>
-    <rect x="102" y="220" width="30" height="34" rx="10" fill="#3f7cc9"/>
-    <rect x="94" y="245" width="62" height="30" rx="14" fill="#a85c2e"/>
-    <rect x="100" y="265" width="48" height="8" rx="4" fill="#733c1e"/>
+    <circle cx="114" cy="204" r="16" fill="#ffd2a8"/>
+    <ellipse cx="114" cy="211" rx="9" ry="5" fill="#e8a97e"/>
   </g>
-  <g data-pose="stride-a">
-    <g transform="rotate(16 110 226)">
-      <rect x="88" y="222" width="28" height="32" rx="9" fill="#2b5a99"/>
-      <rect x="78" y="247" width="54" height="30" rx="13" fill="#a85c2e"/>
-      <rect x="84" y="267" width="42" height="8" rx="4" fill="#733c1e"/>
-    </g>
-    <g transform="rotate(-16 122 226)">
-      <rect x="106" y="220" width="30" height="34" rx="10" fill="#3f7cc9"/>
-      <rect x="100" y="247" width="62" height="30" rx="14" fill="#a85c2e"/>
-      <rect x="106" y="267" width="48" height="8" rx="4" fill="#733c1e"/>
-    </g>
+  <g data-pose="stride-a" transform="rotate(22 112 186)">
+    <circle cx="114" cy="204" r="16" fill="#ffd2a8"/>
+    <ellipse cx="114" cy="211" rx="9" ry="5" fill="#e8a97e"/>
   </g>
-  <g data-pose="stride-b">
-    <g transform="rotate(-16 110 226)">
-      <rect x="88" y="222" width="28" height="32" rx="9" fill="#2b5a99"/>
-      <rect x="80" y="247" width="54" height="30" rx="13" fill="#a85c2e"/>
-      <rect x="86" y="267" width="42" height="8" rx="4" fill="#733c1e"/>
-    </g>
-    <g transform="rotate(16 122 226)">
-      <rect x="106" y="220" width="30" height="34" rx="10" fill="#3f7cc9"/>
-      <rect x="100" y="247" width="62" height="30" rx="14" fill="#a85c2e"/>
-      <rect x="106" y="267" width="48" height="8" rx="4" fill="#733c1e"/>
-    </g>
+  <g data-pose="stride-b" transform="rotate(-24 112 186)">
+    <circle cx="114" cy="204" r="16" fill="#ffd2a8"/>
+    <ellipse cx="114" cy="211" rx="9" ry="5" fill="#e8a97e"/>
   </g>
 
-  <!-- Fat black tee torso with belly -->
-  <path fill="#24232e" d="M94 168 C62 176 44 196 40 210 L44 220 L188 220 L192 208 C190 192 172 178 136 170 Z"/>
-  <ellipse cx="152" cy="198" rx="34" ry="26" fill="#24232e"/>
-  <path fill="none" stroke="#39324f" stroke-width="7" stroke-linecap="round" d="M116 202 C130 212 154 212 168 200"/>
-  <!-- Neck & big head -->
-  <rect x="104" y="132" width="32" height="34" fill="#ffd2a8"/>
-  <ellipse cx="118" cy="86" rx="76" ry="72" fill="#ffd2a8"/>
-  <path fill="#c2c8d6" d="M44 86 C32 98 30 116 40 130 C52 124 58 108 56 94 Z"/>
-  <ellipse cx="88" cy="108" rx="13" ry="16" fill="#ffd2a8"/>
-  <ellipse cx="86" cy="110" rx="6" ry="8" fill="#e8a97e"/>
+  <!-- Head Base (tucked cleanly inside hair/hat at back & jaw) -->
+  <g id="head">
+    <path d="M 52 50 C 44 70 44 102 58 124 C 74 148 100 154 134 154 C 166 154 188 140 190 105 C 192 78 184 58 174 50 Z" fill="#ffd2a8"/>
+    <!-- Forehead shadow under hat brim -->
+    <path d="M 52 52 Q 118 62 178 52 L 176 61 Q 118 70 50 61 Z" fill="#e8a97e" opacity="0.55"/>
+  </g>
 
-  <!-- Bushy white brow & eye -->
-  <path fill="none" stroke="#c2c8d6" stroke-width="13" stroke-linecap="round" d="M124 64 C138 56 156 56 170 64"/>
-  <ellipse cx="148" cy="88" rx="11" ry="13" fill="#1f1830"/>
-  <circle cx="144" cy="83" r="5" fill="#fbf8f0"/>
-  <circle cx="152" cy="94" r="2.5" fill="#fbf8f0"/>
-  <ellipse cx="130" cy="110" rx="11" ry="6" fill="#e8a97e"/>
+  <!-- Unified Back Hair, Sideburn & Beard (no vertical seam, covers jaw cleanly) -->
+  <g id="hair-and-beard">
+    <!-- Shadow layer underneath back hair, jaw wrap & goatee -->
+    <path d="M 46 47 C 28 65 27 102 38 128 C 43 135 50 133 54 128 C 70 150 96 161 128 163 C 134 176 144 186 156 194 C 178 181 192 161 190 134 L 136 134 C 106 134 86 118 82 94 L 72 90 C 65 76 62 60 58 47 Z" fill="#a3adc2"/>
+    <!-- Main bright gray hair wrap + beard silhouette -->
+    <path d="M 48 47 C 30 65 29 98 39 123 C 44 129 50 127 54 123 C 70 146 96 157 128 159 C 134 172 144 181 156 189 C 178 176 191 156 189 131 L 136 131 C 106 131 86 116 83 92 L 72 88 C 65 74 62 59 58 47 Z" fill="#c2c8d6"/>
+    <!-- Subtle inner-beard depth shadow below mouth/cheek -->
+    <path d="M 134 146 Q 160 156 183 145 C 178 160 168 171 156 178 C 145 170 137 159 134 146 Z" fill="#b2bacb" opacity="0.5"/>
+    <!-- Subtle goatee highlight -->
+    <path d="M 146 154 C 148 164 152 173 157 180 C 164 173 170 163 172 153 Z" fill="#d3d8e4" opacity="0.5"/>
+  </g>
 
-  <!-- Grey beard on the side of the face (jaw line) -->
-  <path fill="none" stroke="#c2c8d6" stroke-width="9" stroke-linecap="round" d="M 86 116 C 88 136 102 150 128 156"/>
+  <!-- Ear -->
+  <g id="ear">
+    <ellipse cx="77" cy="102" rx="10" ry="13.5" fill="#ffd2a8"/>
+    <path d="M 76 95 C 81 96 82 107 76 109" fill="none" stroke="#e8a97e" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
 
-  <!-- Big nose -->
-  <circle cx="186" cy="106" r="17" fill="#e8a97e"/>
-  <ellipse cx="181" cy="101" rx="5" ry="4" fill="#ffd2a8"/>
+  <!-- Mouth & Mustache -->
+  <g id="mouth">
+    <!-- Mouth cavity -->
+    <path d="M 145 131 C 145 145 164 151 180 144 C 186 141 188 135 186 129 Z" fill="#1f1830"/>
+    <!-- Upper teeth (tucked cleanly under mustache) -->
+    <path d="M 151 127 L 184 127 C 184 135 177 139 167 139 C 156 139 151 135 151 127 Z" fill="#fbf8f0"/>
+    <!-- Tongue -->
+    <ellipse cx="168" cy="144" rx="9" ry="3.5" fill="#a21440"/>
 
-  <!-- Grey goatee (bouc) around the mouth -->
-  <path fill="#c2c8d6" d="M 140 130 C 132 146 134 166 148 178 C 154 184 160 188 168 192 C 176 186 184 180 190 170 C 200 156 202 140 192 128 C 186 138 178 144 168 144 C 156 144 146 138 140 130 Z"/>
+    <!-- Mustache shadow -->
+    <path d="M 140 123 C 142 132 158 135 176 133 C 188 132 192 125 188 120 Z" fill="#a3adc2"/>
+    <!-- Main Mustache -->
+    <ellipse cx="165" cy="122" rx="23" ry="10.5" fill="#c2c8d6"/>
+  </g>
 
-  <!-- Grey mustache -->
-  <ellipse cx="176" cy="130" rx="22" ry="11" fill="#c2c8d6"/>
+  <!-- Face Details -->
+  <g id="face-details">
+    <!-- Cheek blush -->
+    <ellipse cx="136" cy="108" rx="12.5" ry="6.5" fill="#e8a97e"/>
 
-  <!-- Closed mouth -->
-  <path fill="none" stroke="#1f1830" stroke-width="7" stroke-linecap="round" d="M 152 148 C 160 156 174 155 182 146"/>
+    <!-- Eye -->
+    <ellipse cx="152" cy="88" rx="11.5" ry="13.5" fill="#1f1830"/>
+    <circle cx="148" cy="83" r="4.5" fill="#fbf8f0"/>
+    <circle cx="156" cy="92" r="1.8" fill="#fbf8f0"/>
 
-  <!-- Black borsalino hat (profile, brim to the right) -->
-  <path fill="#1f1830" d="M 58 46 C 54 26 82 12 124 12 C 166 12 194 26 192 46 Z"/>
-  <path fill="none" stroke="#39324f" stroke-width="5" stroke-linecap="round" d="M 82 28 C 102 22 142 22 166 28"/>
-  <path fill="#39324f" d="M 58 36 C 90 28 160 28 192 36 L 192 46 C 160 38 90 38 58 46 Z"/>
-  <path fill="#1f1830" d="M 38 48 C 84 38 172 38 216 46 C 226 50 218 58 196 60 C 150 64 76 62 38 52 Z"/>
+    <!-- Eyebrow shadow & Eyebrow (clearly visible below hat brim) -->
+    <path d="M 130 69 Q 154 60 176 67" fill="none" stroke="#e8a97e" stroke-width="11" stroke-linecap="round" opacity="0.5"/>
+    <path d="M 131 66 Q 154 57 176 64" fill="none" stroke="#c2c8d6" stroke-width="12" stroke-linecap="round"/>
 
-  <!-- Near arm -->
-  <g data-pose="idle"><g transform="rotate(6 111 178)">
-    <rect x="96" y="176" width="30" height="30" rx="12" fill="#16151d"/>
-    <circle cx="112" cy="204" r="14" fill="#ffd2a8"/>
-    <ellipse cx="111" cy="210" rx="9" ry="4" fill="#e8a97e"/>
-  </g></g>
-  <g data-pose="passing"><g transform="rotate(0 111 178)">
-    <rect x="96" y="176" width="30" height="30" rx="12" fill="#16151d"/>
-    <circle cx="112" cy="204" r="14" fill="#ffd2a8"/>
-    <ellipse cx="111" cy="210" rx="9" ry="4" fill="#e8a97e"/>
-  </g></g>
-  <g data-pose="stride-a"><g transform="rotate(22 111 178)">
-    <rect x="96" y="176" width="30" height="30" rx="12" fill="#16151d"/>
-    <circle cx="112" cy="204" r="14" fill="#ffd2a8"/>
-    <ellipse cx="111" cy="210" rx="9" ry="4" fill="#e8a97e"/>
-  </g></g>
-  <g data-pose="stride-b"><g transform="rotate(-24 111 178)">
-    <rect x="96" y="176" width="30" height="30" rx="12" fill="#16151d"/>
-    <circle cx="112" cy="204" r="14" fill="#ffd2a8"/>
-    <ellipse cx="111" cy="210" rx="9" ry="4" fill="#e8a97e"/>
-  </g></g>
+    <!-- Nose shadow tucked cleanly underneath/left (no outer halo!) -->
+    <circle cx="182" cy="103" r="15.5" fill="#d99466" opacity="0.45"/>
+    <!-- Main Nose -->
+    <circle cx="186" cy="100" r="17" fill="#e8a97e"/>
+    <circle cx="180" cy="94" r="5" fill="#ffd2a8"/>
+  </g>
+
+  <!-- Hat -->
+  <g id="hat">
+    <path d="M 44 48 C 44 18 74 11 114 11 C 154 11 180 20 180 48 Z" fill="#1f1830"/>
+    <path d="M 74 26 Q 114 18 152 26" fill="none" stroke="#39324f" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 44 39 Q 114 32 180 39 L 180 47 Q 114 40 44 47 Z" fill="#39324f"/>
+    <!-- Main Brim -->
+    <path d="M 26 46 Q 118 35 208 46 C 208 55 168 60 118 60 C 66 60 26 55 26 46 Z" fill="#1f1830"/>
+    <!-- Subtle brim edge highlight -->
+    <path d="M 32 47 Q 118 57 202 47" fill="none" stroke="#39324f" stroke-width="1.5" opacity="0.65"/>
+  </g>
 </svg>

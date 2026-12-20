@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COLORS } from './config/constants';
 import { installHiDpiTextFactory, RENDER_H, RENDER_W } from './ui/hiDpi';
 import { BootScene } from './scenes/BootScene';
+import { CinematicsScene } from './scenes/CinematicsScene';
 import { CutsceneReviewScene } from './scenes/CutsceneReviewScene';
 import { CutsceneScene } from './scenes/CutsceneScene';
 import { LevelScene } from './scenes/LevelScene';
@@ -40,6 +41,7 @@ function startGame(): void {
       BootScene,
       TitleScene,
       TrophyRoomScene,
+      CinematicsScene,
       CutsceneScene,
       CutsceneReviewScene,
       WorldMapScene,

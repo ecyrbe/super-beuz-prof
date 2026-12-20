@@ -17,6 +17,7 @@ import type {
   SwapSpriteStep,
 } from '../cutscenes/types';
 import { fr } from '../i18n/fr';
+import { loadSave, markCutsceneSeen, writeSave } from '../systems/SaveSystem';
 import { drawPixelPanel } from '../ui/panels';
 import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
 
@@ -24,6 +25,8 @@ const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
 interface CutsceneData {
   cutsceneId?: string;
+  filmPlaylist?: string[];
+  filmIndex?: number;
   nextScene?: string;
   nextSceneData?: Record<string, unknown>;
 }
@@ -50,6 +53,9 @@ interface CutsceneKeys {
 
 export class CutsceneScene extends Phaser.Scene {
   private script: CutsceneScript | null = null;
+  private currentCutsceneId = 'opening-1-1';
+  private filmPlaylist: string[] = [];
+  private filmIndex = 0;
   private nextScene = 'TestRoomScene';
   private nextSceneData: Record<string, unknown> | undefined;
   private actors = new Map<string, Actor>();
@@ -71,8 +77,30 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   create(data: CutsceneData = {}): void {
-    const cutsceneId = data.cutsceneId ?? 'opening-1-1';
+    this.filmPlaylist = Array.isArray(data.filmPlaylist)
+      ? data.filmPlaylist.filter(
+          (id): id is string => typeof id === 'string' && getCutscene(id) !== undefined,
+        )
+      : [];
+    const requestedIndex =
+      typeof data.filmIndex === 'number' && Number.isFinite(data.filmIndex)
+        ? Math.floor(data.filmIndex)
+        : 0;
+    this.filmIndex = Phaser.Math.Clamp(
+      requestedIndex,
+      0,
+      Math.max(0, this.filmPlaylist.length - 1),
+    );
+    const cutsceneId =
+      data.cutsceneId ??
+      (this.filmPlaylist.length > 0 ? this.filmPlaylist[this.filmIndex] : 'opening-1-1');
+    this.currentCutsceneId = cutsceneId;
     this.script = getCutscene(cutsceneId) ?? null;
+    if (this.script) {
+      const save = loadSave();
+      const next = markCutsceneSeen(save, cutsceneId);
+      if (next !== save) writeSave(next);
+    }
     this.nextScene = data.nextScene ?? 'TestRoomScene';
     this.nextSceneData = data.nextSceneData;
     this.actors = new Map();
@@ -184,9 +212,13 @@ export class CutsceneScene extends Phaser.Scene {
       .setOrigin(0, 0);
     container.add(this.dialogueText);
 
+    const controlsHint =
+      this.filmPlaylist.length > 0
+        ? fr.cutscene.filmControlsHint(this.filmIndex + 1, this.filmPlaylist.length)
+        : fr.cutscene.controlsHint;
     container.add(
       this.add
-        .text(372, 142, fr.cutscene.controlsHint, {
+        .text(372, 142, controlsHint, {
           fontFamily: FONT_SANS,
           fontSize: '6px',
           color: '#8b93a8',
@@ -520,13 +552,36 @@ export class CutsceneScene extends Phaser.Scene {
     this.finished = true;
     this.cameras.main.fadeOut(260, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(this.nextScene, this.nextSceneData);
+      if (this.filmPlaylist.length > 0) {
+        this.scene.start(this.nextScene, {
+          ...(this.nextSceneData ?? {}),
+          focusId: this.currentCutsceneId,
+        });
+      } else {
+        this.scene.start(this.nextScene, this.nextSceneData);
+      }
     });
   }
 
   private goNext(): void {
     if (this.finished) return;
     this.finished = true;
+    this.skipped = true;
+    const cancels = this.cancellers.slice();
+    this.cancellers = [];
+    cancels.forEach((cancel) => cancel());
+    this.dialogue = null;
+    if (this.filmPlaylist.length > 0 && this.filmIndex + 1 < this.filmPlaylist.length) {
+      const nextIndex = this.filmIndex + 1;
+      this.scene.start('CutsceneScene', {
+        cutsceneId: this.filmPlaylist[nextIndex],
+        filmPlaylist: this.filmPlaylist,
+        filmIndex: nextIndex,
+        nextScene: this.nextScene,
+        nextSceneData: this.nextSceneData,
+      });
+      return;
+    }
     this.scene.start(this.nextScene, this.nextSceneData);
   }
 }

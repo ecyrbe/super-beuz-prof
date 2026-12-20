@@ -15,8 +15,8 @@ export interface LevelIssue {
   message: string;
 }
 
-const SOLID_CHARS = new Set(['#', '=', '?', 'C', 'N', 'S', 'R', 'B', 'w', '1', '2', 'X']);
-const BLOCK_CHARS = new Set(['?', 'C', 'N', 'S', 'R', 'B']);
+const SOLID_CHARS = new Set(['#', '=', '?', 'C', 'N', 'S', 'R', 'B', 'D', 'w', '1', '2', 'X']);
+const BLOCK_CHARS = new Set(['?', 'C', 'N', 'S', 'R', 'B', 'D']);
 
 function isSolidAt(rows: readonly string[], c: number, r: number): boolean {
   if (c < 0 || c >= rows[0].length || r < 0 || r >= rows.length) return true;
@@ -256,20 +256,46 @@ export function validateLevel(level: LevelDefinition): LevelIssue[] {
     issues.push({ levelId: level.id, message: 'doit contenir exactement un drapeau G' });
   }
 
-  const usb = countChar(level.rows, '1') + countChar(level.rows, '2');
-  if (usb !== level.sublevels.length) {
+  if (level.sublevels.length > 1) {
+    issues.push({ levelId: level.id, message: 'au plus un sous-niveau par niveau' });
+  }
+  const usbPorts = countChar(level.rows, '1');
+  const secondUsbPorts = countChar(level.rows, '2');
+  const keyPlatforms = countChar(level.rows, 'D');
+  const visibleKeys = countChar(level.rows, 'u');
+  if (level.sublevels.length === 1) {
+    if (usbPorts < 2) {
+      issues.push({
+        levelId: level.id,
+        message: 'il faut au moins deux ordinateurs USB dans le niveau',
+      });
+    }
+    if (secondUsbPorts > 0) {
+      issues.push({
+        levelId: level.id,
+        message: "ordinateur USB '2' sans second sous-niveau",
+      });
+    }
+    if (keyPlatforms !== 1) {
+      issues.push({
+        levelId: level.id,
+        message: 'doit contenir exactement une plateforme cassable D (clé USB)',
+      });
+    }
+    if (visibleKeys > 0) {
+      issues.push({
+        levelId: level.id,
+        message: 'clé USB visible interdite : elle doit être cachée dans une plateforme D',
+      });
+    }
+  } else if (usbPorts + secondUsbPorts + keyPlatforms > 0) {
+    issues.push({ levelId: level.id, message: 'ordinateur USB ou clé sans sous-niveau' });
+  }
+  if (countChar(level.rows, 'w') > 0) {
     issues.push({
       levelId: level.id,
-      message: `${usb} ordinateurs USB pour ${level.sublevels.length} sous-niveaux`,
+      message: 'ordinateur sans port USB interdit : la clé doit marcher sur tout ordinateur',
     });
-  }
-  if (level.sublevels.length < 1) {
-    issues.push({ levelId: level.id, message: 'aucun sous-niveau' });
-  }
-  const keys = countChar(level.rows, 'u');
-  if (keys < usb) issues.push({ levelId: level.id, message: 'pas assez de clés USB' });
-  if (countChar(level.rows, 'w') < 1) {
-    issues.push({ levelId: level.id, message: 'aucun ordinateur sans port USB (leurre)' });
   }
   if (countChar(level.rows, 'X') !== 0) {
     issues.push({ levelId: level.id, message: "ordinateur de sortie 'X' dans le niveau principal" });

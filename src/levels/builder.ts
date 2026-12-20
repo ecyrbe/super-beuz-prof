@@ -20,7 +20,6 @@ export interface StageConfig {
   enemies?: number;
   enemyWeights?: readonly [number, number, number];
   sublevels: number;
-  decoys?: number;
   contents?: readonly string[];
   timeLimit?: number;
   boss?: BossId;
@@ -164,7 +163,7 @@ export function generateStage(cfg: StageConfig): LevelDefinition {
   const spawnCol = 3;
   if (cfg.boss) reserveZone(arenaStartCol - 2, width - 1, 0, base - 1);
 
-  // ---- Computers (USB + decoys) with generous, reserved clear zones ----
+  // ---- USB computers with generous, reserved clear zones ----
   interface ComputerSlot {
     col: number;
     row: number;
@@ -208,43 +207,55 @@ export function generateStage(cfg: StageConfig): LevelDefinition {
     // normal and grown Beuz can always approach, jump onto/over it and land.
     reserveZone(col - 2, col + 2, g - 6, g - 1);
   };
-  const usbTargets = cfg.sublevels >= 2 ? [0.3, 0.64] : [0.44];
-  for (let i = 0; i < cfg.sublevels; i++) {
-    addComputer(Math.round(width * (usbTargets[i] ?? 0.44)), 'usb', i);
-  }
-  const decoyCount = cfg.decoys ?? 1;
-  const decoyTargets = decoyCount >= 2 ? [0.16, 0.8] : [0.82];
-  for (let i = 0; i < decoyCount; i++) {
-    addComputer(Math.round(width * (decoyTargets[i] ?? 0.82)), 'plain', -1);
+  const subCount = Math.min(1, Math.max(0, cfg.sublevels));
+  const usbTargets = [0.25, 0.47, 0.69];
+  const usbPortCount = subCount > 0 ? usbTargets.length : 0;
+  for (let i = 0; i < usbPortCount; i++) {
+    addComputer(Math.round(width * usbTargets[i]), 'usb', 0);
   }
 
-  // ---- USB keys (one per USB computer, in a clean pickup shaft) ----
-  const placeKeyAt = (col: number, g: number): boolean => {
-    for (let y = Math.max(0, g - 5); y <= g - 1; y++) {
-      if (!isOpen(col, y)) return false;
-    }
-    for (const kr of [g - 2, g - 3, g - 4]) {
-      if (kr < 1 || !isOpen(col, kr)) continue;
-      if (!place(col, kr, 'u')) continue;
-      reserveZone(col, col, Math.max(0, g - 5), g - 1);
-      return true;
-    }
-    return false;
-  };
-  for (const comp of computers) {
-    if (comp.kind !== 'usb') continue;
-    let placed = false;
-    for (let attempt = 0; attempt < 24 && !placed; attempt++) {
-      const keyCol = comp.col - (6 + Math.floor(rng() * 9)) - Math.floor(attempt / 2);
-      if (keyCol < 5) continue;
-      const g = groundTop[keyCol];
-      if (g === null) continue;
-      placed = placeKeyAt(keyCol, g);
-    }
-    for (let x = 5; x < comp.col && !placed; x++) {
+  // ---- Hidden USB key: middle brick of a five-brick row (grown Beuz only) ----
+  let keyCluster: { start: number; end: number; row: number } | null = null;
+  if (subCount > 0) {
+    const backtrack = cfg.seed % 2 === 0;
+    const targetKeyCol = Math.round(width * (backtrack ? 0.84 : 0.56));
+    const targetStart = targetKeyCol - 2;
+    const maxStart = cfg.boss ? width - 24 : width - 7;
+    let bestStart = -1;
+    let bestDist = 9999;
+    for (let x = 15; x <= maxStart; x++) {
       const g = groundTop[x];
       if (g === null) continue;
-      placed = placeKeyAt(x, g);
+      const rowY = g - 4;
+      if (rowY < 2) continue;
+      let ok = true;
+      for (let col = x - 1; col <= x + 5 && ok; col++) {
+        if (groundTop[col] !== g) {
+          ok = false;
+          break;
+        }
+        for (let y = g - 6; y <= g - 1; y++) {
+          if (clearZones.has(zoneKey(col, y)) || grid[y][col] !== '.') {
+            ok = false;
+            break;
+          }
+        }
+      }
+      if (!ok) continue;
+      const d = Math.abs(x - targetStart);
+      if (d < bestDist) {
+        bestDist = d;
+        bestStart = x;
+      }
+    }
+    if (bestStart >= 0) {
+      const g = groundTop[bestStart]!;
+      const rowY = g - 4;
+      for (let dx = 0; dx < 5; dx++) {
+        place(bestStart + dx, rowY, dx === 2 ? 'D' : 'B');
+      }
+      keyCluster = { start: bestStart, end: bestStart + 4, row: rowY };
+      reserveZone(bestStart - 1, bestStart + 5, g - 6, g - 1);
     }
   }
 
@@ -486,6 +497,9 @@ export function generateStage(cfg: StageConfig): LevelDefinition {
     if (computers.some((comp) => col <= comp.col + 2 && end >= comp.col - 2)) {
       return false;
     }
+    if (keyCluster && col <= keyCluster.end + 2 && end >= keyCluster.start - 2) {
+      return false;
+    }
     if (skyShafts.some((shaft) => col <= shaft.x1 && end >= shaft.x0)) return false;
     for (let x = col; x <= end; x++) {
       if (lowPlatformApproach.has(x)) return false;
@@ -617,7 +631,7 @@ export function generateStage(cfg: StageConfig): LevelDefinition {
   };
 
   const sublevels: SublevelDefinition[] = [];
-  for (let i = 0; i < cfg.sublevels; i++) {
+  for (let i = 0; i < subCount; i++) {
     sublevels.push(generateSublevel(cfg.id, i, cfg.seed + 131 * (i + 1), cfg.backdrop));
   }
 

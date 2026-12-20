@@ -42,6 +42,7 @@ export const LEVEL_CHARS: ReadonlySet<string> = new Set([
   'S',
   'R',
   'B',
+  'D',
   '^',
   'G',
   'o',

@@ -41,6 +41,7 @@ export interface SaveData {
   started: boolean;
   settings: GameSettings;
   completedStages: string[];
+  seenCutscenes: string[];
   stageRecords: Record<string, StageRecord>;
   carryOver: CarryOver | null;
   selectedCharacter: PlayableCharacterId;
@@ -65,6 +66,7 @@ export function createDefaultSave(): SaveData {
     started: false,
     settings: { ...DEFAULT_SETTINGS },
     completedStages: [],
+    seenCutscenes: [],
     stageRecords: {},
     carryOver: null,
     selectedCharacter: 'beuz',
@@ -189,6 +191,14 @@ export function parseSave(raw: string | null | undefined): SaveData {
       ),
     ),
   ];
+  const rawSeen = Array.isArray(record.seenCutscenes) ? record.seenCutscenes : [];
+  const seenCutscenes = [
+    ...new Set(
+      rawSeen.filter(
+        (id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64,
+      ),
+    ),
+  ];
   const cheatUnlockedAll = record.cheatUnlockedAll === true;
   const selectedCandidate = sanitizePlayableCharacter(record.selectedCharacter);
   return {
@@ -203,6 +213,7 @@ export function parseSave(raw: string | null | undefined): SaveData {
       difficulty: sanitizeDifficulty(rawSettings.difficulty),
     },
     completedStages,
+    seenCutscenes,
     stageRecords: sanitizeStageRecords(record.stageRecords),
     carryOver: sanitizeCarryOver(record.carryOver),
     selectedCharacter: isCharacterUnlocked(
@@ -263,6 +274,11 @@ export function startNewGame(save: SaveData): SaveData {
   };
 }
 
+export function markCutsceneSeen(save: SaveData, cutsceneId: string): SaveData {
+  if (!cutsceneId || cutsceneId.length > 64 || save.seenCutscenes.includes(cutsceneId)) return save;
+  return { ...save, seenCutscenes: [...save.seenCutscenes, cutsceneId] };
+}
+
 export function setSelectedCharacter(
   save: SaveData,
   characterId: PlayableCharacterId,
@@ -274,9 +290,16 @@ export function setSelectedCharacter(
   return { ...save, selectedCharacter: characterId };
 }
 
-export function unlockAllCharactersWithCheat(save: SaveData): SaveData {
-  if (save.cheatUnlockedAll) return save;
-  return { ...save, cheatUnlockedAll: true };
+export function toggleCheatUnlockAll(save: SaveData): SaveData {
+  const cheatUnlockedAll = !save.cheatUnlockedAll;
+  const selectedCharacter = isCharacterUnlocked(
+    save.selectedCharacter,
+    save.completedStages,
+    cheatUnlockedAll,
+  )
+    ? save.selectedCharacter
+    : 'beuz';
+  return { ...save, cheatUnlockedAll, selectedCharacter };
 }
 
 export function updateCarryOver(save: SaveData, carryOver: CarryOver): SaveData {

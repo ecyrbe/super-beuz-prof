@@ -1,11 +1,103 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v6.52 — Arcade credits + arcade trophy room (boxes removed, static outlined Arial Black typography)
+Status: v6.63 — USB key brick looks like a normal brick and hides in a five-brick row
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
+> **v6.63 — Key brick hidden in plain sight.** The `D` tile now renders with the exact same
+> `lvl-<theme>-brick` texture as normal `B` bricks; the special cracked-platform art and
+> `destructible` tile variant were removed. The builder places a five-brick row `BBDBB` at the
+> key location (middle brick is `D`), reserves the approach zone under the whole row, and keeps
+> spikes/platforms/blocks/collectibles out of it. Grown Beuz can break any brick; only the middle
+> one drops the key. Tests assert normal bricks on both sides of `D`; 147 tests pass.
+>
+> **v6.62 — Level USB key + one sublevel.** Every stage is capped at **one** teleported archive
+> sublevel (`sublevels: 1` in all configs, builder clamps to 1, validator rejects >1). Each main
+> level now has three USB-port computers (`1`, at ~25/47/69% of the level) that all accept the
+> same level key; no-port decoy computers are no longer generated (`w` forbidden in main levels).
+> The key is no longer a visible pickup: exactly one destructible `D` brick per level hides it
+> (see v6.63 for its brick-row camouflage). Bumping it while tiny only bumps and shows
+> “Grandis pour briser cette plateforme !”, while grown Beuz/Super/Notes breaks it
+> (star without growth does not count) and drops floating `item-usb`. Key target depends on seed
+> parity: even seeds place `D` after all three computers (≈84%, requiring backtracking), odd
+> seeds place it between the 2nd and 3rd computers. `RunState` tracks `usbKeys` (0/1, id
+> `<stageId>:usb-key`, HUD “Clé USB”) and `sublevelUsed`: using a key on any USB computer consumes
+> it, opens sublevel 0, and marks the sublevel visited for the rest of that level run; later
+> computers show “Sous-niveau déjà visité” and refuse even if a key were present. A new level/new
+> run resets the key and sublevel state, so keys never carry across levels. Validator and grown-BFS
+> reachability include `D` as a bumpable solid with clearance; 147 tests pass.
+>
+> **v6.61 — Film mode.** The Cinématiques header now has a clickable `▶ Mode film (N)` button (also
+> `F`): it plays every unlocked cutscene in scenario order, back-to-back, without returning to the
+> gallery. CutsceneScene accepts `filmPlaylist` / `filmIndex`, chains to the next cutscene at
+> natural end, shows `Film i/N · Entrée : suite · Échap : quitter` in the dialogue box, and exits
+> the film on Échap back to the gallery focused on the current card. Finishing the film returns to
+> the gallery focused on the last card. With 0 unlocked cards, the button is muted and shows a
+> “Aucune cinématique débloquée pour le film.” toast.
+>
+> **v6.60 — Cinematics card collection.** New **Cinématiques** entry in the title menu opens
+> `CinematicsScene`: 20 landscape cards (62×34, 5×4 grid) ordered chronologically (opening,
+> each act intro, boss/launchpad outros immediately after their act, ending). Unlocked cards show
+> a generated miniature of the real cutscene backdrop (sky+far crop, mariage hall, rocket cabin)
+> with number `N°01`–`N°20`, `PROLOGUE/INTRO/OUTRO/ÉPILOGUE` badge and short title; unseen cards
+> show a locked card back. Footer shows the full label + info line (`Acte 2 · Aéroport de Lyon ·
+> Avant l’acte` vs `… · Après avoir vaincu Ana`) so two cutscenes in one act are distinct.
+> Seeing a cutscene (CutsceneScene create) records its id in `SaveData.seenCutscenes` (preserved
+> across New Game, sanitized in saves); legacy saves infer seen scenes from started/completed
+> stages on opening the gallery. Entered from the gallery replays and returns focused to the card.
+>
+> **v6.59 — Clearer cheat toggle feedback.** The header centre badge is now always shown:
+> muted `Code secret inactif` when off, gold `Code actif · refais le code pour annuler` when on, so
+> reverting is confirmed persistently. Toggle toast moved below the detail line and lasts 3.2 s
+> (`Code secret activé — toutes les cartes sont débloquées !` / `Code secret désactivé — retour
+> aux déblocages normaux.`). Keyboard keys are reset after toggle to avoid delayed navigation.
+>
+> **v6.58 — Hero card collection + reversible cheat.** The Trophy Room is now “Cartes de héros”:
+> 11 collectible trading cards (6+5 grid), each with a themed border/header band, portrait window,
+> card number `N°01`–`N°11`, rarity pips, nameplate, dark silhouette + padlock for missing cards,
+> green check badge for the equipped hero, and gold lift/glow/holo-sheen for the selected card.
+> Header progress counts cards (`x / 11 cartes`); detail/footer copy and layout retained.
+> Cheat sequence `↑↑↓↓←→←→BA` now toggles `cheatUnlockedAll`: ON unlocks every card; OFF restores
+> only genuinely earned unlocks (completed stages/ending), keeps earned heroes equipped, resets a
+> cheat-only equipped hero to Beuz, and shows a pulsing “Code actif · refais le code pour annuler”
+> header badge while active. `unlockAllCharactersWithCheat` is replaced by
+> `toggleCheatUnlockAll(save)`.
+>
+> **v6.57 — New Fredo art wired into the pipeline.** The redesigned `fredo.svg` and
+> `fredo-side.svg` restored their raster metadata (`data-id`, 24×28, `data-split-row="22"`, and
+> the 5-entry `data-frames` list) and the side master gained `data-pose` variants for the back leg,
+> front leg and hand (`idle`, `passing`, `stride-a`, `stride-b`) so the existing `fredo-walk`
+> 4-frame cycle animates. Regenerated all 8 Fredo `.px` rasters; Fredo remains selectable and
+> playable with idle/walk animations.
+>
+> **v6.56 — Selected character platform glow.** The platform under the selected hero now emits a
+> pulsing aura in that platform’s top colour (`Ellipse` behind the platform, alpha 0.2↔0.55,
+> 560 ms yoyo) and its top edge is lit (white highlight + extra top-colour band); moving selection
+> moves the glow and restores the previous platform.
+>
+> **v6.55 — Miniature game platforms under Trophy Room characters.** Each hero now stands on a
+> compact 40×10 platform drawn with the exact `drawPlatform` language and `TILESET_PALETTES`
+> colours (edge border, platform fill, top highlight, bottom shade, rivets, centre bar, lower
+> line), themed per character for distinct colours (Beuz campus, Camille wc, Pierre bank, Fredo
+> gare, Math amphi, Jojo castel, Gri city, Alex tower, Ana datacenter, Yannick highway, La
+> Blondasse bloc). Replaces the plain shadows; names sit just under the platform.
+>
+> **v6.54 — Clean, uncluttered Trophy Room.** Reworked the Trophy Room to match the Credits
+> backdrop: dimmed campus sky/far scene (72% dim) with no hall wall, bunting, spotlights,
+> pedestals, rings, bulbs or boxed cards. Header is floating arcade title/progress with a thin gold
+> rule; characters sit in two clean rows with only a soft ground shadow, outlined arcade name, and
+> lock icon for locked silhouettes. Selected name gold, equipped green, unlocked cream, locked
+> muted blue. Detail/nav text unchanged; unlock/equip/cheat logic unchanged.
+>
+> **v6.53 — Trophy Room design revamp.** Replaced the flat dark grid with a bright royal-blue
+> trophy hall: striped wall, warm spotlights behind both rows, colourful bunting under a navy
+> marquee header with arcade bulbs and gold trim, gold-trimmed dark display stage with floor
+> lights. Characters stand on individual tiered pedestals (gold unlocked, bright gold selected,
+> teal equipped, slate locked) with soft spotlight halos, floor rings, shadows and arcade names;
+> lock icons sit on locked silhouettes. Detail and nav text remain arcade outlined.
+>
 > **v6.52 — Arcade credits and trophy room.** Credits now open over the same dark dim with the
 > title logo hidden and no square panel: fixed arcade “Crédits” heading, static single-colour
 > outlined Arial Black logo/author/headings/character names/thank-yous, full-width scrolling mask,

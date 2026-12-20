@@ -16,7 +16,6 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     enemies: 11,
     enemyWeights: [3, 1, 2],
     sublevels: 1,
-    decoys: 2,
   },
   {
     id: 'airport',
@@ -32,8 +31,7 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     spikes: 3,
     enemies: 13,
     enemyWeights: [2, 2, 3],
-    sublevels: 2,
-    decoys: 1,
+    sublevels: 1,
   },
   {
     id: 'launchpad',
@@ -50,7 +48,6 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     enemies: 12,
     enemyWeights: [2, 2, 3],
     sublevels: 1,
-    decoys: 1,
   },
   {
     id: 'bank',
@@ -66,7 +63,6 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     enemies: 12,
     enemyWeights: [3, 2, 1],
     sublevels: 1,
-    decoys: 2,
     contents: ['C', '?', 'N', '?', 'S', '?', 'R', '?', '?'],
     sky: 1,
   },
@@ -83,8 +79,7 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     spikes: 4,
     enemies: 13,
     enemyWeights: [2, 3, 3],
-    sublevels: 2,
-    decoys: 2,
+    sublevels: 1,
   },
   {
     id: 'gare',
@@ -100,7 +95,6 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     enemies: 12,
     enemyWeights: [3, 2, 2],
     sublevels: 1,
-    decoys: 2,
   },
   {
     id: 'campus',
@@ -117,7 +111,6 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     enemies: 10,
     enemyWeights: [3, 2, 1],
     sublevels: 1,
-    decoys: 1,
   },
   {
     id: 'amphi',
@@ -134,7 +127,6 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     enemies: 11,
     enemyWeights: [2, 1, 3],
     sublevels: 1,
-    decoys: 2,
   },
   {
     id: 'chu',
@@ -150,8 +142,7 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     spikes: 4,
     enemies: 12,
     enemyWeights: [3, 2, 3],
-    sublevels: 2,
-    decoys: 1,
+    sublevels: 1,
   },
   {
     id: 'bloc',
@@ -168,7 +159,6 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     enemies: 13,
     enemyWeights: [2, 3, 2],
     sublevels: 1,
-    decoys: 2,
   },
   {
     id: 'city',
@@ -185,8 +175,7 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     spikes: 3,
     enemies: 14,
     enemyWeights: [3, 3, 2],
-    sublevels: 2,
-    decoys: 2,
+    sublevels: 1,
   },
   {
     id: 'castel',
@@ -202,8 +191,7 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     spikes: 3,
     enemies: 13,
     enemyWeights: [2, 3, 2],
-    sublevels: 2,
-    decoys: 1,
+    sublevels: 1,
   },
   {
     id: 'wc',
@@ -219,8 +207,7 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     spikes: 4,
     enemies: 14,
     enemyWeights: [2, 2, 4],
-    sublevels: 2,
-    decoys: 2,
+    sublevels: 1,
   },
 ];
 

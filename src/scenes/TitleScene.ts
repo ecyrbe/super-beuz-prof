@@ -59,9 +59,9 @@ const FOOTER_H = 12;
 const FOOTER_Y = VIEW_H - FOOTER_H;
 
 const MENU_W = 170;
-const MENU_ROW_FIRST = 84;
-const MENU_ROW_STEP = 15.5;
-const MENU_ROW_H = 15;
+const MENU_ROW_FIRST = 76;
+const MENU_ROW_STEP = 14;
+const MENU_ROW_H = 13.5;
 
 const OPTIONS_W = 324;
 const OPTIONS_H = 166;
@@ -74,7 +74,13 @@ const CREDITS_VIEW_TOP = 28;
 const CREDITS_VIEW_BOTTOM = 195;
 const CREDITS_SPEED = 26;
 
-type MainMenuId = 'newGame' | 'continueGame' | 'trophies' | 'options' | 'credits';
+type MainMenuId =
+  | 'newGame'
+  | 'continueGame'
+  | 'trophies'
+  | 'cinematics'
+  | 'options'
+  | 'credits';
 type PanelMode = 'menu' | 'options' | 'credits';
 type OptionId = 'difficulty' | 'fullscreen' | 'screenShake' | 'volume' | 'back';
 type OptionAction = 'left' | 'right' | 'confirm';
@@ -425,6 +431,7 @@ export class TitleScene extends Phaser.Scene {
       'newGame',
       'continueGame',
       'trophies',
+      'cinematics',
       'options',
       'credits',
     ];
@@ -432,6 +439,7 @@ export class TitleScene extends Phaser.Scene {
       newGame: fr.titleMenu.newGame,
       continueGame: fr.titleMenu.continueGame,
       trophies: fr.titleMenu.trophies,
+      cinematics: fr.titleMenu.cinematics,
       options: fr.titleMenu.options,
       credits: fr.titleMenu.credits,
     };
@@ -610,6 +618,9 @@ export class TitleScene extends Phaser.Scene {
       case 'trophies':
         this.openTrophyRoom();
         break;
+      case 'cinematics':
+        this.openCinematics();
+        break;
       case 'options':
         this.openOptions();
         break;
@@ -625,6 +636,15 @@ export class TitleScene extends Phaser.Scene {
     this.cameras.main.fadeOut(180, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start('TrophyRoomScene');
+    });
+  }
+
+  private openCinematics(): void {
+    if (this.transitioning) return;
+    this.transitioning = true;
+    this.cameras.main.fadeOut(180, 13, 17, 26);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.start('CinematicsScene');
     });
   }
 
@@ -973,19 +993,15 @@ export class TitleScene extends Phaser.Scene {
     content.add(tagline);
     cursorY += 34 + 12;
 
-    centerText(
-      fr.credits.authorLabel,
-      { fontFamily: FONT_SANS, fontSize: '8px', fontStyle: 'bold', color: '#c5ecff' },
-      0,
-      3,
-    );
-    arcadeText(fr.credits.authorName, 16, '#ffd95e', 0, 3);
-    centerText(
-      fr.credits.authorDetail,
-      { fontFamily: FONT_SANS, fontSize: '8px', color: '#fff6d8' },
-      0,
-      14,
-    );
+    fr.credits.roles.forEach((role, index) => {
+      arcadeText(role.title, 11, '#ffd95e', 0, 2);
+      centerText(
+        role.name,
+        { fontFamily: FONT_SANS, fontSize: '8px', color: '#fff6d8' },
+        0,
+        index === fr.credits.roles.length - 1 ? 12 : 7,
+      );
+    });
 
     const heading = (text: string): void => {
       arcadeText(text, 11, '#ffd95e', 2, 5);

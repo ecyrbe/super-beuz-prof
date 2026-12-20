@@ -82,6 +82,7 @@ interface BlockMeta {
   col: number;
   row: number;
   content: BlockContent | null;
+  fragile?: boolean;
 }
 
 interface PendingStrike {
@@ -99,6 +100,7 @@ interface RunState {
   copies: number;
   lectures: number;
   usbKeys: number;
+  sublevelUsed: boolean;
   power: PowerState;
   invincibleMs: number;
   hurtMs: number;
@@ -124,8 +126,8 @@ interface Keys {
   pause: Phaser.Input.Keyboard.Key;
 }
 
-const SOLID_CHARS = new Set(['#', '=', '?', 'C', 'N', 'S', 'R', 'B', 'w', '1', '2', 'X']);
-const BLOCK_CHARS = new Set(['?', 'C', 'N', 'S', 'R', 'B']);
+const SOLID_CHARS = new Set(['#', '=', '?', 'C', 'N', 'S', 'R', 'B', 'D', 'w', '1', '2', 'X']);
+const BLOCK_CHARS = new Set(['?', 'C', 'N', 'S', 'R', 'B', 'D']);
 const HURT_INVULN_MS = 1500;
 const STAR_MS = 8000;
 const NOTE_SPEED = 240;
@@ -183,6 +185,7 @@ function createRun(
     copies: 0,
     lectures: 0,
     usbKeys: 0,
+    sublevelUsed: false,
     power,
     invincibleMs: 0,
     hurtMs: 0,
@@ -557,8 +560,12 @@ export class LevelScene extends Phaser.Scene {
     y: number,
     key: string,
   ): void {
-    if (ch === 'B') {
-      if (this.run.brokenBricks.has(key)) return;
+    if (ch === 'B' || ch === 'D') {
+      const fragile = ch === 'D';
+      if (this.run.brokenBricks.has(key)) {
+        if (fragile) this.spawnUsbKey(x, y);
+        return;
+      }
       const img = this.solids.create(
         x,
         y,
@@ -566,7 +573,7 @@ export class LevelScene extends Phaser.Scene {
       ) as Phaser.Physics.Arcade.Image;
       img.setData('blockKey', key);
       this.blocks.set(key, img);
-      this.blockMeta.set(key, { col: c, row: r, content: null });
+      this.blockMeta.set(key, { col: c, row: r, content: null, fragile });
       return;
     }
     const used = this.run.usedBlocks.has(key);
@@ -667,7 +674,7 @@ export class LevelScene extends Phaser.Scene {
       this.computers.push({ kind: 'exit', subIndex: -1, cx: x, bottomY: (r + 1) * TILE });
     } else {
       const subIndex = ch === '1' ? 0 : 1;
-      const hasSub = subIndex < this.mainLevel.sublevels.length;
+      const hasSub = ch === '1' && this.mainLevel.sublevels.length > 0;
       this.solids.create(x, y, hasSub ? 'computer-usb' : 'computer-plain');
       this.computers.push({
         kind: hasSub ? 'usb' : 'plain',
@@ -825,6 +832,7 @@ export class LevelScene extends Phaser.Scene {
     this.run.collected.add(key);
     if (kind === 'usb') {
       this.run.usbKeys += 1;
+      this.showToast(fr.levels.messages.usbKeyFound, 1400);
     } else if (kind === 'copy') {
       this.run.copies += 1;
       this.addScore(SCORE.collectible);
@@ -889,6 +897,15 @@ export class LevelScene extends Phaser.Scene {
     if (!meta || !img) return;
 
     if (meta.content === null) {
+      if (meta.fragile) {
+        if (this.player.power === 'normal') {
+          this.bumpTween(img);
+          this.showToast(fr.levels.messages.needGrownForPlatform, 1100);
+          return;
+        }
+        this.breakBrick(key, meta, img);
+        return;
+      }
       const canBreak = this.player.power !== 'normal' || this.player.isInvincible;
       if (!canBreak) {
         this.bumpTween(img);
@@ -930,6 +947,8 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private breakBrick(key: string, meta: BlockMeta, img: Phaser.Physics.Arcade.Image): void {
+    const dropX = img.x;
+    const dropY = img.y;
     this.run.brokenBricks.add(key);
     this.blocks.delete(key);
     this.blockMeta.delete(key);
@@ -937,6 +956,30 @@ export class LevelScene extends Phaser.Scene {
     this.tweens.killTweensOf(img);
     img.destroy();
     this.addScore(SCORE.brickBreak);
+    if (meta.fragile) this.spawnUsbKey(dropX, dropY);
+  }
+
+  private spawnUsbKey(x: number, y: number): void {
+    const key = `${this.stageId}:usb-key`;
+    if (this.run.collected.has(key)) return;
+    const exists = this.collectGroup.getChildren().some((child) => {
+      const item = child as Phaser.Physics.Arcade.Image;
+      return item.active && item.getData('key') === key;
+    });
+    if (exists) return;
+    const item = this.collectGroup.create(x, y, 'item-usb') as Phaser.Physics.Arcade.Image;
+    const body = item.body as Phaser.Physics.Arcade.Body;
+    body.setAllowGravity(false);
+    body.setImmovable(true);
+    item.setDepth(5).setData('kind', 'usb').setData('key', key);
+    this.tweens.add({
+      targets: item,
+      y: item.y - 3,
+      duration: 650,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
   }
 
   private spawnBlockCollectible(img: Phaser.Physics.Arcade.Image): void {
@@ -1524,6 +1567,7 @@ export class LevelScene extends Phaser.Scene {
     let text: string;
     if (near.kind === 'exit') text = fr.levels.prompts.exitSublevel;
     else if (near.kind === 'plain') text = fr.levels.prompts.noPort;
+    else if (this.run.sublevelUsed) text = fr.levels.prompts.sublevelUsed;
     else text = this.run.usbKeys > 0 ? fr.levels.prompts.useUsb : fr.levels.prompts.needUsb;
     this.promptText.setText(text).setVisible(true).setAlpha(1);
 
@@ -1532,10 +1576,13 @@ export class LevelScene extends Phaser.Scene {
       this.exitSublevel();
     } else if (near.kind === 'plain') {
       this.showToast(fr.levels.prompts.noPort, 900);
+    } else if (this.run.sublevelUsed) {
+      this.showToast(fr.levels.messages.sublevelAlreadyUsed, 1200);
     } else if (this.run.usbKeys <= 0) {
-      this.showToast(fr.levels.messages.noKey, 1000);
+      this.showToast(fr.levels.messages.noKey, 1100);
     } else {
       this.run.usbKeys -= 1;
+      this.run.sublevelUsed = true;
       this.enterSublevel(near.subIndex);
     }
   }

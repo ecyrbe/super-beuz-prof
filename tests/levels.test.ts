@@ -91,12 +91,71 @@ describe('génération des 13 niveaux', () => {
       const level = getLevel(cfg.id);
       if (!level) continue;
       expect(level.sublevels.length).toBeGreaterThanOrEqual(1);
+      expect(level.sublevels.length).toBeLessThanOrEqual(1);
+      expect(cfg.sublevels).toBeLessThanOrEqual(1);
       level.sublevels.forEach((sub, index) => {
         expect(sub.parentId).toBe(cfg.id);
         expect(sub.id).toBe(`${cfg.id}-${String.fromCharCode(97 + index)}`);
         expect(sub.rows[sub.height - 1].includes('#')).toBe(true);
       });
     }
+  });
+
+  it('cache une seule clé USB par niveau dans une plateforme cassable', () => {
+    for (const cfg of STAGE_CONFIGS) {
+      const level = getLevel(cfg.id);
+      if (!level) continue;
+      const cells = level.rows.join('');
+      expect(level.sublevels.length, cfg.id).toBe(1);
+      expect(cells.includes('u'), `${cfg.id}: clé USB visible`).toBe(false);
+      expect(cells.includes('2'), `${cfg.id}: ordinateur USB '2'`).toBe(false);
+      expect(cells.includes('w'), `${cfg.id}: ordinateur sans port USB`).toBe(false);
+      expect([...cells].filter((ch) => ch === 'D').length, `${cfg.id}: plateformes D`).toBe(1);
+
+      const positions = (target: string): Array<{ c: number; r: number }> => {
+        const out: Array<{ c: number; r: number }> = [];
+        level.rows.forEach((row, r) => {
+          [...row].forEach((ch, c) => {
+            if (ch === target) out.push({ c, r });
+          });
+        });
+        return out;
+      };
+      const usb = positions('1');
+      expect(usb.length, `${cfg.id}: ordinateurs USB`).toBeGreaterThanOrEqual(2);
+      const keyPlatform = positions('D')[0];
+      expect(level.rows[keyPlatform.r][keyPlatform.c - 1], `${cfg.id}: brick left of D`).toBe('B');
+      expect(level.rows[keyPlatform.r][keyPlatform.c + 1], `${cfg.id}: brick right of D`).toBe('B');
+      let ground = keyPlatform.r + 1;
+      while (ground < level.height && level.rows[ground][keyPlatform.c] !== '#') ground += 1;
+      expect(ground, cfg.id).toBeLessThan(level.height);
+      expect(ground - keyPlatform.r, cfg.id).toBe(4);
+      expect(validateLevel(level), cfg.id).toEqual([]);
+    }
+  });
+
+  it('place parfois la clé après tous les ordinateurs USB (retour en arrière nécessaire)', () => {
+    const backtrack: string[] = [];
+    const continueForward: string[] = [];
+    for (const cfg of STAGE_CONFIGS) {
+      const level = getLevel(cfg.id);
+      if (!level) continue;
+      const positions = (target: string): Array<{ c: number; r: number }> => {
+        const out: Array<{ c: number; r: number }> = [];
+        level.rows.forEach((row, r) => {
+          [...row].forEach((ch, c) => {
+            if (ch === target) out.push({ c, r });
+          });
+        });
+        return out;
+      };
+      const usbCols = positions('1').map((p) => p.c);
+      const keyCol = positions('D')[0].c;
+      if (usbCols.every((c) => c < keyCol)) backtrack.push(cfg.id);
+      if (usbCols.some((c) => c > keyCol)) continueForward.push(cfg.id);
+    }
+    expect(backtrack.length).toBeGreaterThan(0);
+    expect(continueForward.length).toBeGreaterThan(0);
   });
 
   it('places two exit computers at the real edges of every hidden sublevel', () => {

@@ -3,7 +3,7 @@ import { TILE } from '../config/constants';
 // Conservative movement model for the grown hitbox (14x28, scaled 1) which is
 // the largest Beuz can be; tiny Beuz (scale 0.65, 9.1x18.2) has strictly more
 // room everywhere.
-const SOLID = new Set(['#', '=', '?', 'C', 'N', 'S', 'R', 'B', 'w', '1', '2', 'X']);
+const SOLID = new Set(['#', '=', '?', 'C', 'N', 'S', 'R', 'B', 'D', 'w', '1', '2', 'X']);
 
 const nodeKey = (c: number, r: number): string => `${c},${r}`;
 
@@ -177,7 +177,7 @@ export function checkCriticalReachability(
           message: `bonus caché '${ch}' en (${c},${r}) inaccessible (grimpe au ciel requise)`,
         });
       }
-    } else if (ch === '?' || ch === 'C' || ch === 'N' || ch === 'S' || ch === 'R') {
+    } else if (ch === '?' || ch === 'C' || ch === 'N' || ch === 'S' || ch === 'R' || ch === 'D') {
       const g = groundRowBelow(c, r);
       let clear = g > r;
       for (let y = r + 1; y <= g - 1; y++) {
