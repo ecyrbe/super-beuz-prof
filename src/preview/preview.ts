@@ -15,6 +15,7 @@ import { listReviewCutscenes } from '../cutscenes/review';
 import { PALETTE, PALETTE_LABELS } from '../config/palette';
 import { fr } from '../i18n/fr';
 import { BOSS_DEFS, type BossId } from '../systems/bossRules';
+import { appBaseUrl, appQueryUrl } from '../ui/routes';
 import { CAMPAIGN_NODES, isPlayableNode } from '../worldmap/campaign';
 import './preview.css';
 
@@ -96,7 +97,7 @@ export async function mountPreview(): Promise<void> {
   const header = h('header', 'preview-header');
   const title = h('h1', 'preview-title', fr.preview.heading);
   const back = h('a', 'preview-back', fr.preview.backToGame);
-  back.href = '/';
+  back.href = appBaseUrl();
   const note = h('p', 'preview-note', fr.preview.note);
   header.append(title, back, note);
   root.append(header);
@@ -117,7 +118,7 @@ export async function mountPreview(): Promise<void> {
       h('code', 'cutscene-id', `${node.id} · ${node.kind === 'boss' ? 'boss' : 'niveau'}`),
     );
     const play = h('a', 'cutscene-play', `▶ ${fr.preview.playLevel}`);
-    play.href = `/?level=${encodeURIComponent(node.id)}`;
+    play.href = appQueryUrl(`?level=${encodeURIComponent(node.id)}`);
     play.target = '_blank';
     play.rel = 'noopener';
     card.append(play);
@@ -142,7 +143,7 @@ export async function mountPreview(): Promise<void> {
       h('code', 'cutscene-id', `boss=${node.id} · ${boss?.power ?? ''}`),
     );
     const play = h('a', 'cutscene-play', `▶ ${fr.preview.playBoss}`);
-    play.href = `/?boss=${encodeURIComponent(node.id)}`;
+    play.href = appQueryUrl(`?boss=${encodeURIComponent(node.id)}`);
     play.target = '_blank';
     play.rel = 'noopener';
     card.append(play);
@@ -178,7 +179,7 @@ export async function mountPreview(): Promise<void> {
   );
   cutsceneSection.append(h('p', 'preview-note-inline', fr.preview.cutscenesNote));
   const reviewLink = h('a', 'cutscene-review-link', fr.preview.cutscenesOpen);
-  reviewLink.href = '/?review=cutscenes';
+  reviewLink.href = appQueryUrl('?review=cutscenes');
   reviewLink.target = '_blank';
   reviewLink.rel = 'noopener';
   cutsceneSection.append(reviewLink);
@@ -188,7 +189,7 @@ export async function mountPreview(): Promise<void> {
     card.append(h('h3', 'cutscene-name', entry.label));
     card.append(h('code', 'cutscene-id', entry.id));
     const play = h('a', 'cutscene-play', `▶ ${fr.preview.cutscenePlay}`);
-    play.href = `/?cutscene=${encodeURIComponent(entry.id)}`;
+    play.href = appQueryUrl(`?cutscene=${encodeURIComponent(entry.id)}`);
     play.target = '_blank';
     play.rel = 'noopener';
     card.append(play);

@@ -22,7 +22,7 @@ import {
   type SaveData,
 } from '../systems/SaveSystem';
 import { moveMenuSelection } from '../ui/menuModel';
-import { parseRouteHash, setRoute } from '../ui/routes';
+import { parseRouteHash, previewUrl, setRoute } from '../ui/routes';
 import {
   buildTitleLogo,
   TITLE_LOGO_FONT,
@@ -536,7 +536,7 @@ export class TitleScene extends Phaser.Scene {
     preview.on('pointerover', () => preview.setColor('#ffd95e'));
     preview.on('pointerout', () => preview.setColor('#9aa3b8'));
     preview.on('pointerdown', () => {
-      window.location.href = '/preview';
+      window.location.href = previewUrl();
     });
   }
 

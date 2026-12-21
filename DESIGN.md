@@ -1,12 +1,23 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v10.13 — Outdated ending line removed; mayor uses formal vouvoiement by design
+Status: v10.14 — /preview route works on GitHub Pages project subpaths
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
-> **v10.13 — Mayor's formal declaration exception.** The mayor keeps vouvoiement
+> **v10.14 — GitHub Pages /preview fix.** Root cause: static Pages had no `preview` file/fallback,
+> and the preview detection/links assumed a domain-root `/preview`. Added `isPreviewPath(pathname)`
+> and `appRootPath(pathname)` in `ui/routes.ts` (handles `/preview`, `/super-beuz-prof/preview`,
+> trailing slash and `index.html`) plus base-aware `appBaseUrl()`, `previewUrl()` and
+> `appQueryUrl()`. Title footer now opens the base-aware preview URL; preview back/level/boss/
+> movie/review links stay under the project base. `build` now runs `scripts/build-pages-fallback.mjs`
+> to emit `dist/404.html` and `dist/preview/index.html` with `<base href="../">`. Emulated Pages
+> under `/super-beuz-prof/`: `/preview` redirected to `/preview/` and rendered (41 cards, 148
+> canvases, 0 broken images), all links carried the project base, clicking the in-game preview
+> link navigated correctly; zero errors. 19 files / 162 tests pass.
+>
+> > > **v10.13 — Mayor's formal declaration exception.** The mayor keeps vouvoiement
 > (`Je vous déclare uni Beuz et Camille, par les liens du mariage… et du code !`); the
 > tutoiement test now exempts exactly this line and asserts its exact text, while all other
 > cutscene dialogue stays tutoyé. The outdated narrator3 line remains removed. 19 files / 160

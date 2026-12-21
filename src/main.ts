@@ -11,6 +11,7 @@ import { TestRoomScene } from './scenes/TestRoomScene';
 import { TitleScene } from './scenes/TitleScene';
 import { TrophyRoomScene } from './scenes/TrophyRoomScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
+import { isPreviewPath } from './ui/routes';
 import './style.css';
 
 function startGame(): void {
@@ -57,11 +58,7 @@ function startGame(): void {
   }
 }
 
-function isPreviewPath(): boolean {
-  return window.location.pathname.replace(/\/+$/, '') === '/preview';
-}
-
-if (isPreviewPath()) {
+if (isPreviewPath(window.location.pathname)) {
   void import('./preview/preview').then((mod) => mod.mountPreview());
 } else {
   startGame();

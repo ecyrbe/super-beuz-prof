@@ -81,7 +81,7 @@ Le site est publié automatiquement sur **GitHub Pages** à chaque push sur `mai
 
 URL du jeu : **https://ecyrbe.github.io/super-beuz-prof/**
 
-Le build Vite utilise une base relative (`base: './'`), ce qui permet au jeu et à ses routes par ancre de fonctionner aussi bien à la racine qu'en sous-chemin GitHub Pages.
+Le build Vite utilise une base relative (`base: './'`), ce qui permet au jeu et à ses routes par ancre de fonctionner aussi bien à la racine qu'en sous-chemin GitHub Pages. En complément, `npm run build` génère `dist/404.html` et `dist/preview/index.html` (avec `<base href="../">`) afin que `/preview` reste accessible et rechargeable sous `/super-beuz-prof/` ; tous les liens de l’aperçu (retour au jeu, niveaux, boss, cinématiques, revue) respectent automatiquement la base du projet.
 
 ## Routes
 
@@ -95,6 +95,7 @@ Les menus principaux utilisent des routes par ancre, conservées au rechargement
 | `/#cutscenes` | Galerie de cinématiques |
 | `/#options` | Options |
 | `/#credits` | Crédits |
+| `/preview` | Aperçu des personnages, niveaux, boss et cinématiques |
 
 ## Structure du projet
 
