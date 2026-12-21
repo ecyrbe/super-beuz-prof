@@ -36,6 +36,7 @@ const CARD_TITLE: Readonly<Record<string, string>> = {
   highway: 'Autoroute',
   airport: 'Aéroport',
   launchpad: 'Pas de tir',
+  rocket: 'Fusée',
   bank: 'Banque',
   datacenter: 'Datacenter',
   gare: 'Gare',
@@ -58,7 +59,7 @@ function firstBackdrop(cutsceneId: string): string {
 
 function themeForBackdrop(backdrop: string): LevelTheme {
   if (backdrop === CUTSCENE_TEXTURES.mariage) return 'bank';
-  if (backdrop === CUTSCENE_TEXTURES.rocketCabin) return 'wc';
+  if (backdrop === CUTSCENE_TEXTURES.rocketCabin) return 'rocket';
   const match = /^bg-(.+)-sky$/.exec(backdrop);
   return (match ? match[1] : 'campus') as LevelTheme;
 }

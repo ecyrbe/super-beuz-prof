@@ -50,6 +50,7 @@ const GROUP_OF: Readonly<Record<CharacterId, LineupGroup>> = {
   ana: 'villain',
   yannick: 'villain',
   blondasse: 'villain',
+  alien: 'ally',
 };
 
 const SPRITE_GAP = 4;

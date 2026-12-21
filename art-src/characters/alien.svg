@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280"
+     data-id="alien" data-pixel-width="24" data-pixel-height="28" data-split-row="22">
+  <!-- Cute little alien: tiny purple suit, big mint head, antennae, huge sparkling eyes -->
+  <!-- Antennae -->
+  <path d="M88 52 C76 34 66 24 58 16" fill="none" stroke="#26a865" stroke-width="8" stroke-linecap="round"/>
+  <path d="M152 52 C164 34 174 24 182 16" fill="none" stroke="#26a865" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="56" cy="14" r="12" fill="#ffd95e"/>
+  <circle cx="52" cy="10" r="4" fill="#fff0c8"/>
+  <circle cx="184" cy="14" r="12" fill="#ffd95e"/>
+  <circle cx="180" cy="10" r="4" fill="#fff0c8"/>
+
+  <!-- Boots and suit -->
+  <rect x="72" y="252" width="38" height="20" rx="9" fill="#3b2d63"/>
+  <rect x="130" y="252" width="38" height="20" rx="9" fill="#3b2d63"/>
+  <path fill="#4b3d9e" d="M78 196 C74 220 74 242 82 260 L158 260 C166 242 166 220 162 196 Z"/>
+  <path fill="#352a75" d="M132 200 C146 210 152 232 150 256 L158 260 C166 242 166 220 162 196 Z"/>
+  <ellipse cx="120" cy="230" rx="24" ry="18" fill="#47e58f"/>
+  <ellipse cx="114" cy="224" rx="8" ry="5" fill="#fff0c8" opacity="0.6"/>
+  <!-- Arms -->
+  <rect x="52" y="204" width="28" height="34" rx="13" fill="#4b3d9e"/>
+  <rect x="160" y="204" width="28" height="34" rx="13" fill="#4b3d9e"/>
+  <circle cx="60" cy="240" r="12" fill="#47e58f"/>
+  <circle cx="180" cy="240" r="12" fill="#47e58f"/>
+
+  <!-- Big mint head -->
+  <ellipse cx="120" cy="112" rx="88" ry="82" fill="#47e58f"/>
+  <path fill="#26a865" d="M34 126 C42 170 78 192 120 192 C162 192 198 170 206 126 C186 152 156 164 120 164 C84 164 54 152 34 126 Z"/>
+  <ellipse cx="62" cy="154" rx="6" ry="4" fill="#fff0c8" opacity="0.5"/>
+
+  <!-- Huge cute eyes -->
+  <ellipse cx="80" cy="112" rx="25" ry="33" fill="#1f1830"/>
+  <ellipse cx="160" cy="112" rx="25" ry="33" fill="#1f1830"/>
+  <circle cx="72" cy="100" r="9" fill="#fbf8f0"/>
+  <circle cx="152" cy="100" r="9" fill="#fbf8f0"/>
+  <circle cx="88" cy="124" r="4" fill="#fbf8f0"/>
+  <circle cx="168" cy="124" r="4" fill="#fbf8f0"/>
+
+  <!-- Cheeks and tiny smile -->
+  <circle cx="50" cy="150" r="7" fill="#e02358" opacity="0.65"/>
+  <circle cx="190" cy="150" r="7" fill="#e02358" opacity="0.65"/>
+  <path d="M102 158 C110 174 130 174 138 158" fill="none" stroke="#1f1830" stroke-width="8" stroke-linecap="round"/>
+  <path d="M116 170 C120 174 126 174 130 170" fill="none" stroke="#a21440" stroke-width="5" stroke-linecap="round"/>
+</svg>

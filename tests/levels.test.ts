@@ -48,7 +48,7 @@ describe('règles de niveau', () => {
   });
 });
 
-describe('génération des 13 niveaux', () => {
+describe('génération des 14 niveaux', () => {
   it('garde les niveaux principaux sobres en collectibles et les sous-niveaux secrets riches', () => {
     const countCollectibles = (rows: readonly string[]): number =>
       rows.reduce(
@@ -98,7 +98,7 @@ describe('génération des 13 niveaux', () => {
       expect(issues, `${cfg.id}: ${issues.map((i) => i.message).join('; ')}`).toEqual([]);
       signature.add(`${level.rows.join('|')}#${level.width}`);
     }
-    expect(signature.size).toBe(13);
+    expect(signature.size).toBe(14);
   });
 
   it('génère le pas de tir sans boss avec une sortie en fusée', () => {
@@ -288,6 +288,7 @@ describe('génération des 13 niveaux', () => {
       highway: 'highway',
       airport: 'terraces',
       launchpad: 'machines',
+      rocket: 'classic',
       bank: 'classic',
       datacenter: 'machines',
       gare: 'classic',

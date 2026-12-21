@@ -1,12 +1,51 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v9.6 — Narrower 2-tile Blondasse refuge in middle-right (y=214) leaving far-right jump/drop space
+Status: v9.9 — Campaign map hides boss identity until the boss act is completed
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
-> **v9.6 — Refuge narrowed and moved off the wall.** The refuge is now 2 tiles wide
+> **v9.9 — Map boss identities hidden until beaten.** On the campaign map, a boss act that is
+> locked or available now shows only the generic `Boss` badge and the description
+> `Un boss mystérieux garde ce niveau. Bats-le pour découvrir qui se cache derrière !`
+> instead of naming Ana/Alex/Yannick/La Blondasse/Alien. Once the act is completed, the badge
+> becomes `Boss · <name>` and the real description returns. City overview texts no longer mention
+> boss names either (Lyon, Châteaubriant, Bourg), and the WC map title is now simply `Le trône`.
+> Runtime-verified available rocket boss shows badge `Boss` and the mystery description with no
+> `Alien`; city overview text has no boss names; zero errors. 159 tests pass.
+>
+> > **v9.8 — Locked trophy cards no longer spoil identities.** In `TrophyRoomScene`, locked cards
+> hide the character sprite completely (`sprite.setVisible(false)`, lock badge remains), keep
+> the name as `???`, and the footer detail shows only `Verrouillé · condition` — no character
+> name and no boss name. Boss unlocks now read `À débloquer : bats le boss du niveau « <level title> »`
+> (e.g. Aéroport de Lyon, La soute de la fusée) and non-boss unlocks keep `termine l’aventure`.
+> Runtime-verified: locked Ana card shows `???` / Aéroport de Lyon without her name or sprite,
+> locked Alien card shows the rocket level condition only, unlocked Beuz remains visible; zero
+> errors. 159 tests pass.
+>
+> > **v9.7 — Surprise rocket level + cute Alien boss.** Added a new act `rocket` immediately after
+> `launchpad` in Lyon (`cities.lyon.acts` now highway/airport/launchpad/rocket; later stage numbers
+> shift by one; 14 playable acts total). It is a boss act with backdrop/theme `rocket` (new
+> interior backdrop: space portholes, hull panels, life-support pipes, engine pods/consoles, plus
+> a purple/mint tileset palette) and a dedicated `generateRocketStage` layout (width 200, 5 small
+> pits, 6 platforms, key row 34, computers 6/42/170, reward blocks 64–69, spike 100, 8 spread
+> enemies, 2 shooters restricted before the arena, clean 16-column boss arena + goal col 195,
+> 42 main / 59 hidden collectibles). New intro cutscene `intro-rocket` (rocket cabin; Pierre
+> explains the engine shut off and the biometric system detected an alien form aboard) and boss
+> outro `outro-rocket` (cute alien waves and befriends them; rocket restarts toward Paris);
+> both appear in Cinématiques (22 cards / 22 review entries) in campaign order. New character
+> `alien` (24×28 SVG masters `alien.svg` / `alien-side.svg`, 155 rasters, idle/side-idle/walk/
+> run/jump/fall animations), added to CHARACTERS/roster as a 12th trophy card unlocked by
+> `rocket` (BOSS_UNLOCK_STAGE alien→rocket) and usable as a hero, but deliberately kept out of
+> the title lineup, credits and ending. New boss `alien` (BOSS_DEFS: 3 HP, 1 phase, scale 1.3,
+> “Bulles cosmiques”) with its own attack cycle: hovers, lobs bouncing exception bubbles, drops
+> a Popup every other cycle, then becomes vulnerable (`Étourdi… à découvert !`). Runtime-verified:
+> rocket boots with backdrop textures, Alien boss/HUD, attack→vulnerable→3 note hits→defeat→
+> outro cutscene transition; zero errors. Tests updated for 14 acts, 5 bosses, 22 cutscenes,
+> 12 cards, 28 character SVG masters, unique layouts, and 159 passing tests.
+>
+> > **v9.6 — Refuge narrowed and moved off the wall.** The refuge is now 2 tiles wide
 > (`mech-platform-wc-48x8`, 48×8 px) at arena offsets 12–13: left=arenaLeft+288, right=
 > arenaLeft+336, top y=214 (unchanged), leaving 48 px of open floor/air between its right edge
 > and the arena wall so Beuz can drop/jump to the far right onto La Blondasse. It remains clear

@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" width="240" height="280"
+     data-id="alien-side" data-pixel-width="24" data-pixel-height="28"
+     data-frames="idle-0=idle;walk-0=stride-a;walk-1=passing;walk-2=stride-b;walk-3=passing;run-0=run-a;run-1=run-b;run-2=run-a;run-3=run-b;jump-0=jump;fall-0=fall" data-split-row="22">
+  <!-- Little boots (behind body) -->
+  <g data-pose="idle">
+    <rect x="88" y="232" width="28" height="22" rx="9" fill="#3b2d63"/>
+    <rect x="126" y="232" width="34" height="22" rx="10" fill="#352a75"/>
+    <rect x="120" y="246" width="34" height="14" rx="6" fill="#271e47"/>
+  </g>
+  <g data-pose="passing">
+    <rect x="98" y="234" width="26" height="20" rx="9" fill="#3b2d63"/>
+    <rect x="128" y="230" width="32" height="22" rx="10" fill="#352a75"/>
+    <rect x="122" y="246" width="32" height="14" rx="6" fill="#271e47"/>
+  </g>
+  <g data-pose="stride-a">
+    <g transform="rotate(20 112 234)">
+      <rect x="84" y="230" width="26" height="22" rx="9" fill="#3b2d63"/>
+    </g>
+    <g transform="rotate(-18 136 234)">
+      <rect x="128" y="232" width="34" height="20" rx="10" fill="#352a75"/>
+      <rect x="132" y="244" width="32" height="12" rx="6" fill="#271e47"/>
+    </g>
+  </g>
+  <g data-pose="stride-b">
+    <g transform="rotate(-18 112 234)">
+      <rect x="84" y="232" width="26" height="20" rx="9" fill="#3b2d63"/>
+    </g>
+    <g transform="rotate(20 136 234)">
+      <rect x="122" y="230" width="34" height="22" rx="10" fill="#352a75"/>
+      <rect x="122" y="246" width="32" height="12" rx="6" fill="#271e47"/>
+    </g>
+  </g>
+  <g data-pose="run-a">
+    <g transform="rotate(32 112 230)">
+      <rect x="84" y="226" width="26" height="20" rx="9" fill="#3b2d63"/>
+    </g>
+    <g transform="rotate(-32 136 230)">
+      <rect x="124" y="224" width="34" height="20" rx="10" fill="#352a75"/>
+      <rect x="128" y="236" width="32" height="12" rx="6" fill="#271e47"/>
+    </g>
+  </g>
+  <g data-pose="run-b">
+    <g transform="rotate(-32 112 230)">
+      <rect x="84" y="226" width="26" height="20" rx="9" fill="#3b2d63"/>
+    </g>
+    <g transform="rotate(32 136 230)">
+      <rect x="120" y="226" width="34" height="20" rx="10" fill="#352a75"/>
+      <rect x="124" y="238" width="32" height="12" rx="6" fill="#271e47"/>
+    </g>
+  </g>
+  <g data-pose="jump">
+    <g transform="rotate(24 112 226)">
+      <rect x="86" y="222" width="26" height="18" rx="9" fill="#3b2d63"/>
+    </g>
+    <g transform="rotate(-24 136 226)">
+      <rect x="124" y="220" width="34" height="18" rx="10" fill="#352a75"/>
+    </g>
+  </g>
+  <g data-pose="fall">
+    <g transform="rotate(-12 112 228)">
+      <rect x="86" y="228" width="26" height="20" rx="9" fill="#3b2d63"/>
+    </g>
+    <g transform="rotate(14 136 228)">
+      <rect x="124" y="226" width="34" height="20" rx="10" fill="#352a75"/>
+    </g>
+  </g>
+
+  <!-- Antennae -->
+  <path d="M106 42 C92 26 84 18 76 10" fill="none" stroke="#26a865" stroke-width="8" stroke-linecap="round"/>
+  <path d="M140 40 C152 24 158 16 160 18" fill="none" stroke="#26a865" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="74" cy="8" r="11" fill="#ffd95e"/>
+  <circle cx="72" cy="5" r="4" fill="#fff0c8"/>
+  <circle cx="160" cy="16" r="11" fill="#ffd95e"/>
+  <circle cx="157" cy="13" r="4" fill="#fff0c8"/>
+
+  <!-- Purple suit body -->
+  <path fill="#4b3d9e" d="M80 162 C74 192 78 224 94 244 L154 244 C166 224 166 190 154 162 Z"/>
+  <path fill="#352a75" d="M132 168 C146 186 150 220 142 242 L154 244 C166 224 166 190 154 162 Z"/>
+  <ellipse cx="118" cy="212" rx="20" ry="18" fill="#47e58f"/>
+  <ellipse cx="112" cy="206" rx="7" ry="4" fill="#fff0c8" opacity="0.6"/>
+  <!-- Near little arm -->
+  <g data-pose="idle"><g transform="rotate(8 118 180)">
+    <rect x="108" y="176" width="24" height="30" rx="11" fill="#4b3d9e"/>
+    <circle cx="120" cy="208" r="11" fill="#47e58f"/>
+  </g></g>
+  <g data-pose="passing"><g transform="rotate(0 118 180)">
+    <rect x="108" y="176" width="24" height="30" rx="11" fill="#4b3d9e"/>
+    <circle cx="120" cy="208" r="11" fill="#47e58f"/>
+  </g></g>
+  <g data-pose="stride-a"><g transform="rotate(-24 118 180)">
+    <rect x="108" y="176" width="24" height="30" rx="11" fill="#4b3d9e"/>
+    <circle cx="120" cy="208" r="11" fill="#47e58f"/>
+  </g></g>
+  <g data-pose="stride-b"><g transform="rotate(22 118 180)">
+    <rect x="108" y="176" width="24" height="30" rx="11" fill="#4b3d9e"/>
+    <circle cx="120" cy="208" r="11" fill="#47e58f"/>
+  </g></g>
+  <g data-pose="run-a"><g transform="rotate(-34 118 180)">
+    <rect x="108" y="176" width="24" height="30" rx="11" fill="#4b3d9e"/>
+    <circle cx="120" cy="208" r="11" fill="#47e58f"/>
+  </g></g>
+  <g data-pose="run-b"><g transform="rotate(34 118 180)">
+    <rect x="108" y="176" width="24" height="30" rx="11" fill="#4b3d9e"/>
+    <circle cx="120" cy="208" r="11" fill="#47e58f"/>
+  </g></g>
+  <g data-pose="jump"><g transform="rotate(-28 118 180)">
+    <rect x="108" y="176" width="24" height="30" rx="11" fill="#4b3d9e"/>
+    <circle cx="120" cy="208" r="11" fill="#47e58f"/>
+  </g></g>
+  <g data-pose="fall"><g transform="rotate(-20 118 180)">
+    <rect x="108" y="176" width="24" height="30" rx="11" fill="#4b3d9e"/>
+    <circle cx="120" cy="208" r="11" fill="#47e58f"/>
+  </g></g>
+
+  <!-- Big mint head -->
+  <ellipse cx="120" cy="96" rx="84" ry="74" fill="#47e58f"/>
+  <path fill="#26a865" d="M40 112 C48 152 82 170 120 170 C158 170 192 152 200 112 C180 136 152 148 120 148 C88 148 60 136 40 112 Z"/>
+  <!-- Big side eye + sparkles -->
+  <ellipse cx="148" cy="94" rx="27" ry="35" fill="#1f1830"/>
+  <circle cx="140" cy="82" r="10" fill="#fbf8f0"/>
+  <circle cx="158" cy="108" r="4" fill="#fbf8f0"/>
+  <!-- Cheek and smile -->
+  <circle cx="84" cy="132" r="7" fill="#e02358" opacity="0.65"/>
+  <path d="M124 136 C136 150 158 148 170 132" fill="none" stroke="#1f1830" stroke-width="8" stroke-linecap="round"/>
+  <path d="M142 146 C150 150 158 147 162 142" fill="none" stroke="#a21440" stroke-width="5" stroke-linecap="round"/>
+</svg>

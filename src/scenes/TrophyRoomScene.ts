@@ -44,6 +44,7 @@ const CARD_THEME: Readonly<Record<PlayableCharacterId, LevelTheme>> = {
   ana: 'datacenter',
   yannick: 'highway',
   blondasse: 'bloc',
+  alien: 'rocket',
 };
 const CARD_RARITY: Readonly<Record<PlayableCharacterId, number>> = {
   beuz: 3,
@@ -57,6 +58,7 @@ const CARD_RARITY: Readonly<Record<PlayableCharacterId, number>> = {
   ana: 3,
   yannick: 3,
   blondasse: 3,
+  alien: 3,
 };
 const CHEAT_SEQUENCE = [
   'ArrowUp',
@@ -665,13 +667,12 @@ export class TrophyRoomScene extends Phaser.Scene {
     view.sheen.setVisible(isSelected && isUnlocked);
 
     if (isUnlocked) {
-      view.sprite.setAlpha(1).clearTint();
+      view.sprite.setVisible(true).setAlpha(1).clearTint();
       view.sprite.play(`${view.id}-idle`, true);
       view.lock.setVisible(false);
     } else {
       view.sprite.anims.stop();
-      view.sprite.setTexture(`${view.id}-idle-0`);
-      view.sprite.setAlpha(0.28).setTint(0x26334f);
+      view.sprite.setVisible(false);
       view.lock.setVisible(true);
     }
 
@@ -708,11 +709,11 @@ export class TrophyRoomScene extends Phaser.Scene {
     if (!isCharacterUnlocked(id, completed, this.save.cheatUnlockedAll)) {
       const bossStage = bossStageForCharacter(id);
       const hint = bossStage
-        ? fr.trophyRoom.lockedBoss(def.shortName, nodeTitle(bossStage))
+        ? fr.trophyRoom.lockedBoss(nodeTitle(bossStage))
         : fr.trophyRoom.lockedFinish;
       this.detailText
         .setColor('#c5ecff')
-        .setText(`${def.name} — ${fr.trophyRoom.lockedBadge} · ${hint}`);
+        .setText(`${fr.trophyRoom.lockedBadge} · ${hint}`);
       return;
     }
     if (this.save.selectedCharacter === id) {

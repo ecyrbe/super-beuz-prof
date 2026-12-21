@@ -47,8 +47,10 @@ describe('SVG → binary raster pipeline', () => {
     const assetSvgs = readdirSync(join(process.cwd(), 'art-src', 'assets')).filter((f) =>
       f.endsWith('.svg'),
     );
-    expect(characterSvgs.length).toBe(26);
+    expect(characterSvgs.length).toBe(28);
     expect(characterSvgs).toContain('beuz-crouch.svg');
+    expect(characterSvgs).toContain('alien.svg');
+    expect(characterSvgs).toContain('alien-side.svg');
     expect(characterSvgs).toContain('beuz-side-crouch.svg');
     expect(assetSvgs.length).toBe(41);
     for (const key of [

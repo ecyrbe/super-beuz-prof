@@ -9,7 +9,8 @@ export type CharacterId =
   | 'alex'
   | 'ana'
   | 'blondasse'
-  | 'yannick';
+  | 'yannick'
+  | 'alien';
 
 export interface CharacterDef {
   id: CharacterId;
@@ -134,6 +135,16 @@ export const CHARACTERS: readonly CharacterDef[] = [
     spriteKey: 'blondasse-idle-0',
     heightClass: 'tall',
     size: [32, 36],
+  },
+  {
+    id: 'alien',
+    name: 'Alien',
+    shortName: 'Alien',
+    role: 'Passager clandestin de la fusée — boss surprise',
+    description: 'Petit extraterrestre mint tout mignon : grosse tête, grands yeux brillants, antennes dorées et combinaison violette.',
+    spriteKey: 'alien-idle-0',
+    heightClass: 'normal',
+    size: [24, 28],
   },
 ];
 

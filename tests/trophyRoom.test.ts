@@ -21,14 +21,15 @@ import { CAMPAIGN_NODES, isPlayableNode } from '../src/worldmap/campaign';
 import { hasSprite } from './helpers/raster';
 
 describe('trophy room roster', () => {
-  it('contains exactly the eleven story characters, Beuz first', () => {
+  it('contains exactly the twelve story characters, Beuz first', () => {
     expect(PLAYABLE_CHARACTER_IDS[0]).toBe('beuz');
     expect([...PLAYABLE_CHARACTER_IDS].sort()).toEqual(CHARACTERS.map((c) => c.id).sort());
-    expect(PLAYABLE_CHARACTER_IDS).toHaveLength(11);
+    expect(PLAYABLE_CHARACTER_IDS).toHaveLength(12);
     expect(bossStageForCharacter('ana')).toBe('airport');
     expect(bossStageForCharacter('alex')).toBe('bloc');
     expect(bossStageForCharacter('yannick')).toBe('city');
     expect(bossStageForCharacter('blondasse')).toBe('wc');
+    expect(bossStageForCharacter('alien')).toBe('rocket');
     expect(bossStageForCharacter('beuz')).toBeNull();
     expect(bossStageForCharacter('camille')).toBeNull();
   });
@@ -36,14 +37,15 @@ describe('trophy room roster', () => {
   it('starts with only Beuz unlocked, then unlocks each boss by beating that boss act', () => {
     expect(unlockedCharacterIds([])).toEqual(['beuz']);
     expect(isCharacterUnlocked('beuz', [])).toBe(true);
-    for (const id of ['camille', 'pierre', 'fredo', 'math', 'jojo', 'gri', 'ana', 'alex', 'yannick', 'blondasse'] as const) {
+    for (const id of ['camille', 'pierre', 'fredo', 'math', 'jojo', 'gri', 'ana', 'alex', 'yannick', 'blondasse', 'alien'] as const) {
       expect(isCharacterUnlocked(id, []), id).toBe(false);
     }
     expect(unlockedCharacterIds(['airport'])).toEqual(['beuz', 'ana']);
     expect(unlockedCharacterIds(['airport', 'bloc'])).toEqual(['beuz', 'alex', 'ana']);
     expect(unlockedCharacterIds(['city'])).toEqual(['beuz', 'yannick']);
     expect(unlockedCharacterIds(['wc'])).toEqual(['beuz', 'blondasse']);
-    expect(isCharacterUnlocked('camille', ['airport', 'bloc', 'city', 'wc'])).toBe(false);
+    expect(unlockedCharacterIds(['rocket'])).toEqual(['beuz', 'alien']);
+    expect(isCharacterUnlocked('camille', ['airport', 'rocket', 'bloc', 'city', 'wc'])).toBe(false);
   });
 
   it('unlocks every character when the game is finished', () => {

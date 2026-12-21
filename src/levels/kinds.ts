@@ -631,6 +631,86 @@ function generateWcStage(cfg: StageConfig): LevelDefinition {
   };
 }
 
+export function generateRocketStage(cfg: StageConfig): LevelDefinition {
+  const width = cfg.width;
+  const s = createScratch(width);
+  const groundRow: Array<number | null> = new Array(width).fill(null);
+  const fill = (c0: number, c1: number, top: number): void => {
+    for (let c = c0; c <= c1; c++) {
+      groundRow[c] = top;
+      fillColumnBlock(s, c, top);
+    }
+  };
+  fill(0, 17, 12);
+  fill(21, 48, 12);
+  fill(52, 79, 12);
+  fill(83, 110, 12);
+  fill(114, 141, 12);
+  fill(145, width - 1, 12);
+
+  const spawnCol = 3;
+  const goalCol = width - 5;
+  const arenaZoneStart = width - 18;
+  s.grid[11][goalCol] = 'G';
+  reserveRect(s, arenaZoneStart, width - 1, 0, 11);
+
+  addComputerAt(s, 6, 12);
+  addComputerAt(s, 42, 12);
+  addComputerAt(s, 170, 12);
+  addKeyRow(s, 34, 12);
+  ['C', 'N', 'S', 'R', '?', '?'].forEach((ch, i) => place(s, 64 + i, 8, ch));
+
+  addPlatform(s, 10, 10, 3);
+  addPlatform(s, 24, 10, 3);
+  addPlatform(s, 58, 10, 3);
+  addPlatform(s, 90, 10, 3);
+  addPlatform(s, 122, 10, 3);
+  addPlatform(s, 152, 10, 3);
+  place(s, 100, 11, '^');
+
+  const allCols = Array.from({ length: width }, (_, i) => i);
+  const shooters: ShooterDef[] = collectShooters(
+    rowStrings(s),
+    width,
+    HEIGHT,
+    cfg.shooters ?? 2,
+    arenaZoneStart - 7,
+  );
+  const shooterCols = new Set(shooters.map((sh) => Math.floor(sh.x / TILE)));
+  const nearShooter = (c: number): boolean =>
+    shooterCols.has(c) || shooterCols.has(c - 1) || shooterCols.has(c + 1);
+  placeEnemies(
+    s,
+    groundRow,
+    allCols.filter((c) => c < arenaZoneStart && !nearShooter(c)),
+    8,
+  );
+  fillGroundCollectibles(
+    s,
+    groundRow,
+    allCols,
+    (c) => c <= 5 || c >= arenaZoneStart || nearShooter(c),
+  );
+
+  const rows = rowStrings(s);
+  return {
+    id: cfg.id,
+    kind: 'classic',
+    backdrop: cfg.backdrop,
+    theme: cfg.backdrop,
+    rows,
+    width,
+    height: HEIGHT,
+    spawn: { x: (spawnCol + 0.5) * TILE, y: BASE * TILE },
+    timeLimit: cfg.timeLimit ?? 220,
+    sublevels: sublevelFor(cfg),
+    links: [],
+    shooters,
+    boss: cfg.boss,
+    outro: cfg.outro,
+  };
+}
+
 export function generateTerracesStage(cfg: StageConfig): LevelDefinition {
   const width = cfg.width;
   const rng = mulberry32(cfg.seed);

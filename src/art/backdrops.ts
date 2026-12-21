@@ -16,7 +16,7 @@ const OUTDOOR_THEMES = [
 ] as const;
 type OutdoorTheme = (typeof OUTDOOR_THEMES)[number];
 
-const INTERIOR_THEMES = ['amphi', 'bloc', 'datacenter', 'trone', 'wc'] as const;
+const INTERIOR_THEMES = ['amphi', 'bloc', 'datacenter', 'trone', 'wc', 'rocket'] as const;
 type InteriorTheme = (typeof INTERIOR_THEMES)[number];
 
 export type BackdropTheme = OutdoorTheme | InteriorTheme;
@@ -42,6 +42,7 @@ export const BACKDROP_THEMES: readonly BackdropThemeInfo[] = [
   { id: 'datacenter', label: 'Centre de données (intérieur)' },
   { id: 'trone', label: 'Salle du trône (intérieur)' },
   { id: 'wc', label: 'WC — « le trône » (intérieur)' },
+  { id: 'rocket', label: 'Fusée de Pierre — soute spatiale' },
 ];
 
 function isOutdoorTheme(theme: BackdropTheme): theme is OutdoorTheme {
@@ -294,6 +295,9 @@ function drawFar(ctx: Ctx, theme: BackdropTheme, w: number, h: number): void {
     case 'wc':
       drawWcFar(ctx, w, h);
       break;
+    case 'rocket':
+      drawRocketFar(ctx, w, h);
+      break;
   }
 }
 
@@ -317,6 +321,9 @@ function drawInteriorWall(ctx: Ctx, theme: InteriorTheme, w: number, h: number):
       break;
     case 'wc':
       drawWcWall(ctx, w, h);
+      break;
+    case 'rocket':
+      drawRocketWall(ctx, w, h);
       break;
   }
 }
@@ -1673,6 +1680,89 @@ function drawWcFar(ctx: Ctx, _w: number, _h: number): void {
   rect(ctx, 11, 172, 20, 7, '#fbf8f0');
   rect(ctx, 14, 167, 14, 6, '#fbf8f0');
   rect(ctx, 19, 165, 4, 3, '#d6d1c3');
+}
+
+function drawRocketWall(ctx: Ctx, w: number, h: number): void {
+  rect(ctx, 0, 0, w, h, '#24253f');
+  // Ribbed hull panels
+  for (let x = 0; x < w; x += 72) {
+    rect(ctx, x, 0, 3, h, '#34365e');
+    rect(ctx, x + 5, 0, 2, h, '#181a30');
+    rect(ctx, x + 18, 24, 42, 42, '#2c2e52');
+    rect(ctx, x + 18, 24, 42, 3, '#474a7c');
+    rect(ctx, x + 22, 30, 4, 4, '#ffd95e');
+  }
+  rect(ctx, 0, 0, w, 16, '#17192e');
+  rect(ctx, 0, 16, w, 4, '#3d4170');
+  // Porthole windows with stars and a tiny green planet
+  for (let x = 74; x < w - 60; x += 176) {
+    pixelCircle(ctx, x, 86, 42, '#4b3d9e', 4);
+    pixelCircle(ctx, x, 86, 36, '#14142b', 4);
+    pixelCircle(ctx, x, 86, 33, '#0b1026', 4);
+    pixelCircle(ctx, x + 10, 82, 12, '#47e58f', 3);
+    pixelCircle(ctx, x + 6, 78, 4, '#fff0c8', 1);
+    rect(ctx, x - 22, 52, 3, 3, '#fff6d8');
+    rect(ctx, x + 18, 62, 3, 3, '#ffd95e');
+    rect(ctx, x - 10, 108, 2, 2, '#7fb7ee');
+    rect(ctx, x + 4, 44, 2, 2, '#fff6d8');
+    pixelCircle(ctx, x, 86, 42, '#c2c8d6', 4);
+    pixelCircle(ctx, x, 86, 39, '#0b1026', 4);
+    pixelCircle(ctx, x + 10, 82, 12, '#47e58f', 3);
+    pixelCircle(ctx, x + 6, 78, 4, '#fff0c8', 1);
+    rect(ctx, x - 20, 54, 3, 3, '#fff6d8');
+    rect(ctx, x + 18, 64, 3, 3, '#ffd95e');
+    rect(ctx, x - 10, 106, 2, 2, '#7fb7ee');
+  }
+  // Life-support pipes and warning band
+  for (const y of [140, 150]) {
+    rect(ctx, 0, y, w, 7, '#3f7cc9');
+    rect(ctx, 0, y + 1, w, 2, '#7fb7ee');
+    for (let x = 12; x < w; x += 64) rect(ctx, x, y - 2, 8, 11, '#27447f');
+  }
+  for (let x = 0; x < w; x += 32) {
+    rect(ctx, x, 166, 16, 10, '#ffd95e');
+    rect(ctx, x + 16, 166, 16, 10, '#1f1830');
+  }
+  // Deck floor panels
+  rect(ctx, 0, 176, w, h - 176, '#1b1d33');
+  for (let x = 0; x < w; x += 48) {
+    rect(ctx, x, 176, 2, h - 176, '#34365e');
+    rect(ctx, x + 10, 188, 6, 6, '#47e58f');
+  }
+}
+
+function drawRocketFar(ctx: Ctx, w: number, h: number): void {
+  const floor = h - 30;
+  rect(ctx, 0, floor, w, h - floor, '#2e3152');
+  rect(ctx, 0, floor, w, 4, '#474a7c');
+  const rng = mulberry32(808);
+  // Engine nozzles and glowing thrusters
+  for (let x = 36; x < w - 40; x += 150) {
+    rect(ctx, x, floor - 46, 44, 46, '#3b2d63');
+    rect(ctx, x + 4, floor - 42, 36, 8, '#271e47');
+    rect(ctx, x + 10, floor - 28, 24, 28, '#4b3d9e');
+    rect(ctx, x + 16, floor - 20, 12, 20, '#47e58f');
+    rect(ctx, x + 18, floor - 12, 8, 12, '#fff0c8');
+    pixelCircle(ctx, x + 22, floor - 6, 18, '#26a865', 3);
+    pixelCircle(ctx, x + 22, floor - 6, 10, '#ffd95e', 2);
+  }
+  // Floating alien tech pods and control consoles
+  let x = 100;
+  let index = 0;
+  while (x < w - 50) {
+    const cw = 54 + Math.floor(rng() * 18);
+    const ch = 36 + Math.floor(rng() * 20);
+    rect(ctx, x, floor - ch, cw, ch, '#3a3d6b');
+    rect(ctx, x + 3, floor - ch + 3, cw - 6, 5, '#5b5fa0');
+    rect(ctx, x + 6, floor - ch + 12, cw - 12, ch - 18, '#202342');
+    for (let k = 0; k < 3; k++) {
+      rect(ctx, x + 10 + k * 14, floor - ch + 16 + k * 5, 8, 4, k === index % 3 ? '#47e58f' : '#ffd95e');
+    }
+    pixelCircle(ctx, x + cw - 12, floor - ch - 8, 7, '#4b3d9e', 2);
+    pixelCircle(ctx, x + cw - 12, floor - ch - 8, 3, '#47e58f', 1);
+    x += cw + 46 + Math.floor(rng() * 34);
+    index++;
+  }
 }
 
 export function generateBackdropTextures(scene: Phaser.Scene): void {

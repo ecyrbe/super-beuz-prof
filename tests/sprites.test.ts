@@ -84,6 +84,6 @@ describe('pixel maps', () => {
   it('all characters have a unique sprite', () => {
     const keys = CHARACTERS.map((c) => c.spriteKey);
     expect(new Set(keys).size).toBe(CHARACTERS.length);
-    expect(CHARACTERS).toHaveLength(11);
+    expect(CHARACTERS).toHaveLength(12);
   });
 });

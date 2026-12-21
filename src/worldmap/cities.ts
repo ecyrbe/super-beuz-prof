@@ -46,7 +46,7 @@ export const CITIES: readonly CityDef[] = [
     x: 154,
     y: 127,
     labelSide: 'below',
-    acts: ['highway', 'airport', 'launchpad'],
+    acts: ['highway', 'airport', 'launchpad', 'rocket'],
   },
   {
     id: 'paris',

@@ -1,8 +1,8 @@
 import type { CharacterId } from '../art/sprites';
 
-export type BossId = 'ana' | 'alex' | 'yannick' | 'blondasse';
+export type BossId = 'ana' | 'alex' | 'yannick' | 'alien' | 'blondasse';
 
-export const BOSS_IDS: readonly BossId[] = ['ana', 'alex', 'yannick', 'blondasse'];
+export const BOSS_IDS: readonly BossId[] = ['ana', 'alex', 'yannick', 'alien', 'blondasse'];
 
 export interface BossDef {
   id: BossId;
@@ -35,6 +35,16 @@ export const BOSS_DEFS: Readonly<Record<BossId, BossDef>> = {
     phases: 1,
     scale: 1.5,
     accent: 0xffd95e,
+  },
+  alien: {
+    id: 'alien',
+    characterId: 'alien',
+    name: 'Alien',
+    power: 'Bulles cosmiques',
+    maxHp: 3,
+    phases: 1,
+    scale: 1.3,
+    accent: 0x47e58f,
   },
   yannick: {
     id: 'yannick',

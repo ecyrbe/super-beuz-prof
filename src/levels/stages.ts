@@ -1,5 +1,5 @@
 import { generateStage, type StageConfig } from './builder';
-import { generateStageForKind } from './kinds';
+import { generateRocketStage, generateStageForKind } from './kinds';
 import type { LevelDefinition } from './types';
 import { TEST_ARENA_LEVEL } from './testArena';
 
@@ -54,6 +54,24 @@ export const STAGE_CONFIGS: readonly StageConfig[] = [
     blocks: 8,
     spikes: 3,
     enemies: 12,
+    enemyWeights: [2, 2, 3],
+    sublevels: 1,
+  },
+  {
+    id: 'rocket',
+    kind: 'classic',
+    shooters: 2,
+    backdrop: 'rocket',
+    width: 200,
+    seed: 2303,
+    boss: 'alien',
+    style: 'towers',
+    groundVar: 2,
+    pits: 5,
+    platforms: 6,
+    blocks: 6,
+    spikes: 1,
+    enemies: 8,
     enemyWeights: [2, 2, 3],
     sublevels: 1,
   },
@@ -248,9 +266,11 @@ export function getLevel(id: string): LevelDefinition | undefined {
   let level = levelCache.get(id);
   if (!level) {
     level =
-      config.kind && config.kind !== 'classic'
-        ? generateStageForKind(config)
-        : generateStage(config);
+      id === 'rocket'
+        ? generateRocketStage(config)
+        : config.kind && config.kind !== 'classic'
+          ? generateStageForKind(config)
+          : generateStage(config);
     levelCache.set(id, level);
   }
   return level;

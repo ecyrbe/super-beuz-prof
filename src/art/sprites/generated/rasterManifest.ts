@@ -8,139 +8,153 @@ import s4 from '../raster/alex-side-walk-2.px?url';
 import s5 from '../raster/alex-side-walk-3.px?url';
 import s6 from '../raster/alex-idle-0.px?url';
 import s7 from '../raster/alex-idle-1.px?url';
-import s8 from '../raster/ana-side-idle-0.px?url';
-import s9 from '../raster/ana-side-idle-1.px?url';
-import s10 from '../raster/ana-side-walk-0.px?url';
-import s11 from '../raster/ana-side-walk-1.px?url';
-import s12 from '../raster/ana-side-walk-2.px?url';
-import s13 from '../raster/ana-side-walk-3.px?url';
-import s14 from '../raster/ana-idle-0.px?url';
-import s15 from '../raster/ana-idle-1.px?url';
-import s16 from '../raster/beuz-crouch-0.px?url';
-import s17 from '../raster/beuz-side-crouch-0.px?url';
-import s18 from '../raster/beuz-side-idle-0.px?url';
-import s19 from '../raster/beuz-side-idle-1.px?url';
-import s20 from '../raster/beuz-side-walk-0.px?url';
-import s21 from '../raster/beuz-side-walk-1.px?url';
-import s22 from '../raster/beuz-side-walk-2.px?url';
-import s23 from '../raster/beuz-side-walk-3.px?url';
-import s24 from '../raster/beuz-side-run-0.px?url';
-import s25 from '../raster/beuz-side-run-1.px?url';
-import s26 from '../raster/beuz-side-run-2.px?url';
-import s27 from '../raster/beuz-side-run-3.px?url';
-import s28 from '../raster/beuz-side-jump-0.px?url';
-import s29 from '../raster/beuz-side-fall-0.px?url';
-import s30 from '../raster/beuz-idle-0.px?url';
-import s31 from '../raster/beuz-idle-1.px?url';
-import s32 from '../raster/blondasse-side-idle-0.px?url';
-import s33 from '../raster/blondasse-side-idle-1.px?url';
-import s34 from '../raster/blondasse-side-walk-0.px?url';
-import s35 from '../raster/blondasse-side-walk-1.px?url';
-import s36 from '../raster/blondasse-side-walk-2.px?url';
-import s37 from '../raster/blondasse-side-walk-3.px?url';
-import s38 from '../raster/blondasse-idle-0.px?url';
-import s39 from '../raster/blondasse-idle-1.px?url';
-import s40 from '../raster/camille-side-idle-0.px?url';
-import s41 from '../raster/camille-side-idle-1.px?url';
-import s42 from '../raster/camille-side-walk-0.px?url';
-import s43 from '../raster/camille-side-walk-1.px?url';
-import s44 from '../raster/camille-side-walk-2.px?url';
-import s45 from '../raster/camille-side-walk-3.px?url';
-import s46 from '../raster/camille-wedding-idle-0.px?url';
-import s47 from '../raster/camille-wedding-idle-1.px?url';
-import s48 from '../raster/camille-idle-0.px?url';
-import s49 from '../raster/camille-idle-1.px?url';
-import s50 from '../raster/fredo-side-idle-0.px?url';
-import s51 from '../raster/fredo-side-idle-1.px?url';
-import s52 from '../raster/fredo-side-walk-0.px?url';
-import s53 from '../raster/fredo-side-walk-1.px?url';
-import s54 from '../raster/fredo-side-walk-2.px?url';
-import s55 from '../raster/fredo-side-walk-3.px?url';
-import s56 from '../raster/fredo-idle-0.px?url';
-import s57 from '../raster/fredo-idle-1.px?url';
-import s58 from '../raster/gri-side-idle-0.px?url';
-import s59 from '../raster/gri-side-idle-1.px?url';
-import s60 from '../raster/gri-side-walk-0.px?url';
-import s61 from '../raster/gri-side-walk-1.px?url';
-import s62 from '../raster/gri-side-walk-2.px?url';
-import s63 from '../raster/gri-side-walk-3.px?url';
-import s64 from '../raster/gri-idle-0.px?url';
-import s65 from '../raster/gri-idle-1.px?url';
-import s66 from '../raster/jojo-side-idle-0.px?url';
-import s67 from '../raster/jojo-side-idle-1.px?url';
-import s68 from '../raster/jojo-side-walk-0.px?url';
-import s69 from '../raster/jojo-side-walk-1.px?url';
-import s70 from '../raster/jojo-side-walk-2.px?url';
-import s71 from '../raster/jojo-side-walk-3.px?url';
-import s72 from '../raster/jojo-idle-0.px?url';
-import s73 from '../raster/jojo-idle-1.px?url';
-import s74 from '../raster/maire-idle-0.px?url';
-import s75 from '../raster/maire-idle-1.px?url';
-import s76 from '../raster/math-side-idle-0.px?url';
-import s77 from '../raster/math-side-idle-1.px?url';
-import s78 from '../raster/math-side-walk-0.px?url';
-import s79 from '../raster/math-side-walk-1.px?url';
-import s80 from '../raster/math-side-walk-2.px?url';
-import s81 from '../raster/math-side-walk-3.px?url';
-import s82 from '../raster/math-idle-0.px?url';
-import s83 from '../raster/math-idle-1.px?url';
-import s84 from '../raster/pierre-side-idle-0.px?url';
-import s85 from '../raster/pierre-side-idle-1.px?url';
-import s86 from '../raster/pierre-side-walk-0.px?url';
-import s87 from '../raster/pierre-side-walk-1.px?url';
-import s88 from '../raster/pierre-side-walk-2.px?url';
-import s89 from '../raster/pierre-side-walk-3.px?url';
-import s90 from '../raster/pierre-idle-0.px?url';
-import s91 from '../raster/pierre-idle-1.px?url';
-import s92 from '../raster/yannick-side-idle-0.px?url';
-import s93 from '../raster/yannick-side-idle-1.px?url';
-import s94 from '../raster/yannick-side-walk-0.px?url';
-import s95 from '../raster/yannick-side-walk-1.px?url';
-import s96 from '../raster/yannick-side-walk-2.px?url';
-import s97 from '../raster/yannick-side-walk-3.px?url';
-import s98 from '../raster/yannick-idle-0.px?url';
-import s99 from '../raster/yannick-idle-1.px?url';
-import s100 from '../raster/beuz-guitar.px?url';
-import s101 from '../raster/boss-deadline.px?url';
-import s102 from '../raster/boss-exception.px?url';
-import s103 from '../raster/boss-gantt.px?url';
-import s104 from '../raster/boss-mail.px?url';
-import s105 from '../raster/boss-packet.px?url';
-import s106 from '../raster/boss-postit.px?url';
-import s107 from '../raster/car-beuz.px?url';
-import s108 from '../raster/collect-copy.px?url';
-import s109 from '../raster/collect-lecture.px?url';
-import s110 from '../raster/computer-exit.px?url';
-import s111 from '../raster/computer-plain.px?url';
-import s112 from '../raster/computer-usb.px?url';
-import s113 from '../raster/enemy-bug-0.px?url';
-import s114 from '../raster/enemy-bug-squashed.px?url';
-import s115 from '../raster/enemy-popup-0.px?url';
-import s116 from '../raster/enemy-popup-1.px?url';
-import s117 from '../raster/enemy-popup-squashed.px?url';
-import s118 from '../raster/enemy-troll-0.px?url';
-import s119 from '../raster/enemy-troll-1.px?url';
-import s120 from '../raster/enemy-troll-squashed.px?url';
-import s121 from '../raster/fx-dust.px?url';
-import s122 from '../raster/fx-streak.px?url';
-import s123 from '../raster/gri-fly-0.px?url';
-import s124 from '../raster/gri-fly-1.px?url';
-import s125 from '../raster/item-usb.px?url';
-import s126 from '../raster/note-shot.px?url';
-import s127 from '../raster/power-coffee.px?url';
-import s128 from '../raster/power-note.px?url';
-import s129 from '../raster/power-rtt.px?url';
-import s130 from '../raster/power-star.px?url';
-import s131 from '../raster/prop-estrade.px?url';
-import s132 from '../raster/prop-gantt.px?url';
-import s133 from '../raster/prop-note.px?url';
-import s134 from '../raster/prop-preuve.px?url';
-import s135 from '../raster/traffic-car-blue.px?url';
-import s136 from '../raster/traffic-car-violet.px?url';
-import s137 from '../raster/traffic-car.px?url';
-import s138 from '../raster/traffic-van-gold.px?url';
-import s139 from '../raster/traffic-van-pink.px?url';
-import s140 from '../raster/traffic-van.px?url';
+import s8 from '../raster/alien-side-idle-0.px?url';
+import s9 from '../raster/alien-side-idle-1.px?url';
+import s10 from '../raster/alien-side-walk-0.px?url';
+import s11 from '../raster/alien-side-walk-1.px?url';
+import s12 from '../raster/alien-side-walk-2.px?url';
+import s13 from '../raster/alien-side-walk-3.px?url';
+import s14 from '../raster/alien-side-run-0.px?url';
+import s15 from '../raster/alien-side-run-1.px?url';
+import s16 from '../raster/alien-side-run-2.px?url';
+import s17 from '../raster/alien-side-run-3.px?url';
+import s18 from '../raster/alien-side-jump-0.px?url';
+import s19 from '../raster/alien-side-fall-0.px?url';
+import s20 from '../raster/alien-idle-0.px?url';
+import s21 from '../raster/alien-idle-1.px?url';
+import s22 from '../raster/ana-side-idle-0.px?url';
+import s23 from '../raster/ana-side-idle-1.px?url';
+import s24 from '../raster/ana-side-walk-0.px?url';
+import s25 from '../raster/ana-side-walk-1.px?url';
+import s26 from '../raster/ana-side-walk-2.px?url';
+import s27 from '../raster/ana-side-walk-3.px?url';
+import s28 from '../raster/ana-idle-0.px?url';
+import s29 from '../raster/ana-idle-1.px?url';
+import s30 from '../raster/beuz-crouch-0.px?url';
+import s31 from '../raster/beuz-side-crouch-0.px?url';
+import s32 from '../raster/beuz-side-idle-0.px?url';
+import s33 from '../raster/beuz-side-idle-1.px?url';
+import s34 from '../raster/beuz-side-walk-0.px?url';
+import s35 from '../raster/beuz-side-walk-1.px?url';
+import s36 from '../raster/beuz-side-walk-2.px?url';
+import s37 from '../raster/beuz-side-walk-3.px?url';
+import s38 from '../raster/beuz-side-run-0.px?url';
+import s39 from '../raster/beuz-side-run-1.px?url';
+import s40 from '../raster/beuz-side-run-2.px?url';
+import s41 from '../raster/beuz-side-run-3.px?url';
+import s42 from '../raster/beuz-side-jump-0.px?url';
+import s43 from '../raster/beuz-side-fall-0.px?url';
+import s44 from '../raster/beuz-idle-0.px?url';
+import s45 from '../raster/beuz-idle-1.px?url';
+import s46 from '../raster/blondasse-side-idle-0.px?url';
+import s47 from '../raster/blondasse-side-idle-1.px?url';
+import s48 from '../raster/blondasse-side-walk-0.px?url';
+import s49 from '../raster/blondasse-side-walk-1.px?url';
+import s50 from '../raster/blondasse-side-walk-2.px?url';
+import s51 from '../raster/blondasse-side-walk-3.px?url';
+import s52 from '../raster/blondasse-idle-0.px?url';
+import s53 from '../raster/blondasse-idle-1.px?url';
+import s54 from '../raster/camille-side-idle-0.px?url';
+import s55 from '../raster/camille-side-idle-1.px?url';
+import s56 from '../raster/camille-side-walk-0.px?url';
+import s57 from '../raster/camille-side-walk-1.px?url';
+import s58 from '../raster/camille-side-walk-2.px?url';
+import s59 from '../raster/camille-side-walk-3.px?url';
+import s60 from '../raster/camille-wedding-idle-0.px?url';
+import s61 from '../raster/camille-wedding-idle-1.px?url';
+import s62 from '../raster/camille-idle-0.px?url';
+import s63 from '../raster/camille-idle-1.px?url';
+import s64 from '../raster/fredo-side-idle-0.px?url';
+import s65 from '../raster/fredo-side-idle-1.px?url';
+import s66 from '../raster/fredo-side-walk-0.px?url';
+import s67 from '../raster/fredo-side-walk-1.px?url';
+import s68 from '../raster/fredo-side-walk-2.px?url';
+import s69 from '../raster/fredo-side-walk-3.px?url';
+import s70 from '../raster/fredo-idle-0.px?url';
+import s71 from '../raster/fredo-idle-1.px?url';
+import s72 from '../raster/gri-side-idle-0.px?url';
+import s73 from '../raster/gri-side-idle-1.px?url';
+import s74 from '../raster/gri-side-walk-0.px?url';
+import s75 from '../raster/gri-side-walk-1.px?url';
+import s76 from '../raster/gri-side-walk-2.px?url';
+import s77 from '../raster/gri-side-walk-3.px?url';
+import s78 from '../raster/gri-idle-0.px?url';
+import s79 from '../raster/gri-idle-1.px?url';
+import s80 from '../raster/jojo-side-idle-0.px?url';
+import s81 from '../raster/jojo-side-idle-1.px?url';
+import s82 from '../raster/jojo-side-walk-0.px?url';
+import s83 from '../raster/jojo-side-walk-1.px?url';
+import s84 from '../raster/jojo-side-walk-2.px?url';
+import s85 from '../raster/jojo-side-walk-3.px?url';
+import s86 from '../raster/jojo-idle-0.px?url';
+import s87 from '../raster/jojo-idle-1.px?url';
+import s88 from '../raster/maire-idle-0.px?url';
+import s89 from '../raster/maire-idle-1.px?url';
+import s90 from '../raster/math-side-idle-0.px?url';
+import s91 from '../raster/math-side-idle-1.px?url';
+import s92 from '../raster/math-side-walk-0.px?url';
+import s93 from '../raster/math-side-walk-1.px?url';
+import s94 from '../raster/math-side-walk-2.px?url';
+import s95 from '../raster/math-side-walk-3.px?url';
+import s96 from '../raster/math-idle-0.px?url';
+import s97 from '../raster/math-idle-1.px?url';
+import s98 from '../raster/pierre-side-idle-0.px?url';
+import s99 from '../raster/pierre-side-idle-1.px?url';
+import s100 from '../raster/pierre-side-walk-0.px?url';
+import s101 from '../raster/pierre-side-walk-1.px?url';
+import s102 from '../raster/pierre-side-walk-2.px?url';
+import s103 from '../raster/pierre-side-walk-3.px?url';
+import s104 from '../raster/pierre-idle-0.px?url';
+import s105 from '../raster/pierre-idle-1.px?url';
+import s106 from '../raster/yannick-side-idle-0.px?url';
+import s107 from '../raster/yannick-side-idle-1.px?url';
+import s108 from '../raster/yannick-side-walk-0.px?url';
+import s109 from '../raster/yannick-side-walk-1.px?url';
+import s110 from '../raster/yannick-side-walk-2.px?url';
+import s111 from '../raster/yannick-side-walk-3.px?url';
+import s112 from '../raster/yannick-idle-0.px?url';
+import s113 from '../raster/yannick-idle-1.px?url';
+import s114 from '../raster/beuz-guitar.px?url';
+import s115 from '../raster/boss-deadline.px?url';
+import s116 from '../raster/boss-exception.px?url';
+import s117 from '../raster/boss-gantt.px?url';
+import s118 from '../raster/boss-mail.px?url';
+import s119 from '../raster/boss-packet.px?url';
+import s120 from '../raster/boss-postit.px?url';
+import s121 from '../raster/car-beuz.px?url';
+import s122 from '../raster/collect-copy.px?url';
+import s123 from '../raster/collect-lecture.px?url';
+import s124 from '../raster/computer-exit.px?url';
+import s125 from '../raster/computer-plain.px?url';
+import s126 from '../raster/computer-usb.px?url';
+import s127 from '../raster/enemy-bug-0.px?url';
+import s128 from '../raster/enemy-bug-squashed.px?url';
+import s129 from '../raster/enemy-popup-0.px?url';
+import s130 from '../raster/enemy-popup-1.px?url';
+import s131 from '../raster/enemy-popup-squashed.px?url';
+import s132 from '../raster/enemy-troll-0.px?url';
+import s133 from '../raster/enemy-troll-1.px?url';
+import s134 from '../raster/enemy-troll-squashed.px?url';
+import s135 from '../raster/fx-dust.px?url';
+import s136 from '../raster/fx-streak.px?url';
+import s137 from '../raster/gri-fly-0.px?url';
+import s138 from '../raster/gri-fly-1.px?url';
+import s139 from '../raster/item-usb.px?url';
+import s140 from '../raster/note-shot.px?url';
+import s141 from '../raster/power-coffee.px?url';
+import s142 from '../raster/power-note.px?url';
+import s143 from '../raster/power-rtt.px?url';
+import s144 from '../raster/power-star.px?url';
+import s145 from '../raster/prop-estrade.px?url';
+import s146 from '../raster/prop-gantt.px?url';
+import s147 from '../raster/prop-note.px?url';
+import s148 from '../raster/prop-preuve.px?url';
+import s149 from '../raster/traffic-car-blue.px?url';
+import s150 from '../raster/traffic-car-violet.px?url';
+import s151 from '../raster/traffic-car.px?url';
+import s152 from '../raster/traffic-van-gold.px?url';
+import s153 from '../raster/traffic-van-pink.px?url';
+import s154 from '../raster/traffic-van.px?url';
 
 export const RASTER_SPRITES: Readonly<Record<string, RasterEntry>> = {
   'alex-side-idle-0': { url: s0, width: 24, height: 28, source: 'characters/alex-side.svg' },
@@ -151,139 +165,153 @@ export const RASTER_SPRITES: Readonly<Record<string, RasterEntry>> = {
   'alex-side-walk-3': { url: s5, width: 24, height: 28, source: 'characters/alex-side.svg' },
   'alex-idle-0': { url: s6, width: 24, height: 28, source: 'characters/alex.svg' },
   'alex-idle-1': { url: s7, width: 24, height: 28, source: 'characters/alex.svg' },
-  'ana-side-idle-0': { url: s8, width: 24, height: 28, source: 'characters/ana-side.svg' },
-  'ana-side-idle-1': { url: s9, width: 24, height: 28, source: 'characters/ana-side.svg' },
-  'ana-side-walk-0': { url: s10, width: 24, height: 28, source: 'characters/ana-side.svg' },
-  'ana-side-walk-1': { url: s11, width: 24, height: 28, source: 'characters/ana-side.svg' },
-  'ana-side-walk-2': { url: s12, width: 24, height: 28, source: 'characters/ana-side.svg' },
-  'ana-side-walk-3': { url: s13, width: 24, height: 28, source: 'characters/ana-side.svg' },
-  'ana-idle-0': { url: s14, width: 24, height: 28, source: 'characters/ana.svg' },
-  'ana-idle-1': { url: s15, width: 24, height: 28, source: 'characters/ana.svg' },
-  'beuz-crouch-0': { url: s16, width: 24, height: 34, source: 'characters/beuz-crouch.svg' },
-  'beuz-side-crouch-0': { url: s17, width: 24, height: 34, source: 'characters/beuz-side-crouch.svg' },
-  'beuz-side-idle-0': { url: s18, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-idle-1': { url: s19, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-walk-0': { url: s20, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-walk-1': { url: s21, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-walk-2': { url: s22, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-walk-3': { url: s23, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-run-0': { url: s24, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-run-1': { url: s25, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-run-2': { url: s26, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-run-3': { url: s27, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-jump-0': { url: s28, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-side-fall-0': { url: s29, width: 24, height: 34, source: 'characters/beuz-side.svg' },
-  'beuz-idle-0': { url: s30, width: 24, height: 34, source: 'characters/beuz.svg' },
-  'beuz-idle-1': { url: s31, width: 24, height: 34, source: 'characters/beuz.svg' },
-  'blondasse-side-idle-0': { url: s32, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
-  'blondasse-side-idle-1': { url: s33, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
-  'blondasse-side-walk-0': { url: s34, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
-  'blondasse-side-walk-1': { url: s35, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
-  'blondasse-side-walk-2': { url: s36, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
-  'blondasse-side-walk-3': { url: s37, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
-  'blondasse-idle-0': { url: s38, width: 32, height: 36, source: 'characters/blondasse.svg' },
-  'blondasse-idle-1': { url: s39, width: 32, height: 36, source: 'characters/blondasse.svg' },
-  'camille-side-idle-0': { url: s40, width: 24, height: 28, source: 'characters/camille-side.svg' },
-  'camille-side-idle-1': { url: s41, width: 24, height: 28, source: 'characters/camille-side.svg' },
-  'camille-side-walk-0': { url: s42, width: 24, height: 28, source: 'characters/camille-side.svg' },
-  'camille-side-walk-1': { url: s43, width: 24, height: 28, source: 'characters/camille-side.svg' },
-  'camille-side-walk-2': { url: s44, width: 24, height: 28, source: 'characters/camille-side.svg' },
-  'camille-side-walk-3': { url: s45, width: 24, height: 28, source: 'characters/camille-side.svg' },
-  'camille-wedding-idle-0': { url: s46, width: 24, height: 34, source: 'characters/camille-wedding.svg' },
-  'camille-wedding-idle-1': { url: s47, width: 24, height: 34, source: 'characters/camille-wedding.svg' },
-  'camille-idle-0': { url: s48, width: 24, height: 28, source: 'characters/camille.svg' },
-  'camille-idle-1': { url: s49, width: 24, height: 28, source: 'characters/camille.svg' },
-  'fredo-side-idle-0': { url: s50, width: 24, height: 28, source: 'characters/fredo-side.svg' },
-  'fredo-side-idle-1': { url: s51, width: 24, height: 28, source: 'characters/fredo-side.svg' },
-  'fredo-side-walk-0': { url: s52, width: 24, height: 28, source: 'characters/fredo-side.svg' },
-  'fredo-side-walk-1': { url: s53, width: 24, height: 28, source: 'characters/fredo-side.svg' },
-  'fredo-side-walk-2': { url: s54, width: 24, height: 28, source: 'characters/fredo-side.svg' },
-  'fredo-side-walk-3': { url: s55, width: 24, height: 28, source: 'characters/fredo-side.svg' },
-  'fredo-idle-0': { url: s56, width: 24, height: 28, source: 'characters/fredo.svg' },
-  'fredo-idle-1': { url: s57, width: 24, height: 28, source: 'characters/fredo.svg' },
-  'gri-side-idle-0': { url: s58, width: 24, height: 28, source: 'characters/gri-side.svg' },
-  'gri-side-idle-1': { url: s59, width: 24, height: 28, source: 'characters/gri-side.svg' },
-  'gri-side-walk-0': { url: s60, width: 24, height: 28, source: 'characters/gri-side.svg' },
-  'gri-side-walk-1': { url: s61, width: 24, height: 28, source: 'characters/gri-side.svg' },
-  'gri-side-walk-2': { url: s62, width: 24, height: 28, source: 'characters/gri-side.svg' },
-  'gri-side-walk-3': { url: s63, width: 24, height: 28, source: 'characters/gri-side.svg' },
-  'gri-idle-0': { url: s64, width: 24, height: 28, source: 'characters/gri.svg' },
-  'gri-idle-1': { url: s65, width: 24, height: 28, source: 'characters/gri.svg' },
-  'jojo-side-idle-0': { url: s66, width: 24, height: 28, source: 'characters/jojo-side.svg' },
-  'jojo-side-idle-1': { url: s67, width: 24, height: 28, source: 'characters/jojo-side.svg' },
-  'jojo-side-walk-0': { url: s68, width: 24, height: 28, source: 'characters/jojo-side.svg' },
-  'jojo-side-walk-1': { url: s69, width: 24, height: 28, source: 'characters/jojo-side.svg' },
-  'jojo-side-walk-2': { url: s70, width: 24, height: 28, source: 'characters/jojo-side.svg' },
-  'jojo-side-walk-3': { url: s71, width: 24, height: 28, source: 'characters/jojo-side.svg' },
-  'jojo-idle-0': { url: s72, width: 24, height: 28, source: 'characters/jojo.svg' },
-  'jojo-idle-1': { url: s73, width: 24, height: 28, source: 'characters/jojo.svg' },
-  'maire-idle-0': { url: s74, width: 24, height: 28, source: 'characters/maire.svg' },
-  'maire-idle-1': { url: s75, width: 24, height: 28, source: 'characters/maire.svg' },
-  'math-side-idle-0': { url: s76, width: 24, height: 28, source: 'characters/math-side.svg' },
-  'math-side-idle-1': { url: s77, width: 24, height: 28, source: 'characters/math-side.svg' },
-  'math-side-walk-0': { url: s78, width: 24, height: 28, source: 'characters/math-side.svg' },
-  'math-side-walk-1': { url: s79, width: 24, height: 28, source: 'characters/math-side.svg' },
-  'math-side-walk-2': { url: s80, width: 24, height: 28, source: 'characters/math-side.svg' },
-  'math-side-walk-3': { url: s81, width: 24, height: 28, source: 'characters/math-side.svg' },
-  'math-idle-0': { url: s82, width: 24, height: 28, source: 'characters/math.svg' },
-  'math-idle-1': { url: s83, width: 24, height: 28, source: 'characters/math.svg' },
-  'pierre-side-idle-0': { url: s84, width: 24, height: 34, source: 'characters/pierre-side.svg' },
-  'pierre-side-idle-1': { url: s85, width: 24, height: 34, source: 'characters/pierre-side.svg' },
-  'pierre-side-walk-0': { url: s86, width: 24, height: 34, source: 'characters/pierre-side.svg' },
-  'pierre-side-walk-1': { url: s87, width: 24, height: 34, source: 'characters/pierre-side.svg' },
-  'pierre-side-walk-2': { url: s88, width: 24, height: 34, source: 'characters/pierre-side.svg' },
-  'pierre-side-walk-3': { url: s89, width: 24, height: 34, source: 'characters/pierre-side.svg' },
-  'pierre-idle-0': { url: s90, width: 24, height: 34, source: 'characters/pierre.svg' },
-  'pierre-idle-1': { url: s91, width: 24, height: 34, source: 'characters/pierre.svg' },
-  'yannick-side-idle-0': { url: s92, width: 24, height: 28, source: 'characters/yannick-side.svg' },
-  'yannick-side-idle-1': { url: s93, width: 24, height: 28, source: 'characters/yannick-side.svg' },
-  'yannick-side-walk-0': { url: s94, width: 24, height: 28, source: 'characters/yannick-side.svg' },
-  'yannick-side-walk-1': { url: s95, width: 24, height: 28, source: 'characters/yannick-side.svg' },
-  'yannick-side-walk-2': { url: s96, width: 24, height: 28, source: 'characters/yannick-side.svg' },
-  'yannick-side-walk-3': { url: s97, width: 24, height: 28, source: 'characters/yannick-side.svg' },
-  'yannick-idle-0': { url: s98, width: 24, height: 28, source: 'characters/yannick.svg' },
-  'yannick-idle-1': { url: s99, width: 24, height: 28, source: 'characters/yannick.svg' },
-  'beuz-guitar': { url: s100, width: 22, height: 12, source: 'assets/beuz-guitar.svg' },
-  'boss-deadline': { url: s101, width: 14, height: 14, source: 'assets/boss-deadline.svg' },
-  'boss-exception': { url: s102, width: 12, height: 12, source: 'assets/boss-exception.svg' },
-  'boss-gantt': { url: s103, width: 46, height: 30, source: 'assets/boss-gantt.svg' },
-  'boss-mail': { url: s104, width: 12, height: 11, source: 'assets/boss-mail.svg' },
-  'boss-packet': { url: s105, width: 10, height: 14, source: 'assets/boss-packet.svg' },
-  'boss-postit': { url: s106, width: 10, height: 10, source: 'assets/boss-postit.svg' },
-  'car-beuz': { url: s107, width: 48, height: 28, source: 'assets/car-beuz.svg' },
-  'collect-copy': { url: s108, width: 12, height: 12, source: 'assets/collect-copy.svg' },
-  'collect-lecture': { url: s109, width: 12, height: 12, source: 'assets/collect-lecture.svg' },
-  'computer-exit': { url: s110, width: 24, height: 24, source: 'assets/computer-exit.svg' },
-  'computer-plain': { url: s111, width: 24, height: 24, source: 'assets/computer-plain.svg' },
-  'computer-usb': { url: s112, width: 24, height: 24, source: 'assets/computer-usb.svg' },
-  'enemy-bug-0': { url: s113, width: 16, height: 11, source: 'assets/enemy-bug-0.svg' },
-  'enemy-bug-squashed': { url: s114, width: 16, height: 6, source: 'assets/enemy-bug-squashed.svg' },
-  'enemy-popup-0': { url: s115, width: 16, height: 14, source: 'assets/enemy-popup-0.svg' },
-  'enemy-popup-1': { url: s116, width: 16, height: 14, source: 'assets/enemy-popup-1.svg' },
-  'enemy-popup-squashed': { url: s117, width: 16, height: 14, source: 'assets/enemy-popup-squashed.svg' },
-  'enemy-troll-0': { url: s118, width: 16, height: 14, source: 'assets/enemy-troll-0.svg' },
-  'enemy-troll-1': { url: s119, width: 16, height: 14, source: 'assets/enemy-troll-1.svg' },
-  'enemy-troll-squashed': { url: s120, width: 16, height: 14, source: 'assets/enemy-troll-squashed.svg' },
-  'fx-dust': { url: s121, width: 7, height: 5, source: 'assets/fx-dust.svg' },
-  'fx-streak': { url: s122, width: 12, height: 2, source: 'assets/fx-streak.svg' },
-  'gri-fly-0': { url: s123, width: 30, height: 16, source: 'assets/gri-fly-0.svg' },
-  'gri-fly-1': { url: s124, width: 30, height: 16, source: 'assets/gri-fly-1.svg' },
-  'item-usb': { url: s125, width: 12, height: 12, source: 'assets/item-usb.svg' },
-  'note-shot': { url: s126, width: 8, height: 8, source: 'assets/note-shot.svg' },
-  'power-coffee': { url: s127, width: 14, height: 14, source: 'assets/power-coffee.svg' },
-  'power-note': { url: s128, width: 12, height: 12, source: 'assets/power-note.svg' },
-  'power-rtt': { url: s129, width: 12, height: 12, source: 'assets/power-rtt.svg' },
-  'power-star': { url: s130, width: 12, height: 12, source: 'assets/power-star.svg' },
-  'prop-estrade': { url: s131, width: 56, height: 12, source: 'assets/prop-estrade.svg' },
-  'prop-gantt': { url: s132, width: 34, height: 24, source: 'assets/prop-gantt.svg' },
-  'prop-note': { url: s133, width: 20, height: 16, source: 'assets/prop-note.svg' },
-  'prop-preuve': { url: s134, width: 26, height: 22, source: 'assets/prop-preuve.svg' },
-  'traffic-car-blue': { url: s135, width: 38, height: 20, source: 'assets/traffic-car-blue.svg' },
-  'traffic-car-violet': { url: s136, width: 38, height: 20, source: 'assets/traffic-car-violet.svg' },
-  'traffic-car': { url: s137, width: 38, height: 20, source: 'assets/traffic-car.svg' },
-  'traffic-van-gold': { url: s138, width: 46, height: 26, source: 'assets/traffic-van-gold.svg' },
-  'traffic-van-pink': { url: s139, width: 46, height: 26, source: 'assets/traffic-van-pink.svg' },
-  'traffic-van': { url: s140, width: 46, height: 26, source: 'assets/traffic-van.svg' },
+  'alien-side-idle-0': { url: s8, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-idle-1': { url: s9, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-walk-0': { url: s10, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-walk-1': { url: s11, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-walk-2': { url: s12, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-walk-3': { url: s13, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-run-0': { url: s14, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-run-1': { url: s15, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-run-2': { url: s16, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-run-3': { url: s17, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-jump-0': { url: s18, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-side-fall-0': { url: s19, width: 24, height: 28, source: 'characters/alien-side.svg' },
+  'alien-idle-0': { url: s20, width: 24, height: 28, source: 'characters/alien.svg' },
+  'alien-idle-1': { url: s21, width: 24, height: 28, source: 'characters/alien.svg' },
+  'ana-side-idle-0': { url: s22, width: 24, height: 28, source: 'characters/ana-side.svg' },
+  'ana-side-idle-1': { url: s23, width: 24, height: 28, source: 'characters/ana-side.svg' },
+  'ana-side-walk-0': { url: s24, width: 24, height: 28, source: 'characters/ana-side.svg' },
+  'ana-side-walk-1': { url: s25, width: 24, height: 28, source: 'characters/ana-side.svg' },
+  'ana-side-walk-2': { url: s26, width: 24, height: 28, source: 'characters/ana-side.svg' },
+  'ana-side-walk-3': { url: s27, width: 24, height: 28, source: 'characters/ana-side.svg' },
+  'ana-idle-0': { url: s28, width: 24, height: 28, source: 'characters/ana.svg' },
+  'ana-idle-1': { url: s29, width: 24, height: 28, source: 'characters/ana.svg' },
+  'beuz-crouch-0': { url: s30, width: 24, height: 34, source: 'characters/beuz-crouch.svg' },
+  'beuz-side-crouch-0': { url: s31, width: 24, height: 34, source: 'characters/beuz-side-crouch.svg' },
+  'beuz-side-idle-0': { url: s32, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-idle-1': { url: s33, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-walk-0': { url: s34, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-walk-1': { url: s35, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-walk-2': { url: s36, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-walk-3': { url: s37, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-run-0': { url: s38, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-run-1': { url: s39, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-run-2': { url: s40, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-run-3': { url: s41, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-jump-0': { url: s42, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-side-fall-0': { url: s43, width: 24, height: 34, source: 'characters/beuz-side.svg' },
+  'beuz-idle-0': { url: s44, width: 24, height: 34, source: 'characters/beuz.svg' },
+  'beuz-idle-1': { url: s45, width: 24, height: 34, source: 'characters/beuz.svg' },
+  'blondasse-side-idle-0': { url: s46, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
+  'blondasse-side-idle-1': { url: s47, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
+  'blondasse-side-walk-0': { url: s48, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
+  'blondasse-side-walk-1': { url: s49, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
+  'blondasse-side-walk-2': { url: s50, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
+  'blondasse-side-walk-3': { url: s51, width: 32, height: 36, source: 'characters/blondasse-side.svg' },
+  'blondasse-idle-0': { url: s52, width: 32, height: 36, source: 'characters/blondasse.svg' },
+  'blondasse-idle-1': { url: s53, width: 32, height: 36, source: 'characters/blondasse.svg' },
+  'camille-side-idle-0': { url: s54, width: 24, height: 28, source: 'characters/camille-side.svg' },
+  'camille-side-idle-1': { url: s55, width: 24, height: 28, source: 'characters/camille-side.svg' },
+  'camille-side-walk-0': { url: s56, width: 24, height: 28, source: 'characters/camille-side.svg' },
+  'camille-side-walk-1': { url: s57, width: 24, height: 28, source: 'characters/camille-side.svg' },
+  'camille-side-walk-2': { url: s58, width: 24, height: 28, source: 'characters/camille-side.svg' },
+  'camille-side-walk-3': { url: s59, width: 24, height: 28, source: 'characters/camille-side.svg' },
+  'camille-wedding-idle-0': { url: s60, width: 24, height: 34, source: 'characters/camille-wedding.svg' },
+  'camille-wedding-idle-1': { url: s61, width: 24, height: 34, source: 'characters/camille-wedding.svg' },
+  'camille-idle-0': { url: s62, width: 24, height: 28, source: 'characters/camille.svg' },
+  'camille-idle-1': { url: s63, width: 24, height: 28, source: 'characters/camille.svg' },
+  'fredo-side-idle-0': { url: s64, width: 24, height: 28, source: 'characters/fredo-side.svg' },
+  'fredo-side-idle-1': { url: s65, width: 24, height: 28, source: 'characters/fredo-side.svg' },
+  'fredo-side-walk-0': { url: s66, width: 24, height: 28, source: 'characters/fredo-side.svg' },
+  'fredo-side-walk-1': { url: s67, width: 24, height: 28, source: 'characters/fredo-side.svg' },
+  'fredo-side-walk-2': { url: s68, width: 24, height: 28, source: 'characters/fredo-side.svg' },
+  'fredo-side-walk-3': { url: s69, width: 24, height: 28, source: 'characters/fredo-side.svg' },
+  'fredo-idle-0': { url: s70, width: 24, height: 28, source: 'characters/fredo.svg' },
+  'fredo-idle-1': { url: s71, width: 24, height: 28, source: 'characters/fredo.svg' },
+  'gri-side-idle-0': { url: s72, width: 24, height: 28, source: 'characters/gri-side.svg' },
+  'gri-side-idle-1': { url: s73, width: 24, height: 28, source: 'characters/gri-side.svg' },
+  'gri-side-walk-0': { url: s74, width: 24, height: 28, source: 'characters/gri-side.svg' },
+  'gri-side-walk-1': { url: s75, width: 24, height: 28, source: 'characters/gri-side.svg' },
+  'gri-side-walk-2': { url: s76, width: 24, height: 28, source: 'characters/gri-side.svg' },
+  'gri-side-walk-3': { url: s77, width: 24, height: 28, source: 'characters/gri-side.svg' },
+  'gri-idle-0': { url: s78, width: 24, height: 28, source: 'characters/gri.svg' },
+  'gri-idle-1': { url: s79, width: 24, height: 28, source: 'characters/gri.svg' },
+  'jojo-side-idle-0': { url: s80, width: 24, height: 28, source: 'characters/jojo-side.svg' },
+  'jojo-side-idle-1': { url: s81, width: 24, height: 28, source: 'characters/jojo-side.svg' },
+  'jojo-side-walk-0': { url: s82, width: 24, height: 28, source: 'characters/jojo-side.svg' },
+  'jojo-side-walk-1': { url: s83, width: 24, height: 28, source: 'characters/jojo-side.svg' },
+  'jojo-side-walk-2': { url: s84, width: 24, height: 28, source: 'characters/jojo-side.svg' },
+  'jojo-side-walk-3': { url: s85, width: 24, height: 28, source: 'characters/jojo-side.svg' },
+  'jojo-idle-0': { url: s86, width: 24, height: 28, source: 'characters/jojo.svg' },
+  'jojo-idle-1': { url: s87, width: 24, height: 28, source: 'characters/jojo.svg' },
+  'maire-idle-0': { url: s88, width: 24, height: 28, source: 'characters/maire.svg' },
+  'maire-idle-1': { url: s89, width: 24, height: 28, source: 'characters/maire.svg' },
+  'math-side-idle-0': { url: s90, width: 24, height: 28, source: 'characters/math-side.svg' },
+  'math-side-idle-1': { url: s91, width: 24, height: 28, source: 'characters/math-side.svg' },
+  'math-side-walk-0': { url: s92, width: 24, height: 28, source: 'characters/math-side.svg' },
+  'math-side-walk-1': { url: s93, width: 24, height: 28, source: 'characters/math-side.svg' },
+  'math-side-walk-2': { url: s94, width: 24, height: 28, source: 'characters/math-side.svg' },
+  'math-side-walk-3': { url: s95, width: 24, height: 28, source: 'characters/math-side.svg' },
+  'math-idle-0': { url: s96, width: 24, height: 28, source: 'characters/math.svg' },
+  'math-idle-1': { url: s97, width: 24, height: 28, source: 'characters/math.svg' },
+  'pierre-side-idle-0': { url: s98, width: 24, height: 34, source: 'characters/pierre-side.svg' },
+  'pierre-side-idle-1': { url: s99, width: 24, height: 34, source: 'characters/pierre-side.svg' },
+  'pierre-side-walk-0': { url: s100, width: 24, height: 34, source: 'characters/pierre-side.svg' },
+  'pierre-side-walk-1': { url: s101, width: 24, height: 34, source: 'characters/pierre-side.svg' },
+  'pierre-side-walk-2': { url: s102, width: 24, height: 34, source: 'characters/pierre-side.svg' },
+  'pierre-side-walk-3': { url: s103, width: 24, height: 34, source: 'characters/pierre-side.svg' },
+  'pierre-idle-0': { url: s104, width: 24, height: 34, source: 'characters/pierre.svg' },
+  'pierre-idle-1': { url: s105, width: 24, height: 34, source: 'characters/pierre.svg' },
+  'yannick-side-idle-0': { url: s106, width: 24, height: 28, source: 'characters/yannick-side.svg' },
+  'yannick-side-idle-1': { url: s107, width: 24, height: 28, source: 'characters/yannick-side.svg' },
+  'yannick-side-walk-0': { url: s108, width: 24, height: 28, source: 'characters/yannick-side.svg' },
+  'yannick-side-walk-1': { url: s109, width: 24, height: 28, source: 'characters/yannick-side.svg' },
+  'yannick-side-walk-2': { url: s110, width: 24, height: 28, source: 'characters/yannick-side.svg' },
+  'yannick-side-walk-3': { url: s111, width: 24, height: 28, source: 'characters/yannick-side.svg' },
+  'yannick-idle-0': { url: s112, width: 24, height: 28, source: 'characters/yannick.svg' },
+  'yannick-idle-1': { url: s113, width: 24, height: 28, source: 'characters/yannick.svg' },
+  'beuz-guitar': { url: s114, width: 22, height: 12, source: 'assets/beuz-guitar.svg' },
+  'boss-deadline': { url: s115, width: 14, height: 14, source: 'assets/boss-deadline.svg' },
+  'boss-exception': { url: s116, width: 12, height: 12, source: 'assets/boss-exception.svg' },
+  'boss-gantt': { url: s117, width: 46, height: 30, source: 'assets/boss-gantt.svg' },
+  'boss-mail': { url: s118, width: 12, height: 11, source: 'assets/boss-mail.svg' },
+  'boss-packet': { url: s119, width: 10, height: 14, source: 'assets/boss-packet.svg' },
+  'boss-postit': { url: s120, width: 10, height: 10, source: 'assets/boss-postit.svg' },
+  'car-beuz': { url: s121, width: 48, height: 28, source: 'assets/car-beuz.svg' },
+  'collect-copy': { url: s122, width: 12, height: 12, source: 'assets/collect-copy.svg' },
+  'collect-lecture': { url: s123, width: 12, height: 12, source: 'assets/collect-lecture.svg' },
+  'computer-exit': { url: s124, width: 24, height: 24, source: 'assets/computer-exit.svg' },
+  'computer-plain': { url: s125, width: 24, height: 24, source: 'assets/computer-plain.svg' },
+  'computer-usb': { url: s126, width: 24, height: 24, source: 'assets/computer-usb.svg' },
+  'enemy-bug-0': { url: s127, width: 16, height: 11, source: 'assets/enemy-bug-0.svg' },
+  'enemy-bug-squashed': { url: s128, width: 16, height: 6, source: 'assets/enemy-bug-squashed.svg' },
+  'enemy-popup-0': { url: s129, width: 16, height: 14, source: 'assets/enemy-popup-0.svg' },
+  'enemy-popup-1': { url: s130, width: 16, height: 14, source: 'assets/enemy-popup-1.svg' },
+  'enemy-popup-squashed': { url: s131, width: 16, height: 14, source: 'assets/enemy-popup-squashed.svg' },
+  'enemy-troll-0': { url: s132, width: 16, height: 14, source: 'assets/enemy-troll-0.svg' },
+  'enemy-troll-1': { url: s133, width: 16, height: 14, source: 'assets/enemy-troll-1.svg' },
+  'enemy-troll-squashed': { url: s134, width: 16, height: 14, source: 'assets/enemy-troll-squashed.svg' },
+  'fx-dust': { url: s135, width: 7, height: 5, source: 'assets/fx-dust.svg' },
+  'fx-streak': { url: s136, width: 12, height: 2, source: 'assets/fx-streak.svg' },
+  'gri-fly-0': { url: s137, width: 30, height: 16, source: 'assets/gri-fly-0.svg' },
+  'gri-fly-1': { url: s138, width: 30, height: 16, source: 'assets/gri-fly-1.svg' },
+  'item-usb': { url: s139, width: 12, height: 12, source: 'assets/item-usb.svg' },
+  'note-shot': { url: s140, width: 8, height: 8, source: 'assets/note-shot.svg' },
+  'power-coffee': { url: s141, width: 14, height: 14, source: 'assets/power-coffee.svg' },
+  'power-note': { url: s142, width: 12, height: 12, source: 'assets/power-note.svg' },
+  'power-rtt': { url: s143, width: 12, height: 12, source: 'assets/power-rtt.svg' },
+  'power-star': { url: s144, width: 12, height: 12, source: 'assets/power-star.svg' },
+  'prop-estrade': { url: s145, width: 56, height: 12, source: 'assets/prop-estrade.svg' },
+  'prop-gantt': { url: s146, width: 34, height: 24, source: 'assets/prop-gantt.svg' },
+  'prop-note': { url: s147, width: 20, height: 16, source: 'assets/prop-note.svg' },
+  'prop-preuve': { url: s148, width: 26, height: 22, source: 'assets/prop-preuve.svg' },
+  'traffic-car-blue': { url: s149, width: 38, height: 20, source: 'assets/traffic-car-blue.svg' },
+  'traffic-car-violet': { url: s150, width: 38, height: 20, source: 'assets/traffic-car-violet.svg' },
+  'traffic-car': { url: s151, width: 38, height: 20, source: 'assets/traffic-car.svg' },
+  'traffic-van-gold': { url: s152, width: 46, height: 26, source: 'assets/traffic-van-gold.svg' },
+  'traffic-van-pink': { url: s153, width: 46, height: 26, source: 'assets/traffic-van-pink.svg' },
+  'traffic-van': { url: s154, width: 46, height: 26, source: 'assets/traffic-van.svg' },
 };
 
 export const RASTER_KEYS: readonly string[] = Object.keys(RASTER_SPRITES);

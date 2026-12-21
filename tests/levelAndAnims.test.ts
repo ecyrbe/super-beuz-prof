@@ -54,6 +54,7 @@ describe('animations', () => {
       'ana',
       'blondasse',
       'yannick',
+      'alien',
     ];
     for (const id of ids) {
       const anim = findAnim(idleAnimKey(id));
@@ -61,11 +62,11 @@ describe('animations', () => {
       expect(anim?.frames).toEqual([`${id}-idle-0`, `${id}-idle-1`]);
       expect(anim?.repeat).toBe(-1);
     }
-    expect(NPC_IDLE_ANIMS).toHaveLength(10);
+    expect(NPC_IDLE_ANIMS).toHaveLength(11);
   });
 
   it('every NPC has a profile idle and a 4-frame profile walk animation', () => {
-    const ids = ['math', 'camille', 'jojo', 'fredo', 'pierre', 'gri', 'alex', 'ana', 'blondasse', 'yannick'];
+    const ids = ['math', 'camille', 'jojo', 'fredo', 'pierre', 'gri', 'alex', 'ana', 'blondasse', 'yannick', 'alien'];
     for (const id of ids) {
       const sideIdle = findAnim(`${id}-side-idle`);
       expect(sideIdle, `${id}-side-idle`).toBeDefined();
@@ -80,8 +81,8 @@ describe('animations', () => {
       ]);
       expect(walk?.repeat).toBe(-1);
     }
-    expect(NPC_SIDE_IDLE_ANIMS).toHaveLength(10);
-    expect(NPC_WALK_ANIMS).toHaveLength(10);
+    expect(NPC_SIDE_IDLE_ANIMS).toHaveLength(11);
+    expect(NPC_WALK_ANIMS).toHaveLength(11);
   });
 
   it('animation keys are unique', () => {
@@ -108,6 +109,7 @@ describe('backdrop themes', () => {
       'datacenter',
       'trone',
       'wc',
+      'rocket',
     ]);
   });
 
@@ -123,6 +125,7 @@ describe('backdrop themes', () => {
     expect(labels).toContain('Pas de tir');
     expect(labels).toContain('Gare');
     expect(labels).toContain('Château de Châteaubriant');
+    expect(labels).toContain('Fusée');
     expect(labels).toContain('WC');
     expect(labels).toContain('le trône');
   });

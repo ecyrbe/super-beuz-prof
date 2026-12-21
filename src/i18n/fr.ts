@@ -56,8 +56,8 @@ export const fr = {
       `${unlocked} / ${total} cartes`,
     equipped: 'Équipé',
     equipHint: 'Entrée : équiper ce héros',
-    lockedBoss: (name: string, stage: string) =>
-      `À débloquer : bats ${name} — ${stage}`,
+    lockedBoss: (stage: string) =>
+      `À débloquer : bats le boss du niveau « ${stage} »`,
     lockedFinish: 'À débloquer : termine l’aventure',
     lockedBadge: 'Verrouillé',
     navHint: '←→↑↓ Choisir  ·  Entrée Équiper  ·  Échap Retour',
@@ -126,16 +126,17 @@ export const fr = {
     cityBadge: 'Ville',
     cityZoomLabel: 'Zoom ville',
     lockedHint: 'Terminez d’abord : ',
+    bossMysteryDesc: 'Un boss mystérieux garde ce niveau. Bats-le pour découvrir qui se cache derrière !',
     navHintOverview: '← → Choisir  ·  Entrée Entrer  ·  Échap Titre',
     navHintCity: '← → Choisir  ·  Entrée Jouer  ·  Échap France',
     cities: {
       bourg: {
         name: 'Bourg-en-Bresse',
-        desc: 'Bourg-en-Bresse : le mariage de Beuz et Camille à la mairie… interrompu par La Blondasse.',
+        desc: 'Bourg-en-Bresse : le mariage de Beuz et Camille à la mairie… interrompu !',
       },
       lyon: {
         name: 'Lyon',
-        desc: 'Lyon : l’autoroute, l’aéroport d’Ana puis le pas de tir et la fusée de Pierre.',
+        desc: 'Lyon : l’autoroute, l’aéroport puis le pas de tir et la fusée de Pierre.',
       },
       paris: {
         name: 'Paris',
@@ -147,7 +148,7 @@ export const fr = {
       },
       chateaubriant: {
         name: 'Châteaubriant',
-        desc: 'Châteaubriant : le château et le fameux « trône » de La Blondasse.',
+        desc: 'Châteaubriant : le château et le fameux « trône ».',
       },
     },
     endingTitle: 'Fin de la campagne',
@@ -175,6 +176,11 @@ export const fr = {
         label: 'Pas de tir',
         title: 'Le pas de tir de Pierre',
         desc: 'Pierre prête sa fusée à Beuz : traverse le pas de tir et embarque pour Paris !',
+      },
+      rocket: {
+        label: 'Fusée',
+        title: 'La soute de la fusée',
+        desc: 'En plein vol vers Paris, le moteur s’arrête et le système biométrique détecte une forme alien à bord !',
       },
       bank: {
         label: 'Banque',
@@ -223,7 +229,7 @@ export const fr = {
       },
       wc: {
         label: 'Le trône',
-        title: 'Le trône de La Blondasse',
+        title: 'Le trône',
         desc: 'La Blondasse trône… aux toilettes ! Dites-lui que Yannick l’a piégé : il refuse d’écouter et vous attaque !',
       },
       ending: {
@@ -284,6 +290,8 @@ export const fr = {
       alexVulnerable: 'Réunion terminée… à découvert !',
       yannickAttack: 'Paquets ciblés en approche !',
       yannickVulnerable: 'Aïe, mon dos… à découvert !',
+      alienAttack: 'Lance des bulles cosmiques !',
+      alienVulnerable: 'Étourdi… à découvert !',
       blondasseP1: 'Phase 1 · Mails incendiaires',
       blondasseP1Vulnerable: 'Phase 1 · Vérifie son Excel…',
       blondasseP2: 'Phase 2 · Deadlines',
@@ -346,6 +354,13 @@ export const fr = {
         narrator: 'Le pas de tir de Pierre. La fusée est prête à partir pour Paris.',
         pierre: 'La fusée est prête ! Traverse le pas de tir, Beuz !',
         beuz: 'Compte sur moi, Pierre ! Direction Paris !',
+      },
+      rocket: {
+        narrator: 'À bord de la fusée de Pierre, en route vers Paris. Soudain, un voyant clignote.',
+        pierre1: 'Beuz ! Le moteur vient de s’arrêter ! On est bloqués en plein vol !',
+        beuz1: 'Quoi ?! On va tomber ?',
+        pierre2: 'Le système biométrique a détecté une forme alien à bord ! Elle se cache dans la soute…',
+        beuz2: 'Un alien dans la fusée ?! Très bien, je vais voir ce qui se cache là-dedans !',
       },
       bank: {
         narrator: 'Paris. Beuz découvre que son compte en banque a été vidé à la Société Générale.',
@@ -427,6 +442,13 @@ export const fr = {
         pierre1: 'Accroche-toi, Beuz : décollage imminent !',
         beuz: 'Waouh ! La fusée décolle ! Direction Paris !',
         pierre2: 'Prochain arrêt : Paris ! J’espère que tu n’as pas le vertige !',
+      },
+      rocket: {
+        narrator: 'L’alien roule des grands yeux… puis éclate de rire en agitant ses antennes.',
+        alien: 'Coucou, Terriens ! Moi, je voulais juste visiter la fusée !',
+        pierre1: 'Un petit passager clandestin… tu nous as fait une de ces peurs !',
+        beuz: 'Bon… puisqu’il est mignon, on le ramène ?',
+        pierre2: 'Le moteur redémarre ! Accroche-toi, Beuz : direction Paris !',
       },
       bloc: {
         narrator: 'Le Bouclier Gantt s’effondre. Alex baisse les bras.',

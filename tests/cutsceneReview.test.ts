@@ -6,8 +6,8 @@ import { fr } from '../src/i18n/fr';
 describe('cutscene review gallery', () => {
   it('lists every registered cutscene exactly once with a readable label', () => {
     const review = listReviewCutscenes();
-    expect(review.length).toBe(20);
-    expect(new Set(review.map((entry) => entry.id)).size).toBe(20);
+    expect(review.length).toBe(22);
+    expect(new Set(review.map((entry) => entry.id)).size).toBe(22);
     expect(review.map((entry) => entry.id).sort()).toEqual([...listCutsceneIds()].sort());
     for (const entry of review) {
       expect(entry.label.trim().length).toBeGreaterThan(0);
@@ -23,6 +23,7 @@ describe('cutscene review gallery', () => {
       'intro-highway',
       'intro-airport',
       'intro-launchpad',
+      'intro-rocket',
       'intro-bank',
       'intro-datacenter',
       'intro-gare',
@@ -38,15 +39,17 @@ describe('cutscene review gallery', () => {
     expect(outros.map((entry) => entry.id)).toEqual([
       'outro-airport',
       'outro-launchpad',
+      'outro-rocket',
       'outro-bloc',
       'outro-city',
       'outro-wc',
     ]);
     expect(outros[0].label).toContain('Ana');
     expect(outros[1].label).toContain('pas de tir');
-    expect(outros[2].label).toContain('Alex');
-    expect(outros[3].label).toContain('Yannick');
-    expect(outros[4].label).toContain('La Blondasse');
+    expect(outros[2].label).toContain('Alien');
+    expect(outros[3].label).toContain('Alex');
+    expect(outros[4].label).toContain('Yannick');
+    expect(outros[5].label).toContain('La Blondasse');
     expect(review.some((entry) => entry.label === fr.cutsceneReview.ending)).toBe(true);
   });
 });

@@ -7,14 +7,15 @@ import { CAMPAIGN_NODES } from '../src/worldmap/campaign';
 
 const EXPECTED_BOSS_BY_ACT: Readonly<Record<string, string>> = {
   airport: 'ana',
+  rocket: 'alien',
   bloc: 'alex',
   city: 'yannick',
   wc: 'blondasse',
 };
 
 describe('boss rules', () => {
-  it('defines four distinct bosses and powers', () => {
-    expect([...BOSS_IDS].sort()).toEqual(['alex', 'ana', 'blondasse', 'yannick']);
+  it('defines five distinct bosses and powers', () => {
+    expect([...BOSS_IDS].sort()).toEqual(['alex', 'alien', 'ana', 'blondasse', 'yannick']);
     const powers = new Set<string>();
     for (const id of BOSS_IDS) {
       const def = BOSS_DEFS[id];
@@ -27,10 +28,12 @@ describe('boss rules', () => {
       expect(def.phases).toBeGreaterThanOrEqual(1);
       expect(def.scale).toBeGreaterThan(1);
     }
-    expect(powers.size).toBe(4);
+    expect(powers.size).toBe(5);
     expect(BOSS_DEFS.ana.maxHp).toBe(3);
     expect(BOSS_DEFS.alex.maxHp).toBe(3);
     expect(BOSS_DEFS.yannick.maxHp).toBe(3);
+    expect(BOSS_DEFS.alien.maxHp).toBe(3);
+    expect(BOSS_DEFS.alien.phases).toBe(1);
     expect(BOSS_DEFS.blondasse.maxHp).toBe(6);
     expect(BOSS_DEFS.blondasse.phases).toBe(3);
   });
@@ -39,6 +42,7 @@ describe('boss rules', () => {
     const bossActs = CAMPAIGN_NODES.filter((node) => node.kind === 'boss');
     expect(bossActs.map((node) => [node.id, node.boss])).toEqual([
       ['airport', 'ana'],
+      ['rocket', 'alien'],
       ['bloc', 'alex'],
       ['city', 'yannick'],
       ['wc', 'blondasse'],
@@ -53,6 +57,7 @@ describe('boss rules', () => {
     }
     expect(STAGE_CONFIGS.filter((cfg) => cfg.boss).map((cfg) => cfg.boss)).toEqual([
       'ana',
+      'alien',
       'alex',
       'yannick',
       'blondasse',
@@ -66,7 +71,7 @@ describe('boss rules', () => {
     expect(bossPhaseForHp('blondasse', 3)).toBe(2);
     expect(bossPhaseForHp('blondasse', 2)).toBe(3);
     expect(bossPhaseForHp('blondasse', 1)).toBe(3);
-    for (const id of ['ana', 'alex', 'yannick'] as const) {
+    for (const id of ['ana', 'alex', 'yannick', 'alien'] as const) {
       for (let hp = 1; hp <= 3; hp++) expect(bossPhaseForHp(id, hp)).toBe(1);
     }
   });

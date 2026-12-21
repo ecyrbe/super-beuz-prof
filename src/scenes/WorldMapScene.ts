@@ -952,8 +952,12 @@ export class WorldMapScene extends Phaser.Scene {
     if (node.kind === 'start') badgeText = fr.worldmap.startBadge;
     else if (node.kind === 'ending') badgeText = fr.worldmap.endingBadge;
     else if (node.kind === 'boss') {
-      const boss = CHARACTERS.find((c) => c.id === node.boss);
-      badgeText = `${fr.worldmap.bossBadge} · ${boss?.shortName ?? node.boss ?? ''}`;
+      if (status === 'completed') {
+        const boss = CHARACTERS.find((c) => c.id === node.boss);
+        badgeText = `${fr.worldmap.bossBadge} · ${boss?.shortName ?? node.boss ?? ''}`;
+      } else {
+        badgeText = fr.worldmap.bossBadge;
+      }
     } else {
       badgeText = `${fr.worldmap.stageBadge} ${node.stageNumber ?? ''}`;
     }
@@ -974,6 +978,8 @@ export class WorldMapScene extends Phaser.Scene {
     if (status === 'locked') {
       const prevInfo = nodeText(CAMPAIGN_NODES[act.globalIndex - 1].id);
       this.infoDesc.setColor('#9aa3b8').setText(`${fr.worldmap.lockedHint}${prevInfo.title}`);
+    } else if (node.kind === 'boss' && status !== 'completed') {
+      this.infoDesc.setColor('#fff6d8').setText(fr.worldmap.bossMysteryDesc);
     } else {
       this.infoDesc.setColor('#fff6d8').setText(info.desc);
     }

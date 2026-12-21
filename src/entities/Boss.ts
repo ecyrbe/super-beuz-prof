@@ -39,6 +39,7 @@ const INTRO_MS: Readonly<Record<BossId, number>> = {
   ana: 1100,
   alex: 1100,
   yannick: 1100,
+  alien: 1100,
   blondasse: 1400,
 };
 const HIT_MS = 850;
@@ -355,6 +356,11 @@ export class Boss {
       this.status = fr.bosses.status.yannickAttack;
       this.teleportTo(this.pickSpot(this.sprite.x));
       this.playAnim(false);
+    } else if (this.id === 'alien') {
+      this.stateDurationMs = 2600;
+      this.status = fr.bosses.status.alienAttack;
+      this.playAnim(false);
+      this.facePlayer();
     } else {
       this.phase = bossPhaseForHp('blondasse', this.hp);
       if (this.phase === 1) {
@@ -392,6 +398,10 @@ export class Boss {
       this.updateYannickAttack();
       return;
     }
+    if (this.id === 'alien') {
+      this.updateAlienAttack();
+      return;
+    }
     this.updateBlondasseAttack(dt);
   }
 
@@ -424,6 +434,24 @@ export class Boss {
       this.host.spawnBossProjectile('exception', x, y, dir * 58, -250);
     } else {
       this.host.spawnBossProjectile('exception', x, y, dir * 110, -190);
+    }
+  }
+
+  private updateAlienAttack(): void {
+    const g = this.host.groundY;
+    this.sprite.y = g - 4 - Math.sin(this.stateMs / 140) * 4;
+    this.facePlayer();
+    this.playAnim(false);
+    const dir: 1 | -1 = this.host.player.x < this.sprite.x ? -1 : 1;
+    this.event('orb1', 620, () => this.throwException(dir, 0));
+    this.event('minion', 1050, () => {
+      if (this.cycle % 2 === 1 && this.host.countBossMinions() < 1) {
+        this.host.spawnBossMinion('popup', this.host.arenaRight - 26);
+      }
+    });
+    this.event('orb2', 1550, () => this.throwException(dir, 1));
+    if (this.stateMs >= this.stateDurationMs) {
+      this.startVulnerable(3000, fr.bosses.status.alienVulnerable);
     }
   }
 

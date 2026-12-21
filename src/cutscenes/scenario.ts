@@ -158,6 +158,18 @@ const INTRO_LAUNCHPAD = build('intro-launchpad', 'launchpad', [
   say('beuz', I.launchpad.beuz),
 ]);
 
+const INTRO_ROCKET = build('intro-rocket', CUTSCENE_TEXTURES.rocketCabin, [
+  idle('beuz', 'beuz', 100),
+  idle('pierre', 'pierre', 284, { depth: 11 }),
+  say('narrator', I.rocket.narrator),
+  say('pierre', I.rocket.pierre1),
+  say('beuz', I.rocket.beuz1),
+  { type: 'shake', duration: 260, intensity: 0.009 },
+  { type: 'hop', actor: 'beuz', height: 6, duration: 150 },
+  say('pierre', I.rocket.pierre2),
+  say('beuz', I.rocket.beuz2),
+]);
+
 const INTRO_BANK = build('intro-bank', 'bank', [
   idle('beuz', 'beuz', 100),
   idle('fredo', 'fredo', 284, { depth: 11 }),
@@ -300,6 +312,19 @@ const OUTRO_LAUNCHPAD = build('outro-launchpad', CUTSCENE_TEXTURES.rocketCabin, 
   say('pierre', O.launchpad.pierre2),
 ]);
 
+const OUTRO_ROCKET = build('outro-rocket', CUTSCENE_TEXTURES.rocketCabin, [
+  idle('beuz', 'beuz', 76),
+  idle('alien', 'alien', 196, { depth: 11, scale: 1.4 }),
+  idle('pierre', 'pierre', 306, { depth: 12 }),
+  say('narrator', O.rocket.narrator),
+  { type: 'hop', actor: 'alien', height: 8, duration: 160, repeat: 1 },
+  say('alien', O.rocket.alien),
+  say('pierre', O.rocket.pierre1),
+  say('beuz', O.rocket.beuz),
+  { type: 'shake', duration: 240, intensity: 0.008 },
+  say('pierre', O.rocket.pierre2),
+]);
+
 const OUTRO_BLOC = build('outro-bloc', 'bloc', [
   idle('beuz', 'beuz', 74, { depth: 10 }),
   idle('alex', 'alex', 176, { depth: 11 }),
@@ -388,6 +413,7 @@ export const STAGE_INTROS: Readonly<Record<string, CutsceneScript>> = {
   highway: INTRO_HIGHWAY,
   airport: INTRO_AIRPORT,
   launchpad: INTRO_LAUNCHPAD,
+  rocket: INTRO_ROCKET,
   bank: INTRO_BANK,
   datacenter: INTRO_DATACENTER,
   gare: INTRO_GARE,
@@ -402,6 +428,7 @@ export const STAGE_INTROS: Readonly<Record<string, CutsceneScript>> = {
 
 export const BOSS_OUTROS: Readonly<Record<string, CutsceneScript>> = {
   airport: OUTRO_AIRPORT,
+  rocket: OUTRO_ROCKET,
   bloc: OUTRO_BLOC,
   city: OUTRO_CITY,
   wc: OUTRO_WC,

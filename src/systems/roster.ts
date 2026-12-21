@@ -12,6 +12,7 @@ export const PLAYABLE_CHARACTER_IDS = [
   'ana',
   'yannick',
   'blondasse',
+  'alien',
 ] as const;
 
 export type PlayableCharacterId = (typeof PLAYABLE_CHARACTER_IDS)[number];
@@ -21,6 +22,7 @@ export const BOSS_UNLOCK_STAGE: Readonly<Partial<Record<PlayableCharacterId, str
   alex: 'bloc',
   yannick: 'city',
   blondasse: 'wc',
+  alien: 'rocket',
 };
 
 export function sanitizePlayableCharacter(value: unknown): PlayableCharacterId {

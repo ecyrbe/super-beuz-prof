@@ -83,6 +83,7 @@ const NPC_IDS: readonly CharacterId[] = [
   'ana',
   'blondasse',
   'yannick',
+  'alien',
 ];
 
 export const NPC_IDLE_ANIMS: readonly AnimDef[] = NPC_IDS.map((id) => ({

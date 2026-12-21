@@ -15,11 +15,11 @@ describe('title lineup', () => {
   const slots = buildTitleLineup(VIEW_W);
 
   it('shows the ground cast exactly once and keeps Gri off the lawn', () => {
-    expect(slots).toHaveLength(CHARACTERS.length - 1);
+    expect(slots).toHaveLength(10);
     expect(slots.some((slot) => slot.id === 'gri')).toBe(false);
     expect(new Set(slots.map((slot) => slot.id)).size).toBe(slots.length);
     for (const character of CHARACTERS) {
-      if (character.id === 'gri') continue;
+      if (character.id === 'gri' || character.id === 'alien') continue;
       expect(slots.some((slot) => slot.id === character.id), character.id).toBe(true);
     }
   });
@@ -77,7 +77,8 @@ describe('title lineup', () => {
       'yannick',
       'blondasse',
     ]);
-    expect(cast).toHaveLength(CHARACTERS.length);
+    expect(cast).toHaveLength(11);
+    expect(cast.some((entry) => entry.id === 'alien')).toBe(false);
     expect(cast.find((entry) => entry.id === 'gri')?.group).toBe('semi');
     expect(cast.find((entry) => entry.id === 'beuz')?.group).toBe('hero');
     expect(cast.find((entry) => entry.id === 'yannick')?.group).toBe('villain');

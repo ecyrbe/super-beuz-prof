@@ -27,6 +27,7 @@ const STAGE_IDS = CAMPAIGN_NODES.filter(
   (node) => node.kind === 'stage' || node.kind === 'boss',
 ).map((node) => node.id);
 const BOSS_IDS = CAMPAIGN_NODES.filter((node) => node.kind === 'boss').map((node) => node.id);
+const STORY_CHARACTER_IDS = new Set([...CHARACTER_IDS].filter((id) => id !== 'alien'));
 
 function flatten(steps: readonly CutsceneStep[]): CutsceneStep[] {
   const out: CutsceneStep[] = [];
@@ -44,7 +45,7 @@ function checkBackdrop(texture: string): boolean {
 }
 
 describe('scenario cutscenes', () => {
-  it('registers the opening, 13 stage intros, 4 boss outros, the rocket outro and the ending', () => {
+  it('registers the opening, 14 stage intros, 5 boss outros, the rocket outro and the ending', () => {
     const ids = listCutsceneIds();
     expect(ids).toContain(OPENING_CUTSCENE_ID);
     expect(ids).toContain(ENDING_CUTSCENE_ID);
@@ -60,7 +61,7 @@ describe('scenario cutscenes', () => {
     expect(Object.keys(STAGE_INTROS).sort()).toEqual([...STAGE_IDS].sort());
     expect(Object.keys(BOSS_OUTROS).sort()).toEqual([...BOSS_IDS].sort());
     expect(Object.keys(STAGE_OUTROS)).toEqual(['launchpad']);
-    expect(ids.length).toBe(1 + 13 + 4 + 1 + 1);
+    expect(ids.length).toBe(1 + 14 + 5 + 1 + 1);
     expect(ENDING_WEDDING_CUTSCENE.camilleWedding).toBe(true);
     expect(getCutscene(OPENING_CUTSCENE_ID)?.camilleWedding).toBe(true);
     for (const stageId of [...BOSS_IDS, ...Object.keys(STAGE_OUTROS)]) {
@@ -146,7 +147,7 @@ describe('scenario cutscenes', () => {
     expect(ALL_ANIMS.some((anim) => anim.key === 'yannick-side-idle')).toBe(true);
   });
 
-  it('all 13 act intros match the scenario beats', () => {
+  it('all 14 act intros match the scenario beats', () => {
     const i = fr.cutscene.intros;
     expect(i.highway.beuz).toContain('autoroute');
     expect(i.airport.ana2).toContain('Tempête d’exceptions');
@@ -155,6 +156,11 @@ describe('scenario cutscenes', () => {
     expect(i.launchpad.narrator).toContain('Paris');
     expect(i.launchpad.pierre).toContain('pas de tir');
     expect(i.launchpad.beuz).toContain('Paris');
+    expect(i.rocket.narrator).toContain('fusée');
+    expect(i.rocket.pierre1).toContain('moteur');
+    expect(i.rocket.pierre2).toContain('biométrique');
+    expect(i.rocket.pierre2).toContain('alien');
+    expect(i.rocket.beuz2).toContain('alien');
     expect(i.bank.narrator).toContain('compte');
     expect(i.bank.narrator).toContain('vidé');
     expect(i.bank.fredo).toContain('compte');
@@ -246,8 +252,10 @@ describe('scenario cutscenes', () => {
       city: 'yannick',
       wc: 'blondasse',
     };
+    expect(BOSS_IDS).toContain('rocket');
     for (const stageId of BOSS_IDS) {
       const bossActor = bossActors[stageId];
+      if (stageId === 'rocket') continue;
       expect(bossActor, stageId).toBeDefined();
       if (!bossActor) continue;
       const steps = flatten(BOSS_OUTROS[stageId].steps);
@@ -439,6 +447,32 @@ describe('scenario cutscenes', () => {
     }
   });
 
+  it('rocket alien surprise level has an intro with Pierre warning and a cute alien outro', () => {
+    const i = fr.cutscene.intros.rocket;
+    expect(i.pierre1).toContain('moteur');
+    expect(i.pierre2).toContain('biométrique');
+    expect(i.pierre2).toContain('alien');
+    const introSteps = flatten(STAGE_INTROS.rocket.steps);
+    expect(introSteps[0]).toEqual({ type: 'setBackdrop', texture: CUTSCENE_TEXTURES.rocketCabin });
+    const introSpeakers = new Set(
+      introSteps.filter((step) => step.type === 'say').map((step) => (step.type === 'say' ? step.speaker : '')),
+    );
+    expect(introSpeakers.has('pierre')).toBe(true);
+    expect(introSpeakers.has('beuz')).toBe(true);
+    const o = fr.cutscene.outros.rocket;
+    expect(o.alien).toContain('Terriens');
+    const outroSteps = flatten(BOSS_OUTROS.rocket.steps);
+    const shown = new Set(outroSteps.filter((step) => step.type === 'show').map((step) => (step.type === 'show' ? step.actor : '')));
+    expect(shown.has('alien')).toBe(true);
+    expect(shown.has('gri')).toBe(false);
+    expect(shown.has('beuz')).toBe(true);
+    expect(shown.has('pierre')).toBe(true);
+    const texts = outroSteps.filter((step) => step.type === 'say').map((step) => (step.type === 'say' ? step.text : ''));
+    for (const line of [o.narrator, o.alien, o.pierre1, o.beuz, o.pierre2]) {
+      expect(texts).toContain(line);
+    }
+  });
+
   it('launchpad rocket cutscene has Beuz and Pierre onboard heading to Paris', () => {
     const o = fr.cutscene.outros.launchpad;
     expect(o.narrator).toContain('fusée');
@@ -512,9 +546,10 @@ describe('scenario cutscenes', () => {
     const speakers = new Set(
       steps.filter((s) => s.type === 'say' && s.speaker !== 'narrator').map((s) => (s.type === 'say' ? s.speaker : '')),
     );
-    for (const speaker of CHARACTER_IDS) {
+    for (const speaker of STORY_CHARACTER_IDS) {
       expect(speakers.has(speaker), speaker).toBe(true);
     }
+    expect(speakers.has('alien')).toBe(false);
     const showed = new Set(steps.filter((s) => s.type === 'show').map((s) => (s.type === 'show' ? s.actor : '')));
     for (const actor of [
       'estrade',
@@ -540,7 +575,7 @@ describe('scenario cutscenes', () => {
       if (step.type === 'show') active.add(step.actor);
       else if (step.type === 'hide') active.delete(step.actor);
     }
-    for (const actor of [...CHARACTER_IDS, 'maire']) {
+    for (const actor of [...STORY_CHARACTER_IDS, 'maire']) {
       expect(active.has(actor), `${actor} should remain visible`).toBe(true);
     }
     const resized = new Map(

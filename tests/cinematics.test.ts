@@ -26,9 +26,9 @@ function isValidBackdrop(texture: string): boolean {
 }
 
 describe('cinematic card gallery', () => {
-  it('lists all 20 cutscenes in proper scenario order', () => {
+  it('lists all 22 cutscenes in proper scenario order', () => {
     const cards = listCinematicCards();
-    expect(cards).toHaveLength(20);
+    expect(cards).toHaveLength(22);
     expect(cards.map((card) => card.id)).toEqual([
       'opening-1-1',
       'intro-highway',
@@ -36,6 +36,8 @@ describe('cinematic card gallery', () => {
       'outro-airport',
       'intro-launchpad',
       'outro-launchpad',
+      'intro-rocket',
+      'outro-rocket',
       'intro-bank',
       'intro-datacenter',
       'intro-gare',
@@ -53,7 +55,7 @@ describe('cinematic card gallery', () => {
     ]);
     expect(cards.map((card) => card.id).sort()).toEqual([...listCutsceneIds()].sort());
     expect(cards.map((card) => card.order)).toEqual(
-      Array.from({ length: 20 }, (_, index) => index + 1),
+      Array.from({ length: 22 }, (_, index) => index + 1),
     );
   });
 
@@ -157,6 +159,7 @@ describe('seen cutscene tracking', () => {
       'highway',
       'airport',
       'launchpad',
+      'rocket',
       'bank',
       'datacenter',
       'gare',

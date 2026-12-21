@@ -46,6 +46,7 @@ describe('campaign definition', () => {
       'highway',
       'airport',
       'launchpad',
+      'rocket',
       'bank',
       'datacenter',
       'gare',
@@ -66,6 +67,7 @@ describe('campaign definition', () => {
       highway: 'highway',
       airport: 'airport',
       launchpad: 'launchpad',
+      rocket: 'rocket',
       bank: 'bank',
       datacenter: 'datacenter',
       gare: 'gare',
@@ -91,6 +93,7 @@ describe('campaign definition', () => {
     ]);
     expect(bosses).toEqual([
       ['airport', 'ana'],
+      ['rocket', 'alien'],
       ['bloc', 'alex'],
       ['city', 'yannick'],
       ['wc', 'blondasse'],
@@ -101,7 +104,7 @@ describe('campaign definition', () => {
       else expect(node.boss, node.id).toBeUndefined();
     }
     const numbered = CAMPAIGN_NODES.filter((node) => node.stageNumber !== undefined);
-    expect(numbered.map((node) => node.stageNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(numbered.map((node) => node.stageNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   });
 
   it('lays act nodes inside the city-view map area with complete French text', () => {
@@ -190,7 +193,7 @@ describe('cities on the France map', () => {
     expect([...all].sort()).toEqual(CAMPAIGN_NODES.map((node) => node.id).sort());
     expect(new Set(all).size).toBe(all.length);
     expect(cityById('bourg').acts).toEqual(['bourg', 'ending']);
-    expect(cityById('lyon').acts).toEqual(['highway', 'airport', 'launchpad']);
+    expect(cityById('lyon').acts).toEqual(['highway', 'airport', 'launchpad', 'rocket']);
     expect(cityById('paris').acts).toEqual(['bank', 'datacenter', 'gare']);
     expect(cityById('nantes').acts).toEqual(['campus', 'amphi', 'chu', 'bloc', 'city']);
     expect(cityById('chateaubriant').acts).toEqual(['castel', 'wc']);
@@ -219,7 +222,7 @@ describe('campaign progression', () => {
     expect(isNodeUnlocked(0, nodes, save.completedStages)).toBe(true);
     expect(isNodeUnlocked(2, nodes, save.completedStages)).toBe(false);
     expect(defaultFocusIndex(nodes, save.completedStages)).toBe(1);
-    expect(stageCount(nodes)).toBe(13);
+    expect(stageCount(nodes)).toBe(14);
     expect(completedStageCount(save.completedStages, nodes)).toBe(0);
   });
 
@@ -241,7 +244,7 @@ describe('campaign progression', () => {
     expect(defaultFocusIndex(nodes, save.completedStages)).toBe(nodes.length - 1);
     const finished = completeStage(save, 'ending');
     expect(nodeStatus(nodes.length - 1, nodes, finished.completedStages)).toBe('completed');
-    expect(completedStageCount(finished.completedStages, nodes)).toBe(13);
+    expect(completedStageCount(finished.completedStages, nodes)).toBe(14);
   });
 
   it('computes city status and default acts as the campaign advances', () => {
@@ -267,6 +270,10 @@ describe('campaign progression', () => {
     expect(defaultActIndex(cityById('lyon'), completed)).toBe(2);
     expect(cityStatus(cityById('paris'), completed)).toBe('locked');
     completed.push('launchpad');
+    expect(cityStatus(cityById('lyon'), completed)).toBe('in_progress');
+    expect(defaultActIndex(cityById('lyon'), completed)).toBe(3);
+    expect(cityStatus(cityById('paris'), completed)).toBe('locked');
+    completed.push('rocket');
     expect(cityStatus(cityById('lyon'), completed)).toBe('completed');
     expect(cityStatus(cityById('paris'), completed)).toBe('available');
 
@@ -298,6 +305,9 @@ describe('campaign progression', () => {
     expect(routeSegmentState('lyon', done.completedStages)).toEqual({ done: false, open: true });
     expect(routeSegmentState('paris', done.completedStages)).toEqual({ done: false, open: false });
     done = completeStage(done, 'launchpad');
+    expect(routeSegmentState('lyon', done.completedStages)).toEqual({ done: false, open: true });
+    expect(routeSegmentState('paris', done.completedStages)).toEqual({ done: false, open: false });
+    done = completeStage(done, 'rocket');
     expect(routeSegmentState('lyon', done.completedStages)).toEqual({ done: true, open: true });
     expect(routeSegmentState('paris', done.completedStages)).toEqual({ done: false, open: true });
 
@@ -317,7 +327,7 @@ describe('campaign progression', () => {
     expect(nodeStatus(2, nodes, finished.completedStages)).toBe('completed');
     expect(nodeStatus(3, nodes, finished.completedStages)).toBe('available');
     expect(nodeStatus(4, nodes, finished.completedStages)).toBe('locked');
-    expect(indexOfStage(nodes, 'gare')).toBe(6);
+    expect(indexOfStage(nodes, 'gare')).toBe(7);
     expect(indexOfStage(nodes, 'nope')).toBe(-1);
   });
 
