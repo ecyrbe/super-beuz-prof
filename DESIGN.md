@@ -1,12 +1,49 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v9.9 — Campaign map hides boss identity until the boss act is completed
+Status: v10.2 — Alien bubbles bounce once before popping on solids; player contact still pops them immediately
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
-> **v9.9 — Map boss identities hidden until beaten.** On the campaign map, a boss act that is
+> **v10.2 — Bubbles bounce once before exploding.** Bubbles now carry a `bounces` counter
+> (initialized to 0) and the projectile/solids collider only pops them from the second impact
+> onward: the first solid contact increments `bounces` to 1 and lets the Arcade bounce
+> (increased from 0.35 to 0.5) play; the next solid contact calls `popBubble`. Touching Beuz or
+> expiring still pops immediately, and bubble lifetime is 4200 ms to leave time for the bounce.
+> Runtime-verified direct rocket boss: a bubble was observed active after its first bounce
+> (`bounces=1`, upward velocity −84, no pop yet), then popped on the next floor contact
+> (`maxBounceSeen=1`, pops=1) with the burst effect; zero errors. 19 files / 160 tests pass.
+>
+> > **v10.1 — Alien bubbles instead of exception orbs.** Added `art-src/assets/boss-bubble.svg`
+> (12×12, 3 vector poses → raster keys `boss-bubble-0/1/2`, asset total 42, raster total 158)
+> and a new `bubble` BossProjectileKind. Alien's attack no longer calls `throwException` and no
+> longer spawns a Popup minion: he launches only two gentle bubbles per cycle (like Ana's two
+> orbs: at 700 ms and 1550 ms, low/high arcs), then stays vulnerable longer (3.2 s; attack 2.4 s)
+> for an easy boss. Bubbles cycle through the 3 frames every 110 ms, use light gravity/bounce,
+> and pop with an explosion when touching Beuz, hitting a solid, or expiring: `spawnBubblePop`
+> triggers two expanding boss bursts plus six shimmering bubble droplets flying outward. The
+> projectile/solids collider now pops bubbles (exceptions/post-its/mail still bounce), and
+> `onBossProjectileHit`/`updateBossHazards` route bubbles through `popBubble`. Runtime-verified
+> direct rocket boss: all 3 bubble frames animate in flight, only `bubble` spawns (2 per cycle,
+> 0 minions), and the bubble pops when touching the floor with the burst effect; zero errors.
+> 19 files / 160 tests pass.
+>
+> > **v10.0 — Preview direct playtest access.** Added `parsePlaytestTarget` (`src/ui/playtest.ts`)
+> and two query shortcuts handled by BootScene before the normal title/campaign flow:
+> `/?level=<actId>` starts `LevelScene` fresh at any playable act (14 links), and
+> `/?boss=<actId>` starts a fresh boss act directly at the boss arena with `startAtBoss: true`
+> (5 links: airport, rocket, bloc, city, wc). In `LevelScene`, `startAtBoss` teleports Beuz to
+> `arenaLeft + BOSS_RESPAWN_OFFSET`, places the camera on the arena and skips the intro banner;
+> the normal smooth boss title/gate transition then triggers on the first update. The
+> `/preview` page now opens with two new sections before the character gallery: “Niveaux —
+> accès direct (14)” and “Combats de boss — accès direct (5)”, each card linking to the matching
+> query in a new tab. Runtime-verified preview shows 14 level + 5 boss links, `?level=rocket`
+> boots the rocket level normally without triggering the boss, and `?boss=wc` starts directly
+> in the arena and completes the intro into the La Blondasse fight with HUD visible; zero errors.
+> Added `tests/playtest.test.ts`; 19 files / 160 tests pass.
+>
+> > **v9.9 — Map boss identities hidden until beaten.** On the campaign map, a boss act that is
 > locked or available now shows only the generic `Boss` badge and the description
 > `Un boss mystérieux garde ce niveau. Bats-le pour découvrir qui se cache derrière !`
 > instead of naming Ana/Alex/Yannick/La Blondasse/Alien. Once the act is completed, the badge

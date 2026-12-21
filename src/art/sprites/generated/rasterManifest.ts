@@ -115,46 +115,49 @@ import s111 from '../raster/yannick-side-walk-3.px?url';
 import s112 from '../raster/yannick-idle-0.px?url';
 import s113 from '../raster/yannick-idle-1.px?url';
 import s114 from '../raster/beuz-guitar.px?url';
-import s115 from '../raster/boss-deadline.px?url';
-import s116 from '../raster/boss-exception.px?url';
-import s117 from '../raster/boss-gantt.px?url';
-import s118 from '../raster/boss-mail.px?url';
-import s119 from '../raster/boss-packet.px?url';
-import s120 from '../raster/boss-postit.px?url';
-import s121 from '../raster/car-beuz.px?url';
-import s122 from '../raster/collect-copy.px?url';
-import s123 from '../raster/collect-lecture.px?url';
-import s124 from '../raster/computer-exit.px?url';
-import s125 from '../raster/computer-plain.px?url';
-import s126 from '../raster/computer-usb.px?url';
-import s127 from '../raster/enemy-bug-0.px?url';
-import s128 from '../raster/enemy-bug-squashed.px?url';
-import s129 from '../raster/enemy-popup-0.px?url';
-import s130 from '../raster/enemy-popup-1.px?url';
-import s131 from '../raster/enemy-popup-squashed.px?url';
-import s132 from '../raster/enemy-troll-0.px?url';
-import s133 from '../raster/enemy-troll-1.px?url';
-import s134 from '../raster/enemy-troll-squashed.px?url';
-import s135 from '../raster/fx-dust.px?url';
-import s136 from '../raster/fx-streak.px?url';
-import s137 from '../raster/gri-fly-0.px?url';
-import s138 from '../raster/gri-fly-1.px?url';
-import s139 from '../raster/item-usb.px?url';
-import s140 from '../raster/note-shot.px?url';
-import s141 from '../raster/power-coffee.px?url';
-import s142 from '../raster/power-note.px?url';
-import s143 from '../raster/power-rtt.px?url';
-import s144 from '../raster/power-star.px?url';
-import s145 from '../raster/prop-estrade.px?url';
-import s146 from '../raster/prop-gantt.px?url';
-import s147 from '../raster/prop-note.px?url';
-import s148 from '../raster/prop-preuve.px?url';
-import s149 from '../raster/traffic-car-blue.px?url';
-import s150 from '../raster/traffic-car-violet.px?url';
-import s151 from '../raster/traffic-car.px?url';
-import s152 from '../raster/traffic-van-gold.px?url';
-import s153 from '../raster/traffic-van-pink.px?url';
-import s154 from '../raster/traffic-van.px?url';
+import s115 from '../raster/boss-bubble-0.px?url';
+import s116 from '../raster/boss-bubble-1.px?url';
+import s117 from '../raster/boss-bubble-2.px?url';
+import s118 from '../raster/boss-deadline.px?url';
+import s119 from '../raster/boss-exception.px?url';
+import s120 from '../raster/boss-gantt.px?url';
+import s121 from '../raster/boss-mail.px?url';
+import s122 from '../raster/boss-packet.px?url';
+import s123 from '../raster/boss-postit.px?url';
+import s124 from '../raster/car-beuz.px?url';
+import s125 from '../raster/collect-copy.px?url';
+import s126 from '../raster/collect-lecture.px?url';
+import s127 from '../raster/computer-exit.px?url';
+import s128 from '../raster/computer-plain.px?url';
+import s129 from '../raster/computer-usb.px?url';
+import s130 from '../raster/enemy-bug-0.px?url';
+import s131 from '../raster/enemy-bug-squashed.px?url';
+import s132 from '../raster/enemy-popup-0.px?url';
+import s133 from '../raster/enemy-popup-1.px?url';
+import s134 from '../raster/enemy-popup-squashed.px?url';
+import s135 from '../raster/enemy-troll-0.px?url';
+import s136 from '../raster/enemy-troll-1.px?url';
+import s137 from '../raster/enemy-troll-squashed.px?url';
+import s138 from '../raster/fx-dust.px?url';
+import s139 from '../raster/fx-streak.px?url';
+import s140 from '../raster/gri-fly-0.px?url';
+import s141 from '../raster/gri-fly-1.px?url';
+import s142 from '../raster/item-usb.px?url';
+import s143 from '../raster/note-shot.px?url';
+import s144 from '../raster/power-coffee.px?url';
+import s145 from '../raster/power-note.px?url';
+import s146 from '../raster/power-rtt.px?url';
+import s147 from '../raster/power-star.px?url';
+import s148 from '../raster/prop-estrade.px?url';
+import s149 from '../raster/prop-gantt.px?url';
+import s150 from '../raster/prop-note.px?url';
+import s151 from '../raster/prop-preuve.px?url';
+import s152 from '../raster/traffic-car-blue.px?url';
+import s153 from '../raster/traffic-car-violet.px?url';
+import s154 from '../raster/traffic-car.px?url';
+import s155 from '../raster/traffic-van-gold.px?url';
+import s156 from '../raster/traffic-van-pink.px?url';
+import s157 from '../raster/traffic-van.px?url';
 
 export const RASTER_SPRITES: Readonly<Record<string, RasterEntry>> = {
   'alex-side-idle-0': { url: s0, width: 24, height: 28, source: 'characters/alex-side.svg' },
@@ -272,46 +275,49 @@ export const RASTER_SPRITES: Readonly<Record<string, RasterEntry>> = {
   'yannick-idle-0': { url: s112, width: 24, height: 28, source: 'characters/yannick.svg' },
   'yannick-idle-1': { url: s113, width: 24, height: 28, source: 'characters/yannick.svg' },
   'beuz-guitar': { url: s114, width: 22, height: 12, source: 'assets/beuz-guitar.svg' },
-  'boss-deadline': { url: s115, width: 14, height: 14, source: 'assets/boss-deadline.svg' },
-  'boss-exception': { url: s116, width: 12, height: 12, source: 'assets/boss-exception.svg' },
-  'boss-gantt': { url: s117, width: 46, height: 30, source: 'assets/boss-gantt.svg' },
-  'boss-mail': { url: s118, width: 12, height: 11, source: 'assets/boss-mail.svg' },
-  'boss-packet': { url: s119, width: 10, height: 14, source: 'assets/boss-packet.svg' },
-  'boss-postit': { url: s120, width: 10, height: 10, source: 'assets/boss-postit.svg' },
-  'car-beuz': { url: s121, width: 48, height: 28, source: 'assets/car-beuz.svg' },
-  'collect-copy': { url: s122, width: 12, height: 12, source: 'assets/collect-copy.svg' },
-  'collect-lecture': { url: s123, width: 12, height: 12, source: 'assets/collect-lecture.svg' },
-  'computer-exit': { url: s124, width: 24, height: 24, source: 'assets/computer-exit.svg' },
-  'computer-plain': { url: s125, width: 24, height: 24, source: 'assets/computer-plain.svg' },
-  'computer-usb': { url: s126, width: 24, height: 24, source: 'assets/computer-usb.svg' },
-  'enemy-bug-0': { url: s127, width: 16, height: 11, source: 'assets/enemy-bug-0.svg' },
-  'enemy-bug-squashed': { url: s128, width: 16, height: 6, source: 'assets/enemy-bug-squashed.svg' },
-  'enemy-popup-0': { url: s129, width: 16, height: 14, source: 'assets/enemy-popup-0.svg' },
-  'enemy-popup-1': { url: s130, width: 16, height: 14, source: 'assets/enemy-popup-1.svg' },
-  'enemy-popup-squashed': { url: s131, width: 16, height: 14, source: 'assets/enemy-popup-squashed.svg' },
-  'enemy-troll-0': { url: s132, width: 16, height: 14, source: 'assets/enemy-troll-0.svg' },
-  'enemy-troll-1': { url: s133, width: 16, height: 14, source: 'assets/enemy-troll-1.svg' },
-  'enemy-troll-squashed': { url: s134, width: 16, height: 14, source: 'assets/enemy-troll-squashed.svg' },
-  'fx-dust': { url: s135, width: 7, height: 5, source: 'assets/fx-dust.svg' },
-  'fx-streak': { url: s136, width: 12, height: 2, source: 'assets/fx-streak.svg' },
-  'gri-fly-0': { url: s137, width: 30, height: 16, source: 'assets/gri-fly-0.svg' },
-  'gri-fly-1': { url: s138, width: 30, height: 16, source: 'assets/gri-fly-1.svg' },
-  'item-usb': { url: s139, width: 12, height: 12, source: 'assets/item-usb.svg' },
-  'note-shot': { url: s140, width: 8, height: 8, source: 'assets/note-shot.svg' },
-  'power-coffee': { url: s141, width: 14, height: 14, source: 'assets/power-coffee.svg' },
-  'power-note': { url: s142, width: 12, height: 12, source: 'assets/power-note.svg' },
-  'power-rtt': { url: s143, width: 12, height: 12, source: 'assets/power-rtt.svg' },
-  'power-star': { url: s144, width: 12, height: 12, source: 'assets/power-star.svg' },
-  'prop-estrade': { url: s145, width: 56, height: 12, source: 'assets/prop-estrade.svg' },
-  'prop-gantt': { url: s146, width: 34, height: 24, source: 'assets/prop-gantt.svg' },
-  'prop-note': { url: s147, width: 20, height: 16, source: 'assets/prop-note.svg' },
-  'prop-preuve': { url: s148, width: 26, height: 22, source: 'assets/prop-preuve.svg' },
-  'traffic-car-blue': { url: s149, width: 38, height: 20, source: 'assets/traffic-car-blue.svg' },
-  'traffic-car-violet': { url: s150, width: 38, height: 20, source: 'assets/traffic-car-violet.svg' },
-  'traffic-car': { url: s151, width: 38, height: 20, source: 'assets/traffic-car.svg' },
-  'traffic-van-gold': { url: s152, width: 46, height: 26, source: 'assets/traffic-van-gold.svg' },
-  'traffic-van-pink': { url: s153, width: 46, height: 26, source: 'assets/traffic-van-pink.svg' },
-  'traffic-van': { url: s154, width: 46, height: 26, source: 'assets/traffic-van.svg' },
+  'boss-bubble-0': { url: s115, width: 12, height: 12, source: 'assets/boss-bubble.svg' },
+  'boss-bubble-1': { url: s116, width: 12, height: 12, source: 'assets/boss-bubble.svg' },
+  'boss-bubble-2': { url: s117, width: 12, height: 12, source: 'assets/boss-bubble.svg' },
+  'boss-deadline': { url: s118, width: 14, height: 14, source: 'assets/boss-deadline.svg' },
+  'boss-exception': { url: s119, width: 12, height: 12, source: 'assets/boss-exception.svg' },
+  'boss-gantt': { url: s120, width: 46, height: 30, source: 'assets/boss-gantt.svg' },
+  'boss-mail': { url: s121, width: 12, height: 11, source: 'assets/boss-mail.svg' },
+  'boss-packet': { url: s122, width: 10, height: 14, source: 'assets/boss-packet.svg' },
+  'boss-postit': { url: s123, width: 10, height: 10, source: 'assets/boss-postit.svg' },
+  'car-beuz': { url: s124, width: 48, height: 28, source: 'assets/car-beuz.svg' },
+  'collect-copy': { url: s125, width: 12, height: 12, source: 'assets/collect-copy.svg' },
+  'collect-lecture': { url: s126, width: 12, height: 12, source: 'assets/collect-lecture.svg' },
+  'computer-exit': { url: s127, width: 24, height: 24, source: 'assets/computer-exit.svg' },
+  'computer-plain': { url: s128, width: 24, height: 24, source: 'assets/computer-plain.svg' },
+  'computer-usb': { url: s129, width: 24, height: 24, source: 'assets/computer-usb.svg' },
+  'enemy-bug-0': { url: s130, width: 16, height: 11, source: 'assets/enemy-bug-0.svg' },
+  'enemy-bug-squashed': { url: s131, width: 16, height: 6, source: 'assets/enemy-bug-squashed.svg' },
+  'enemy-popup-0': { url: s132, width: 16, height: 14, source: 'assets/enemy-popup-0.svg' },
+  'enemy-popup-1': { url: s133, width: 16, height: 14, source: 'assets/enemy-popup-1.svg' },
+  'enemy-popup-squashed': { url: s134, width: 16, height: 14, source: 'assets/enemy-popup-squashed.svg' },
+  'enemy-troll-0': { url: s135, width: 16, height: 14, source: 'assets/enemy-troll-0.svg' },
+  'enemy-troll-1': { url: s136, width: 16, height: 14, source: 'assets/enemy-troll-1.svg' },
+  'enemy-troll-squashed': { url: s137, width: 16, height: 14, source: 'assets/enemy-troll-squashed.svg' },
+  'fx-dust': { url: s138, width: 7, height: 5, source: 'assets/fx-dust.svg' },
+  'fx-streak': { url: s139, width: 12, height: 2, source: 'assets/fx-streak.svg' },
+  'gri-fly-0': { url: s140, width: 30, height: 16, source: 'assets/gri-fly-0.svg' },
+  'gri-fly-1': { url: s141, width: 30, height: 16, source: 'assets/gri-fly-1.svg' },
+  'item-usb': { url: s142, width: 12, height: 12, source: 'assets/item-usb.svg' },
+  'note-shot': { url: s143, width: 8, height: 8, source: 'assets/note-shot.svg' },
+  'power-coffee': { url: s144, width: 14, height: 14, source: 'assets/power-coffee.svg' },
+  'power-note': { url: s145, width: 12, height: 12, source: 'assets/power-note.svg' },
+  'power-rtt': { url: s146, width: 12, height: 12, source: 'assets/power-rtt.svg' },
+  'power-star': { url: s147, width: 12, height: 12, source: 'assets/power-star.svg' },
+  'prop-estrade': { url: s148, width: 56, height: 12, source: 'assets/prop-estrade.svg' },
+  'prop-gantt': { url: s149, width: 34, height: 24, source: 'assets/prop-gantt.svg' },
+  'prop-note': { url: s150, width: 20, height: 16, source: 'assets/prop-note.svg' },
+  'prop-preuve': { url: s151, width: 26, height: 22, source: 'assets/prop-preuve.svg' },
+  'traffic-car-blue': { url: s152, width: 38, height: 20, source: 'assets/traffic-car-blue.svg' },
+  'traffic-car-violet': { url: s153, width: 38, height: 20, source: 'assets/traffic-car-violet.svg' },
+  'traffic-car': { url: s154, width: 38, height: 20, source: 'assets/traffic-car.svg' },
+  'traffic-van-gold': { url: s155, width: 46, height: 26, source: 'assets/traffic-van-gold.svg' },
+  'traffic-van-pink': { url: s156, width: 46, height: 26, source: 'assets/traffic-van-pink.svg' },
+  'traffic-van': { url: s157, width: 46, height: 26, source: 'assets/traffic-van.svg' },
 };
 
 export const RASTER_KEYS: readonly string[] = Object.keys(RASTER_SPRITES);

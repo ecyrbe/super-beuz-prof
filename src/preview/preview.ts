@@ -14,6 +14,8 @@ import { loadRasterPixelMaps } from '../art/sprites/rasterLoader';
 import { listReviewCutscenes } from '../cutscenes/review';
 import { PALETTE, PALETTE_LABELS } from '../config/palette';
 import { fr } from '../i18n/fr';
+import { BOSS_DEFS, type BossId } from '../systems/bossRules';
+import { CAMPAIGN_NODES, isPlayableNode } from '../worldmap/campaign';
 import './preview.css';
 
 const ZOOM = 2;
@@ -98,6 +100,56 @@ export async function mountPreview(): Promise<void> {
   const note = h('p', 'preview-note', fr.preview.note);
   header.append(title, back, note);
   root.append(header);
+
+  const playableNodes = CAMPAIGN_NODES.filter(isPlayableNode);
+  const nodeCopy = fr.worldmap.nodes as Record<string, { label: string; title: string }>;
+  const levelsSection = h('section', 'preview-section');
+  levelsSection.append(
+    h('h2', 'section-title', `${fr.preview.levelsHeading} (${playableNodes.length})`),
+  );
+  levelsSection.append(h('p', 'preview-note-inline', fr.preview.levelsNote));
+  const levelsGrid = h('div', 'cutscene-grid');
+  for (const node of playableNodes) {
+    const copy = nodeCopy[node.id] ?? { label: node.id, title: node.id };
+    const card = h('article', 'cutscene-card');
+    card.append(
+      h('h3', 'cutscene-name', copy.title),
+      h('code', 'cutscene-id', `${node.id} · ${node.kind === 'boss' ? 'boss' : 'niveau'}`),
+    );
+    const play = h('a', 'cutscene-play', `▶ ${fr.preview.playLevel}`);
+    play.href = `/?level=${encodeURIComponent(node.id)}`;
+    play.target = '_blank';
+    play.rel = 'noopener';
+    card.append(play);
+    levelsGrid.append(card);
+  }
+  levelsSection.append(levelsGrid);
+  root.append(levelsSection);
+
+  const bossNodes = playableNodes.filter((node) => node.kind === 'boss');
+  const bossesSection = h('section', 'preview-section');
+  bossesSection.append(
+    h('h2', 'section-title', `${fr.preview.bossFightsHeading} (${bossNodes.length})`),
+  );
+  bossesSection.append(h('p', 'preview-note-inline', fr.preview.bossFightsNote));
+  const bossesGrid = h('div', 'cutscene-grid');
+  for (const node of bossNodes) {
+    const copy = nodeCopy[node.id] ?? { label: node.id, title: node.id };
+    const boss = BOSS_DEFS[node.boss as BossId];
+    const card = h('article', 'cutscene-card');
+    card.append(
+      h('h3', 'cutscene-name', `${boss?.name ?? node.boss} — ${copy.title}`),
+      h('code', 'cutscene-id', `boss=${node.id} · ${boss?.power ?? ''}`),
+    );
+    const play = h('a', 'cutscene-play', `▶ ${fr.preview.playBoss}`);
+    play.href = `/?boss=${encodeURIComponent(node.id)}`;
+    play.target = '_blank';
+    play.rel = 'noopener';
+    card.append(play);
+    bossesGrid.append(card);
+  }
+  bossesSection.append(bossesGrid);
+  root.append(bossesSection);
 
   const charactersSection = h('section', 'preview-section');
   charactersSection.append(h('h2', 'section-title', fr.preview.charactersHeading));

@@ -5,7 +5,7 @@ import { SCORE, type PowerUpItem } from '../systems/levelRules';
 import type { EnemyKind } from './Enemy';
 import type { Player } from './Player';
 
-export type BossProjectileKind = 'exception' | 'postit' | 'mail';
+export type BossProjectileKind = 'exception' | 'postit' | 'mail' | 'bubble';
 export type BossStrikeKind = 'packet' | 'deadline';
 export type BossHitSource = 'stomp' | 'note' | 'star';
 export type BossHitResult = 'hit' | 'blocked' | 'defeated' | 'none';
@@ -357,7 +357,7 @@ export class Boss {
       this.teleportTo(this.pickSpot(this.sprite.x));
       this.playAnim(false);
     } else if (this.id === 'alien') {
-      this.stateDurationMs = 2600;
+      this.stateDurationMs = 2400;
       this.status = fr.bosses.status.alienAttack;
       this.playAnim(false);
       this.facePlayer();
@@ -443,15 +443,20 @@ export class Boss {
     this.facePlayer();
     this.playAnim(false);
     const dir: 1 | -1 = this.host.player.x < this.sprite.x ? -1 : 1;
-    this.event('orb1', 620, () => this.throwException(dir, 0));
-    this.event('minion', 1050, () => {
-      if (this.cycle % 2 === 1 && this.host.countBossMinions() < 1) {
-        this.host.spawnBossMinion('popup', this.host.arenaRight - 26);
-      }
-    });
-    this.event('orb2', 1550, () => this.throwException(dir, 1));
+    this.event('bubble1', 700, () => this.throwBubble(dir, 0));
+    this.event('bubble2', 1550, () => this.throwBubble(dir, 1));
     if (this.stateMs >= this.stateDurationMs) {
-      this.startVulnerable(3000, fr.bosses.status.alienVulnerable);
+      this.startVulnerable(3200, fr.bosses.status.alienVulnerable);
+    }
+  }
+
+  private throwBubble(dir: 1 | -1, variant: number): void {
+    const x = this.sprite.x + dir * 12;
+    const y = this.sprite.y - 26;
+    if (variant === 0) {
+      this.host.spawnBossProjectile('bubble', x, y, dir * 72, -165);
+    } else {
+      this.host.spawnBossProjectile('bubble', x, y, dir * 48, -235);
     }
   }
 

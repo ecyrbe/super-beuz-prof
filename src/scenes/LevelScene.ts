@@ -81,6 +81,7 @@ type RoomKind = 'main' | number;
 interface LevelSceneData {
   stageId?: string;
   fresh?: boolean;
+  startAtBoss?: boolean;
   room?: RoomKind;
   spawnOverride?: { x: number; y: number };
 }
@@ -567,8 +568,14 @@ export class LevelScene extends Phaser.Scene {
     this.setupKeys();
     this.buildHud();
     if (!this.isSub && mainLevel.boss) this.setupBossArena();
+    if (data.startAtBoss && this.boss && !this.run.bossDefeated) {
+      this.player.resetAt(this.arenaLeft + BOSS_RESPAWN_OFFSET, this.arenaGroundY);
+      const cam = this.cameras.main;
+      cam.stopFollow();
+      setLogicalCameraScroll(cam, this.arenaLeft, this.worldH - VIEW_H);
+    }
     this.updateHud();
-    if (!data.spawnOverride) this.showBanner();
+    if (!data.spawnOverride && !data.startAtBoss) this.showBanner();
   }
 
   update(time: number, delta: number): void {
@@ -3060,7 +3067,13 @@ export class LevelScene extends Phaser.Scene {
 
     this.bossProjectiles = this.physics.add.group({ allowGravity: true });
     this.bossFalling = this.physics.add.group({ allowGravity: true });
-    this.physics.add.collider(this.bossProjectiles, this.solids);
+    this.physics.add.collider(this.bossProjectiles, this.solids, (projObj) => {
+      const proj = projObj as Phaser.Physics.Arcade.Image;
+      if (!proj.active || proj.getData('kind') !== 'bubble') return;
+      const bounces = (proj.getData('bounces') as number) ?? 0;
+      if (bounces >= 1) this.popBubble(proj);
+      else proj.setData('bounces', bounces + 1);
+    });
     this.physics.add.collider(this.bossFalling, this.solids);
     this.physics.add.overlap(this.player, this.bossProjectiles, (_playerObj, projObj) => {
       this.onBossProjectileHit(projObj as Phaser.Physics.Arcade.Image);
@@ -3492,19 +3505,32 @@ export class LevelScene extends Phaser.Scene {
   ): void {
     if (!this.bossProjectiles) return;
     const tex =
-      kind === 'exception' ? 'boss-exception' : kind === 'postit' ? 'boss-postit' : 'boss-mail';
+      kind === 'bubble'
+        ? 'boss-bubble-0'
+        : kind === 'exception'
+          ? 'boss-exception'
+          : kind === 'postit'
+            ? 'boss-postit'
+            : 'boss-mail';
     const proj = this.bossProjectiles.create(x, y, tex) as Phaser.Physics.Arcade.Image;
     proj.setDepth(6);
     const body = proj.body as Phaser.Physics.Arcade.Body;
-    const sizeW = Math.max(6, Math.round(proj.width * 0.72));
-    const sizeH = Math.max(6, Math.round(proj.height * 0.72));
+    const ratio = kind === 'bubble' ? 0.82 : 0.72;
+    const sizeW = Math.max(6, Math.round(proj.width * ratio));
+    const sizeH = Math.max(6, Math.round(proj.height * ratio));
     body.setSize(sizeW, sizeH);
-    const gravity = kind === 'exception' ? 700 : kind === 'postit' ? 520 : 620;
-    const bounce = kind === 'exception' ? 0.78 : kind === 'postit' ? 0.5 : 0.68;
+    const gravity =
+      kind === 'bubble' ? 260 : kind === 'exception' ? 700 : kind === 'postit' ? 520 : 620;
+    const bounce =
+      kind === 'bubble' ? 0.5 : kind === 'exception' ? 0.78 : kind === 'postit' ? 0.5 : 0.68;
     body.setGravityY(gravity);
     body.setBounce(bounce, bounce);
     body.setVelocity(vx, vy);
-    proj.setData('kind', kind).setData('expire', 4200);
+    proj
+      .setData('kind', kind)
+      .setData('expire', 4200)
+      .setData('animMs', kind === 'bubble' ? Math.floor(Math.random() * 330) : 0)
+      .setData('bounces', 0);
   }
 
   private scheduleBossStrike(kind: BossStrikeKind, x: number, delayMs: number): void {
@@ -3558,13 +3584,20 @@ export class LevelScene extends Phaser.Scene {
         if (!img.active) continue;
         const expire = (img.getData('expire') as number) - dtMs;
         img.setData('expire', expire);
+        if (img.getData('kind') === 'bubble') {
+          const animMs = (img.getData('animMs') as number) + dtMs;
+          img.setData('animMs', animMs);
+          const frameKey = `boss-bubble-${Math.floor(animMs / 110) % 3}`;
+          if (img.texture.key !== frameKey) img.setTexture(frameKey);
+        }
         if (
           expire <= 0 ||
           img.x < this.arenaLeft - 24 ||
           img.x > this.worldW + 24 ||
           img.y > this.worldH + 30
         ) {
-          img.destroy();
+          if (img.getData('kind') === 'bubble') this.popBubble(img);
+          else img.destroy();
         }
       }
     }
@@ -3591,8 +3624,42 @@ export class LevelScene extends Phaser.Scene {
   private onBossProjectileHit(proj: Phaser.Physics.Arcade.Image): void {
     if (!proj.active) return;
     const px = proj.x;
-    proj.destroy();
+    if (proj.getData('kind') === 'bubble') this.popBubble(proj);
+    else proj.destroy();
     this.damagePlayer(px);
+  }
+
+  private popBubble(proj: Phaser.Physics.Arcade.Image): void {
+    if (!proj.active) return;
+    const x = proj.x;
+    const y = proj.y;
+    proj.destroy();
+    this.spawnBubblePop(x, y);
+  }
+
+  private spawnBubblePop(x: number, y: number): void {
+    this.bossBurst(x, y, 0x47e58f, 16);
+    this.bossBurst(x, y, 0x7fb7ee, 11);
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
+      const distance = 12 + Math.random() * 10;
+      const droplet = this.add
+        .image(x, y, `boss-bubble-${i % 3}`)
+        .setDepth(9)
+        .setAlpha(0.85)
+        .setScale(0.7 + Math.random() * 0.35);
+      this.tweens.add({
+        targets: droplet,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance - 4,
+        scaleX: 0.22,
+        scaleY: 0.22,
+        alpha: 0,
+        duration: 280 + Math.random() * 120,
+        ease: 'Quad.out',
+        onComplete: () => droplet.destroy(),
+      });
+    }
   }
 
   private onBossFallingHit(haz: Phaser.Physics.Arcade.Image): void {

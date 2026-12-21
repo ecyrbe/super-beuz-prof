@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120"
+     data-id="boss-bubble" data-pixel-width="12" data-pixel-height="12"
+     data-frames="0=frame-a;1=frame-b;2=frame-c" shape-rendering="geometricPrecision">
+  <g data-pose="frame-a">
+    <path fill="#36c2b8" d="M60 10 C88 10 110 32 110 60 C110 88 88 110 60 110 C32 110 10 88 10 60 C10 32 32 10 60 10 Z"/>
+    <path fill="#7fb7ee" d="M60 22 C81 22 98 39 98 60 C98 81 81 98 60 98 C39 98 22 81 22 60 C22 39 39 22 60 22 Z"/>
+    <path fill="#e4f4fc" d="M60 34 C74 34 86 46 86 60 C86 74 74 86 60 86 C46 86 34 74 34 60 C34 46 46 34 60 34 Z"/>
+    <path fill="#fbf8f0" d="M42 46 C48 38 58 34 68 34 C56 38 48 44 44 54 Z"/>
+    <path fill="#ffffff" d="M76 76 C80 72 82 68 84 62 C84 70 80 78 72 82 Z"/>
+    <path fill="#ffd95e" d="M96 16 C100 16 104 20 104 24 C100 24 96 20 96 16 Z"/>
+  </g>
+  <g data-pose="frame-b">
+    <g transform="translate(0 2)">
+      <path fill="#36c2b8" d="M60 8 C90 8 112 34 112 62 C112 88 88 108 60 108 C32 108 8 88 8 62 C8 34 30 8 60 8 Z"/>
+      <path fill="#7fb7ee" d="M60 20 C82 20 99 40 99 62 C99 82 82 98 60 98 C38 98 21 82 21 62 C21 40 38 20 60 20 Z"/>
+      <path fill="#e4f4fc" d="M60 32 C75 32 87 46 87 62 C87 76 75 87 60 87 C45 87 33 76 33 62 C33 46 45 32 60 32 Z"/>
+      <path fill="#fbf8f0" d="M34 50 C40 40 52 34 64 34 C50 38 42 46 38 58 Z"/>
+      <path fill="#ffffff" d="M78 72 C82 68 84 64 86 58 C86 66 82 74 74 78 Z"/>
+      <path fill="#ffd95e" d="M20 14 C24 14 28 18 28 22 C24 22 20 18 20 14 Z"/>
+    </g>
+  </g>
+  <g data-pose="frame-c">
+    <g transform="rotate(-8 60 60)">
+      <path fill="#36c2b8" d="M60 12 C87 12 108 33 108 60 C108 87 87 108 60 108 C33 108 12 87 12 60 C12 33 33 12 60 12 Z"/>
+      <path fill="#7fb7ee" d="M60 23 C80 23 97 40 97 60 C97 80 80 97 60 97 C40 97 23 80 23 60 C23 40 40 23 60 23 Z"/>
+      <path fill="#e4f4fc" d="M60 34 C73 34 86 47 86 60 C86 73 73 86 60 86 C47 86 34 73 34 60 C34 47 47 34 60 34 Z"/>
+      <path fill="#fbf8f0" d="M44 44 C50 38 58 34 68 34 C56 38 48 44 44 54 Z"/>
+      <path fill="#ffffff" d="M74 78 C79 74 82 68 84 62 C84 71 79 78 72 82 Z"/>
+      <path fill="#47e58f" d="M96 86 C104 86 110 92 110 100 C110 108 104 114 96 114 C88 114 82 108 82 100 C82 92 88 86 96 86 Z"/>
+      <path fill="#ffd95e" d="M14 92 C18 92 22 96 22 100 C18 100 14 96 14 92 Z"/>
+    </g>
+  </g>
+</svg>

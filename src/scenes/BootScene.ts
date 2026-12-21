@@ -9,6 +9,7 @@ import { generateTileTextures } from '../art/tiles';
 import { generateTitleTextures } from '../art/titleArt';
 import { getCutscene } from '../cutscenes';
 import { fr } from '../i18n/fr';
+import { parsePlaytestTarget } from '../ui/playtest';
 import { parseRouteHash } from '../ui/routes';
 
 export class BootScene extends Phaser.Scene {
@@ -31,6 +32,15 @@ export class BootScene extends Phaser.Scene {
       }
       registerAnimations(this);
       const params = new URLSearchParams(window.location.search);
+      const playtest = parsePlaytestTarget(params);
+      if (playtest) {
+        this.scene.start('LevelScene', {
+          stageId: playtest.stageId,
+          fresh: true,
+          startAtBoss: playtest.startAtBoss,
+        });
+        return;
+      }
       const cutsceneId = params.get('cutscene');
       if (cutsceneId && getCutscene(cutsceneId)) {
         this.scene.start('CutsceneScene', {

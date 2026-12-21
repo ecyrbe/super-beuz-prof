@@ -52,7 +52,7 @@ describe('SVG → binary raster pipeline', () => {
     expect(characterSvgs).toContain('alien.svg');
     expect(characterSvgs).toContain('alien-side.svg');
     expect(characterSvgs).toContain('beuz-side-crouch.svg');
-    expect(assetSvgs.length).toBe(41);
+    expect(assetSvgs.length).toBe(42);
     for (const key of [
       'collect-copy',
       'collect-lecture',
@@ -81,6 +81,10 @@ describe('SVG → binary raster pipeline', () => {
       expect(existsSync(svgPath), key).toBe(true);
       expect(RASTER_SPRITES[key], key).toBeDefined();
     }
+    expect(existsSync(join(process.cwd(), 'art-src', 'assets', 'boss-bubble.svg'))).toBe(true);
+    for (const key of ['boss-bubble-0', 'boss-bubble-1', 'boss-bubble-2']) {
+      expect(RASTER_SPRITES[key], key).toBeDefined();
+    }
     // No generated pixel-map TS code remains: sprites are binary files + manifest.
     const generatedDir = join(process.cwd(), 'src', 'art', 'sprites', 'generated');
     const tsFiles = readdirSync(generatedDir).filter((f) => f.endsWith('.ts'));
@@ -90,7 +94,7 @@ describe('SVG → binary raster pipeline', () => {
   it('asset SVG masters are vector paths, not pixel-grid rectangles or embedded images', () => {
     const assetsDir = join(process.cwd(), 'art-src', 'assets');
     const files = readdirSync(assetsDir).filter((file) => file.endsWith('.svg'));
-    expect(files.length).toBe(41);
+    expect(files.length).toBe(42);
     for (const file of files) {
       const svg = readFileSync(join(assetsDir, file), 'utf8');
       expect(svg, file).toContain('<path');
