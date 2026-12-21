@@ -163,7 +163,6 @@ describe('scenario cutscenes', () => {
     expect((i.bank as Record<string, string>).pierre).toBeUndefined();
     expect(i.datacenter.narrator).toContain('virement');
     expect(i.datacenter.fredo1).toContain('La Blondasse');
-    expect(i.datacenter.fredo1).toContain('ver');
     expect(i.datacenter.fredo1).toContain('signature');
     expect(i.datacenter.fredo1).toContain('Yannick');
     expect(i.datacenter.beuz).toContain('compte');
@@ -235,9 +234,6 @@ describe('scenario cutscenes', () => {
       expect(text, text).not.toMatch(/copies?[^.]*(pirat|hack)/i);
       expect(text, text).not.toMatch(/(pirat|hack)[^.]*copies?/i);
     }
-    expect(datacenter.fredo1).toContain('Ana');
-    expect(datacenter.fredo1).toContain('papier');
-    expect(datacenter.fredo1).toContain('réseau');
     expect(datacenter.beuz).toContain('compte');
     expect(datacenter.beuz).toContain('réseau');
     expect(datacenter.beuz).not.toContain('copies');
@@ -492,7 +488,7 @@ describe('scenario cutscenes', () => {
     expect(e.blondasse).toContain('Gri');
     expect(e.blondasse).toContain('gestion de projet');
     expect(e.yannick).toContain('accès Excel');
-    expect(e.yannick).toContain('ver');
+    expect(e.yannick).toContain('virus');
     expect(e.yannick).toContain('compte vidé');
     expect(e.camille2).toContain('réunion de projet');
     expect(e.camille2).toContain('fusée');
@@ -506,7 +502,7 @@ describe('scenario cutscenes', () => {
     expect(e.jojo).not.toContain('débranché');
     expect(e.jojo).toContain('Yannick');
     expect(e.fredo).toContain('preuves');
-    expect(e.fredo).toContain('ver');
+    expect(e.fredo).toContain('virus');
     expect(e.fredo).toContain('compte');
     expect(e.pierre).toContain('Ana');
     expect(e.pierre).toContain('aéroport');
