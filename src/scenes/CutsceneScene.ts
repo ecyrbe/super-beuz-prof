@@ -66,6 +66,7 @@ export class CutsceneScene extends Phaser.Scene {
   private cancellers: Array<() => void> = [];
   private skipped = false;
   private finished = false;
+  private photoShowing = false;
   private dialogue: DialogueState | null = null;
   private keys!: CutsceneKeys;
   private dialogueContainer!: Phaser.GameObjects.Container;
@@ -111,6 +112,7 @@ export class CutsceneScene extends Phaser.Scene {
     this.cancellers = [];
     this.skipped = false;
     this.finished = false;
+    this.photoShowing = false;
     this.dialogue = null;
 
     setupFixedHiDpiCamera(this);
@@ -133,7 +135,7 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    if (this.finished || this.skipped) return;
+    if (this.finished || this.skipped || this.photoShowing) return;
 
     const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
       list.some((key) => Phaser.Input.Keyboard.JustDown(key));
@@ -578,6 +580,7 @@ export class CutsceneScene extends Phaser.Scene {
       await this.wait(step.holdMs ?? 3600);
       return;
     }
+    this.photoShowing = true;
     this.textures.get(step.texture).setFilter(Phaser.Textures.FilterMode.LINEAR);
     const photoW = 318;
     const photoH = (photoW * 941) / 1672;
@@ -631,29 +634,60 @@ export class CutsceneScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setDepth(100)
       .setAlpha(0);
-    this.tweens.add({ targets: dim, alpha: 0.72, duration: 320, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: dim, alpha: 0.72, duration: 600, ease: 'Sine.easeOut' });
     this.tweens.add({
       targets: card,
       y: targetY,
       scaleX: 1,
       scaleY: 1,
       rotation: 0,
-      duration: 720,
+      duration: 1300,
       ease: 'Back.easeOut',
     });
-    this.tweens.add({ targets: card, alpha: 1, duration: 180, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: card, alpha: 1, duration: 300, ease: 'Sine.easeOut' });
     const captions = [title, subtitle].filter((text): text is Phaser.GameObjects.Text => text !== null);
     if (captions.length > 0) {
       this.tweens.add({
         targets: captions,
         alpha: 1,
-        duration: 300,
-        delay: 340,
+        duration: 500,
+        delay: 850,
         ease: 'Sine.easeOut',
       });
     }
-    await this.wait(900);
-    await this.wait(step.holdMs ?? 3600);
+    await this.wait(1400);
+    await this.waitForPhotoDismiss();
+  }
+
+  private waitForPhotoDismiss(): Promise<void> {
+    return new Promise((resolve) => {
+      if (this.skipped || this.finished) {
+        this.photoShowing = false;
+        resolve();
+        return;
+      }
+      let settled = false;
+      const keyboard = this.input.keyboard;
+      const finish = (): void => {
+        if (settled) return;
+        settled = true;
+        keyboard?.off('keydown', onKey);
+        this.input.off('pointerdown', onPointer);
+        this.cancellers = this.cancellers.filter((entry) => entry !== cancelSelf);
+        this.photoShowing = false;
+        keyboard?.resetKeys();
+        resolve();
+      };
+      const onKey = (event: KeyboardEvent): void => {
+        if (event.repeat) return;
+        finish();
+      };
+      const onPointer = (): void => finish();
+      const cancelSelf = (): void => finish();
+      keyboard?.on('keydown', onKey);
+      this.input.on('pointerdown', onPointer);
+      this.cancellers.push(cancelSelf);
+    });
   }
 
   private shake(duration: number, intensity: number): Promise<void> {

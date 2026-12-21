@@ -1,12 +1,26 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v10.14 — /preview route works on GitHub Pages project subpaths
+Status: v10.16 — Added an 800ms beat between the double flash and the photo reveal
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
-> **v10.14 — GitHub Pages /preview fix.** Root cause: static Pages had no `preview` file/fallback,
+> **v10.16 — Post-flash pause.** Added an 800ms `wait` step after the double flash and before
+> the photo card drops in, so the flash fades fully and the live wedding tableau lingers before
+> the print appears. 19 files / 162 tests pass.
+>
+> > > **v10.15 — Slower photo reveal, input-gated finale.** The printed photo now drops in over 1300ms
+> (`Back.easeOut`) instead of 720ms, with a 600ms background dim, 300ms frame fade and captions
+> fading from 850ms to 1350ms. After the 1400ms reveal, `CutsceneScene` holds the photo
+> indefinitely until any fresh keyboard `keydown` (auto-repeat ignored) or pointer `pointerdown`;
+> the ending `photo` step no longer has `holdMs`. While the photo is active, Escape/Backspace do
+> not skip the cutscene, and keys are reset on dismissal so the dismissing key cannot trigger a
+> stale skip. Runtime-verified: photo remained opaque and CutsceneScene stayed active for 1.8s
+> with no input; both a mouse click and pressing `A` dismissed the photo and advanced to the next
+> scene; zero errors. 19 files / 162 tests pass.
+>
+> > > **v10.14 — GitHub Pages /preview fix.** Root cause: static Pages had no `preview` file/fallback,
 > and the preview detection/links assumed a domain-root `/preview`. Added `isPreviewPath(pathname)`
 > and `appRootPath(pathname)` in `ui/routes.ts` (handles `/preview`, `/super-beuz-prof/preview`,
 > trailing slash and `index.html`) plus base-aware `appBaseUrl()`, `previewUrl()` and

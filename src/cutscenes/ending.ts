@@ -154,12 +154,12 @@ export const ENDING_WEDDING: CutsceneScript = {
     { type: 'hideDialogue' },
     { type: 'wait', duration: 900 },
     { type: 'flash', duration: 420 },
+    { type: 'wait', duration: 800 },
     {
       type: 'photo',
       texture: 'wedding-photo',
       title: E.theEnd,
       subtitle: E.photoThanks,
-      holdMs: 4200,
     },
     { type: 'fadeOut', duration: 500 },
   ],

@@ -559,6 +559,7 @@ describe('scenario cutscenes', () => {
       title: 'The End',
       subtitle: 'Merci d’avoir joué !',
     });
+    expect(photoStep).not.toHaveProperty('holdMs');
     const speakers = new Set(
       steps.filter((s) => s.type === 'say' && s.speaker !== 'narrator').map((s) => (s.type === 'say' ? s.speaker : '')),
     );
