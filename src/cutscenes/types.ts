@@ -93,6 +93,23 @@ export interface ShakeStep {
   intensity?: number;
 }
 
+export interface HideDialogueStep {
+  type: 'hideDialogue';
+}
+
+export interface FlashStep {
+  type: 'flash';
+  duration?: number;
+}
+
+export interface PhotoStep {
+  type: 'photo';
+  texture: string;
+  title?: string;
+  subtitle?: string;
+  holdMs?: number;
+}
+
 export interface ParallelStep {
   type: 'parallel';
   steps: CutsceneStep[];
@@ -112,6 +129,9 @@ export type CutsceneStep =
   | SayStep
   | WaitStep
   | ShakeStep
+  | HideDialogueStep
+  | FlashStep
+  | PhotoStep
   | ParallelStep;
 
 export interface CutsceneScript {

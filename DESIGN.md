@@ -1,12 +1,106 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v10.2 — Alien bubbles bounce once before popping on solids; player contact still pops them immediately
+Status: v10.13 — Outdated ending line removed; mayor uses formal vouvoiement by design
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
-> **v10.2 — Bubbles bounce once before exploding.** Bubbles now carry a `bounces` counter
+> **v10.13 — Mayor's formal declaration exception.** The mayor keeps vouvoiement
+> (`Je vous déclare uni Beuz et Camille, par les liens du mariage… et du code !`); the
+> tutoiement test now exempts exactly this line and asserts its exact text, while all other
+> cutscene dialogue stays tutoyé. The outdated narrator3 line remains removed. 19 files / 160
+> tests pass.
+>
+> > > **v10.12 — Ending line cleanup.** Removed narrator3 (`Et tout le monde vécut heureux, avec un
+> accès Excel partagé.`) from the ending script and i18n; the vows now go straight from the
+> mayor's declaration and celebration hops to the smile/photo line. Restored the mayor's line to
+> tutoiement (`Je te déclare uni à Camille…`) to match the project dialogue rule and test.
+> 19 files / 160 tests pass.
+>
+> > **v10.11 — Red-eye-prevention double flash.** The `flash` step now fires two successive pulses
+> on the same overlay: a very quick pre-flash (25ms rise, 20ms hold, 70ms fall), an 85ms dark gap,
+> then the longer main flash (≤70ms rise, ≤60ms hold, remaining fall; total 420ms). Same skip-safe
+> cleanup. Runtime-sampled the ending transition: overlay peaked at 1.0, fell to 0 for ~90ms,
+> then peaked again at 1.0 before the white-bordered photo dropped in; zero errors. 19 files /
+> 160 tests pass.
+>
+> > **v10.10 — White-bordered photo print reveal.** The photo step no longer fades a full-screen
+> image over a dark band. After the flash, the live scene dims (72% navy overlay) and a classic
+> white-bordered print drops in: 332×210 card with 7px white borders, 24px bottom caption margin
+> and soft drop shadow; photo area 318×178.97 (linear filtered); caption `The End` (11px plum bold)
+> and `Merci d’avoir joué !` (7px muted purple) fade in on the white margin after the card settles.
+> Animation: starts 34px above target, scale 0.82, rotation −8°, alpha 0 → 720ms `Back.easeOut`
+> drop/settle to centre (y=108), scale 1, rotation 0 with soft bounce; frame fades in 180ms and
+> captions fade in with 340ms delay. Runtime-verified starting state, settled card, and the final
+> print; zero errors. 19 files / 160 tests pass.
+>
+> > **v10.9 — Photo flash.** Added a `flash` cutscene step and a CutsceneScene `flash()` helper: a
+> warm-white full-screen overlay at depth 130 rises in ≤70ms, holds ≤60ms, then fades out in the
+> remaining duration (default/total 420ms). The ending plays it after the 900ms dialogue-free live
+> tableau and immediately before the `photo` step, so the photo camera "fires" then reveals The
+> End picture. Skip/cancel destroys the overlay cleanly. Runtime-verified the flash reaches alpha 1
+> with the photo not yet created, then the wedding photo becomes fully opaque; zero errors. 19
+> files / 160 tests pass.
+>
+> > **v10.8 — Couple pulled back to Alien's level.** Beuz and Camille moved from (121.6,262.4 × y=180,
+> scale 3) to y=142.5 and scale 2.4, the same baseline as Alien and a little further back, so
+> their whole faces, outfits and shoes fit above the dialogue box during every line while they
+> stay the largest figures flanking the mayor. Runtime-verified during La Blondasse's final line:
+> all 14 characters remain clearly visible; zero errors. 19 files / 160 tests pass.
+>
+> > **v10.7 — Ending guest rows unbunched.** Guests are now scale `1` in three 18px-spaced,
+> horizontally staggered rows so every guest is fully readable above the dialogue box and no face
+> sits behind another guest: left (pierre 15,98 · gri 48,98 · math 31,116 · fredo 64,116 · jojo
+> 47,134); right (ana 334,98 · alex 366,98 · yannick 322,116 · blondasse 350,134). Back/mid/front
+> depths remain 16/17/18. Runtime-verified with the dialogue box visible during La Blondasse's
+> final line: Gri, Math, Fredo, Jojo, Ana, Alex, Yannick and all main cast faces are clearly
+> visible, Blondasse still enters last, and the live tableau hands off to The End photo; zero
+> errors. 19 files / 160 tests pass.
+>
+> > **v10.6 — Ending readability and culprit order.** Pulled the ending tableau back from the
+> photo's foreground framing so every face stays above the dialogue box top (y=136): Beuz/Camille
+> scale 3 at y=180, mayor 2.4 at y=142, Alien 1.02 at y=142.5, guests scale 1.2 in three rows
+> (back y=110, mid y=122, front y=134) at the photo's left/right x positions, podium 1.4 at y=154.
+> Culprit entrance order is now Alex → Ana → Yannick → **La Blondasse last** (narrator apology
+> line plays as Alex arrives; Blondasse's apology closes the sequence before narrator2). Runtime-
+> verified via screenshot with the dialogue box visible during La Blondasse's line: all 14 faces
+> and every guest row remain visible above the box; Blondasse entered after the other three; zero
+> errors. 19 files / 160 tests pass.
+>
+> > **v10.5 — Ending cast walks straight into the photo layout.** Removed the final gather tweens:
+> Beuz, Camille, the mayor, the podium and Alien are placed in their exact wedding-photo poses from
+> the first frame; every guest now enters from the nearest edge and walks directly to their final
+> photo slot at photo scale/depth. Allies enter from the left one at a time (math, jojo, fredo,
+> pierre, gri) and the four culprits enter from the right strictly one by one (blondasse, alex,
+> ana, yannick), each speaking after arriving; there is no group entrance and no resizing or
+> repositioning afterwards. The dialogue box hides before each entrance so every walk-in is
+> visible, and the final photo step still follows a short dialogue-free hold of the exact live
+> tableau. Runtime-verified Blondasse's solo entrance, all 14 actor positions in the final lineup,
+> and the opaque photo hand-off; zero errors. 19 files / 160 tests pass.
+>
+> > **v10.4 — Ending live tableau matches the wedding photo.** Added a `hideDialogue` cutscene
+> step and a final gather sequence: after the smile line the dialogue box hides, the whole cast
+> (plus Alien as front-centre ring bearer) tweens into the exact coordinates and scales used in
+> `docs/wedding-scene.svg`, holds the live tableau for 900 ms, then The End photo fades over it.
+> Coordinates come straight from the SVG placements: stage = source / 6.25 (`2400→384`),
+> sprite scale = SVG scale × 1.6 (e.g. Beuz 760,1265 ×2.2 → 121.6,202.4 ×3.52; Camille
+> 1640,1265 ×2.2 → 262.4,202.4 ×3.52; maire 1200,975 ×1.8 → 192,156 ×2.88; alien 1200,1318
+> ×1.02 → 192,210.88 ×1.632; guests at 20.8–363.2 ×1.472 in three depth-sorted rows). Runtime-
+> verified the live gathered pose and the photo hand-off; zero errors. 19 files / 160 tests pass.
+>
+> > **v10.3 — Wedding photo “The End” finale.** Copied the generated `docs/wedding-scene-photo.png`
+> (1672×941) to `src/assets/wedding-scene-photo.png`, preloaded it in BootScene as texture
+> `wedding-photo` and added a new `photo` cutscene step type (`PhotoStep`). CutsceneScene shows it
+> full-screen with linear filtering above the actors, together with a bottom dark band, gold
+> `The End` title and `Merci d’avoir joué !` subtitle; the dialogue box is hidden. The ending
+> script now adds the line `Tout le monde se serre devant l’objectif… Un grand sourire pour la photo !`
+> after the narrator's closing line, then runs the photo step for 4.2 s before the final fade-out.
+> Runtime-verified the ending cutscene reaches the photo step (texture present, 384×216 logical
+> full-screen, photo alpha 1, title/subtitle visible, dialogue hidden) and captured the final card;
+> zero errors. Tests assert the smile line and photo step; 19 files / 160 tests pass.
+>
+> > **v10.2 — Bubbles bounce once before exploding.** Bubbles now carry a `bounces` counter
 > (initialized to 0) and the projectile/solids collider only pops them from the second impact
 > onward: the first solid contact increments `bounces` to 1 and lets the Arcade bounce
 > (increased from 0.35 to 0.5) play; the next solid contact calls `popBubble`. Touching Beuz or
@@ -830,7 +924,7 @@ Language: French (all in-game text)
 > **v6.15 — Everybody tutoie in all cutscenes.** Removed every vouvoiement from cutscene dialogue:
 > Gri and Yannick tutoient Beuz, Alex tutoie Beuz ("Tes petits imprévus… ta défaite"), La Blondasse
 > no longer says "votre mariage", Camille tutoie Gri and invites him ("Tu viens avec nous, Gri ?"),
-> Beuz tutoie Gri, the mayor tutoie the groom ("Je te déclare uni à Camille…"), and the note/Gantt
+> Beuz tutoie Gri, and the note/Gantt
 > lines avoid formal address ("Rends-toi à Châteaubriant !", "On arrête tout !", "Et voici le
 > diagramme de Gantt…"). Added a test scanning every cutscene `say` line for vous/votre/vos and
 > formal imperative forms.

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import weddingPhotoUrl from '../assets/wedding-scene-photo.png';
 import { registerAnimations } from '../art/animations';
 import { generateBackdropTextures } from '../art/backdrops';
 import { generateCutsceneTextures } from '../art/cutsceneArt';
@@ -15,6 +16,10 @@ import { parseRouteHash } from '../ui/routes';
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('BootScene');
+  }
+
+  preload(): void {
+    this.load.image('wedding-photo', weddingPhotoUrl);
   }
 
   create(): void {

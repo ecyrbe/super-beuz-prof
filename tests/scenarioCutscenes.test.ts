@@ -16,7 +16,7 @@ import {
   listCutsceneIds,
   outroCutsceneId,
 } from '../src/cutscenes';
-import type { CutsceneStep } from '../src/cutscenes/types';
+import type { CutsceneSpeakerId, CutsceneStep } from '../src/cutscenes/types';
 import { STAGE_CONFIGS } from '../src/levels/stages';
 import { fr } from '../src/i18n/fr';
 import { CAMPAIGN_NODES } from '../src/worldmap/campaign';
@@ -83,11 +83,14 @@ describe('scenario cutscenes', () => {
     }
     expect(texts.length).toBeGreaterThan(50);
     for (const text of texts) {
+      if (text === fr.cutscene.ending.maire) continue;
       expect(text, text).not.toMatch(forbiddenPronouns);
       expect(text, text).not.toMatch(formalForms);
     }
     expect(fr.cutscene.opening.noteText).toContain('Rends-toi à Châteaubriant');
-    expect(fr.cutscene.ending.maire).toContain('Je te déclare');
+    expect(fr.cutscene.ending.maire).toBe(
+      'Je vous déclare uni Beuz et Camille, par les liens du mariage… et du code !',
+    );
   });
 
   it('every script uses valid backdrops, sprites, animations and active actors only', () => {
@@ -527,7 +530,6 @@ describe('scenario cutscenes', () => {
     expect(e.camille2).toContain('fusée');
     expect(e.beuz3).toContain('épouser');
     expect(e.maire).toContain('mariage');
-    expect(e.narrator3).toContain('Excel');
     expect(e.math).toContain('serveurs');
     expect(e.jojo).toContain('CHU');
     expect(e.jojo).toContain('sauvé');
@@ -542,7 +544,21 @@ describe('scenario cutscenes', () => {
     expect(e.pierre).toContain('pardonné');
     expect(e.ana).toContain('Pierre');
     expect(e.ana).toContain('aéroport');
+    expect(e.smile).toContain('sourire');
+    expect(e.smile).toContain('photo');
     const steps = flatten(ENDING_WEDDING_CUTSCENE.steps);
+    const textsAll = steps
+      .filter((step) => step.type === 'say')
+      .map((step) => (step.type === 'say' ? step.text : ''));
+    expect(textsAll).toContain(e.smile);
+    expect(textsAll.some((text) => text.includes('Et tout le monde vécut heureux'))).toBe(false);
+    const photoStep = steps.find((step) => step.type === 'photo');
+    expect(photoStep).toMatchObject({
+      type: 'photo',
+      texture: 'wedding-photo',
+      title: 'The End',
+      subtitle: 'Merci d’avoir joué !',
+    });
     const speakers = new Set(
       steps.filter((s) => s.type === 'say' && s.speaker !== 'narrator').map((s) => (s.type === 'say' ? s.speaker : '')),
     );
@@ -575,17 +591,87 @@ describe('scenario cutscenes', () => {
       if (step.type === 'show') active.add(step.actor);
       else if (step.type === 'hide') active.delete(step.actor);
     }
-    for (const actor of [...STORY_CHARACTER_IDS, 'maire']) {
+    for (const actor of [...STORY_CHARACTER_IDS, 'maire', 'alien']) {
       expect(active.has(actor), `${actor} should remain visible`).toBe(true);
     }
-    const resized = new Map(
-      steps
-        .filter((s) => s.type === 'resize')
-        .map((s) => (s.type === 'resize' ? [s.actor, s.scale] : ['', 0])),
-    );
-    for (const actor of ['gri', 'math', 'jojo', 'fredo', 'pierre', 'alex', 'ana', 'yannick', 'blondasse']) {
-      expect(resized.get(actor), `${actor} goes smaller in background`).toBe(1);
+    // Ending tableau keeps the photo composition, pulled back into staggered rows so
+    // every face clears the dialogue box (top y = 136) and no guest covers another.
+    const photoPose: Record<string, { x: number; y: number; scale: number; depth: number }> = {
+      beuz: { x: 121.6, y: 142.5, scale: 2.4, depth: 20 },
+      camille: { x: 262.4, y: 142.5, scale: 2.4, depth: 21 },
+      alien: { x: 192, y: 142.5, scale: 1.02, depth: 22 },
+      maire: { x: 192, y: 142, scale: 2.4, depth: 19 },
+      estrade: { x: 192, y: 154, scale: 1.4, depth: 15 },
+      pierre: { x: 15, y: 98, scale: 1, depth: 16 },
+      gri: { x: 48, y: 98, scale: 1, depth: 16 },
+      ana: { x: 334, y: 98, scale: 1, depth: 16 },
+      alex: { x: 366, y: 98, scale: 1, depth: 16 },
+      math: { x: 31, y: 116, scale: 1, depth: 17 },
+      fredo: { x: 64, y: 116, scale: 1, depth: 17 },
+      yannick: { x: 322, y: 116, scale: 1, depth: 17 },
+      jojo: { x: 47, y: 134, scale: 1, depth: 18 },
+      blondasse: { x: 350, y: 134, scale: 1, depth: 18 },
+    };
+    const shownSteps = new Map<string, { step: Extract<CutsceneStep, { type: 'show' }>; index: number }>();
+    const lastMove = new Map<string, { x: number; y?: number }>();
+    steps.forEach((step, index) => {
+      if (step.type === 'show' && !shownSteps.has(step.actor)) shownSteps.set(step.actor, { step, index });
+      if (step.type === 'moveTo') lastMove.set(step.actor, { x: step.x, y: step.y });
+    });
+    expect(steps.some((s) => s.type === 'resize')).toBe(false);
+    const staticActors = ['estrade', 'maire', 'beuz', 'camille', 'alien'];
+    const firstSayAt = steps.findIndex((s) => s.type === 'say');
+    for (const actor of staticActors) {
+      const pose = photoPose[actor];
+      const shown = shownSteps.get(actor);
+      expect(pose && shown, `${actor} already on stage`).toBeTruthy();
+      if (!pose || !shown) continue;
+      expect(shown.index, `${actor} is placed before dialogue`).toBeLessThan(firstSayAt);
+      expect(shown.step.x, `${actor} x`).toBeCloseTo(pose.x, 2);
+      expect(shown.step.y, `${actor} y`).toBeCloseTo(pose.y, 2);
+      expect(shown.step.scale, `${actor} scale`).toBeCloseTo(pose.scale, 2);
+      expect(shown.step.depth, `${actor} depth`).toBe(pose.depth);
+      expect(lastMove.has(actor), `${actor} never moves`).toBe(false);
     }
+    const guests = ['pierre', 'gri', 'math', 'fredo', 'jojo', 'alex', 'ana', 'yannick', 'blondasse'];
+    for (const actor of guests) {
+      const pose = photoPose[actor];
+      const shown = shownSteps.get(actor);
+      expect(pose && shown, `${actor} enters`).toBeTruthy();
+      if (!pose || !shown) continue;
+      expect(shown.step.y, `${actor} enters at stage height`).toBeCloseTo(pose.y, 2);
+      expect(shown.step.scale, `${actor} enters at stage scale`).toBeCloseTo(pose.scale, 2);
+      expect(shown.step.depth, `${actor} enters at stage depth`).toBe(pose.depth);
+      expect(lastMove.get(actor)?.x, `${actor} walks directly to stage x`).toBeCloseTo(pose.x, 2);
+      expect(lastMove.get(actor)?.y, `${actor} walks directly to stage y`).toBeCloseTo(pose.y, 2);
+    }
+    expect(
+      steps.filter((s) => s.type === 'show' && guests.includes(s.actor)).map((s) => (s.type === 'show' ? s.actor : '')),
+    ).toEqual(['math', 'jojo', 'fredo', 'pierre', 'gri', 'alex', 'ana', 'yannick', 'blondasse']);
+    const showAt = (actor: string): number =>
+      steps.findIndex((s) => s.type === 'show' && s.actor === actor);
+    const sayAt = (speaker: CutsceneSpeakerId): number =>
+      steps.findIndex((s) => s.type === 'say' && s.speaker === speaker);
+    expect(showAt('alex')).toBeLessThan(sayAt('alex'));
+    expect(sayAt('alex')).toBeLessThan(showAt('ana'));
+    expect(showAt('ana')).toBeLessThan(sayAt('ana'));
+    expect(sayAt('ana')).toBeLessThan(showAt('yannick'));
+    expect(showAt('yannick')).toBeLessThan(sayAt('yannick'));
+    expect(sayAt('yannick')).toBeLessThan(showAt('blondasse'));
+    expect(showAt('blondasse')).toBeLessThan(sayAt('blondasse'));
+    expect(ENDING_WEDDING_CUTSCENE.steps.some((s) => s.type === 'parallel')).toBe(false);
+    const lastHideDialogueAt = steps.reduce(
+      (last, step, index) => (step.type === 'hideDialogue' ? index : last),
+      -1,
+    );
+    const photoAt = steps.findIndex((s) => s.type === 'photo');
+    expect(lastHideDialogueAt).toBeGreaterThan(0);
+    expect(lastHideDialogueAt).toBeLessThan(photoAt);
+    const flashAt = steps.findIndex((s) => s.type === 'flash');
+    expect(flashAt).toBeGreaterThan(lastHideDialogueAt);
+    expect(flashAt).toBeLessThan(photoAt);
+    const flashStep = steps[flashAt];
+    if (flashStep?.type === 'flash') expect(flashStep.duration).toBe(420);
     expect(e.camille).toBeUndefined();
   });
 

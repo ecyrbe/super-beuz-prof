@@ -10,6 +10,7 @@ import type {
   HideStep,
   HopStep,
   MoveToStep,
+  PhotoStep,
   PlayStep,
   ResizeStep,
   SetBackdropStep,
@@ -20,6 +21,7 @@ import { fr } from '../i18n/fr';
 import { loadSave, markCutsceneSeen, writeSave } from '../systems/SaveSystem';
 import { drawPixelPanel } from '../ui/panels';
 import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
+import { VIEW_H, VIEW_W } from '../config/constants';
 
 const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
@@ -300,6 +302,15 @@ export class CutsceneScene extends Phaser.Scene {
       case 'shake':
         await this.shake(step.duration ?? 250, step.intensity ?? 0.008);
         break;
+      case 'hideDialogue':
+        this.dialogueContainer.setVisible(false);
+        break;
+      case 'flash':
+        await this.flash(step.duration ?? 420);
+        break;
+      case 'photo':
+        await this.showPhoto(step);
+        break;
       case 'parallel':
         await Promise.all(step.steps.map((subStep) => this.executeStep(subStep)));
         break;
@@ -533,6 +544,116 @@ export class CutsceneScene extends Phaser.Scene {
       const tween = this.tweens.add({ ...config, onComplete: finish });
       this.cancellers.push(cancel);
     });
+  }
+
+  private async flash(duration = 420): Promise<void> {
+    const overlay = this.add
+      .rectangle(0, 0, VIEW_W, VIEW_H, 0xfffdf2, 1)
+      .setOrigin(0, 0)
+      .setDepth(130)
+      .setAlpha(0);
+    const quickRise = 25;
+    const quickHold = 20;
+    const quickFall = 70;
+    const gap = 85;
+    const rise = Math.min(70, duration * 0.2);
+    const hold = Math.min(60, duration * 0.15);
+    const fall = Math.max(80, duration - rise - hold);
+    try {
+      await this.tweenAsync({ targets: overlay, alpha: 1, duration: quickRise, ease: 'Quad.out' });
+      await this.wait(quickHold);
+      await this.tweenAsync({ targets: overlay, alpha: 0, duration: quickFall, ease: 'Quad.in' });
+      await this.wait(gap);
+      await this.tweenAsync({ targets: overlay, alpha: 1, duration: rise, ease: 'Quad.out' });
+      await this.wait(hold);
+      await this.tweenAsync({ targets: overlay, alpha: 0, duration: fall, ease: 'Quad.in' });
+    } finally {
+      overlay.destroy();
+    }
+  }
+
+  private async showPhoto(step: PhotoStep): Promise<void> {
+    this.dialogueContainer.setVisible(false);
+    if (!this.textures.exists(step.texture)) {
+      await this.wait(step.holdMs ?? 3600);
+      return;
+    }
+    this.textures.get(step.texture).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    const photoW = 318;
+    const photoH = (photoW * 941) / 1672;
+    const border = 7;
+    const cardW = photoW + border * 2;
+    const cardH = 210;
+    const targetY = (VIEW_H - cardH) / 2 + cardH / 2;
+    const top = -cardH / 2;
+    const captionY = top + border + photoH;
+
+    const shadow = this.add.rectangle(3, 5, cardW, cardH, 0x0d111a, 0.55);
+    const frame = this.add
+      .rectangle(0, 0, cardW, cardH, 0xfffdf8, 1)
+      .setStrokeStyle(1, 0xd6cbb4, 1);
+    const photo = this.add
+      .image(-cardW / 2 + border, top + border, step.texture)
+      .setOrigin(0, 0)
+      .setDisplaySize(photoW, photoH);
+    const title = step.title
+      ? this.add
+          .text(0, captionY + 1, step.title, {
+            fontFamily: FONT_SANS,
+            fontSize: '11px',
+            fontStyle: 'bold',
+            color: '#2b2140',
+          })
+          .setOrigin(0.5, 0)
+          .setAlpha(0)
+      : null;
+    const subtitle = step.subtitle
+      ? this.add
+          .text(0, captionY + 14.5, step.subtitle, {
+            fontFamily: FONT_SANS,
+            fontSize: '7px',
+            fontStyle: 'bold',
+            color: '#6b6388',
+          })
+          .setOrigin(0.5, 0)
+          .setAlpha(0)
+      : null;
+    const card = this.add
+      .container(VIEW_W / 2, targetY - 34)
+      .setDepth(110)
+      .setAlpha(0)
+      .setScale(0.82)
+      .setRotation(-0.14);
+    card.add([shadow, frame, photo, ...(title ? [title] : []), ...(subtitle ? [subtitle] : [])]);
+
+    const dim = this.add
+      .rectangle(0, 0, VIEW_W, VIEW_H, 0x0d111a, 1)
+      .setOrigin(0, 0)
+      .setDepth(100)
+      .setAlpha(0);
+    this.tweens.add({ targets: dim, alpha: 0.72, duration: 320, ease: 'Sine.easeOut' });
+    this.tweens.add({
+      targets: card,
+      y: targetY,
+      scaleX: 1,
+      scaleY: 1,
+      rotation: 0,
+      duration: 720,
+      ease: 'Back.easeOut',
+    });
+    this.tweens.add({ targets: card, alpha: 1, duration: 180, ease: 'Sine.easeOut' });
+    const captions = [title, subtitle].filter((text): text is Phaser.GameObjects.Text => text !== null);
+    if (captions.length > 0) {
+      this.tweens.add({
+        targets: captions,
+        alpha: 1,
+        duration: 300,
+        delay: 340,
+        ease: 'Sine.easeOut',
+      });
+    }
+    await this.wait(900);
+    await this.wait(step.holdMs ?? 3600);
   }
 
   private shake(duration: number, intensity: number): Promise<void> {
