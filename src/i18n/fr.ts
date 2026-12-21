@@ -350,7 +350,7 @@ export const fr = {
       bank: {
         narrator: 'Paris. Beuz découvre que son compte en banque a été vidé à la Société Générale.',
         fredo: 'Quelqu’un a vidé ton compte, Beuz… Tu as une idée de qui a fait le coup ?',
-        beuz: 'Je soupçonne La Blondasse : elle a enlevé Camille et rêve de me ruiner… Je vais suivre la piste jusqu’à La Défense !',
+        beuz: 'Je soupçonne La Blondasse : il a enlevé Camille et rêve de me ruiner… Je vais suivre la piste jusqu’à La Défense !',
       },
       datacenter: {
         narrator: 'Paris, centre de données. Fredo examine les serveurs pour retrouver la trace du virement.',
@@ -379,7 +379,7 @@ export const fr = {
       },
       chu: {
         narrator: 'CHU de Nantes. Jojo accueille Beuz près des blocs opératoires.',
-        jojo: 'Beuz ! Alex a piraté les blocs opératoires… et elle a entraîné Yannick dans son délire !',
+        jojo: 'Beuz ! Alex a piraté les blocs opératoires…',
         yannick: 'Je vais t’accompagner, professeur… pour être sûr que tout se passe comme prévu.',
         beuz: 'Reste où tu es, Yannick. Je me méfie des assistants trop serviables.',
       },
@@ -432,7 +432,7 @@ export const fr = {
         narrator: 'Le Bouclier Gantt s’effondre. Alex baisse les bras.',
         alex1: 'Mon Gantt… avait trois sprints de retard…',
         jojo: 'Alex… Comment as-tu pu t’allier à La Blondasse ?',
-        alexReponse: 'Elle m’avait promis une promotion… Pardon, Jojo.',
+        alexReponse: 'Il m’avait promis un super template Gantt fait avec Excel… Pardon, Jojo.',
         beuzDemande: 'Alex ! Où est Camille ? Dis-moi où elle se trouve !',
         alexLieu: 'Camille est à Châteaubriant, dans les toilettes… euh, le trône !',
         jojoPardon: 'Je te pardonne, Alex. Tu as fait une grave erreur, mais tu vas m’aider à réparer le CHU.',
