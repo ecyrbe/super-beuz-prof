@@ -1,12 +1,61 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v9.1 — Kind reassignment (airport/city terraces, amphi/castel classic, WC machines 270 cols with 3 shuttles + 3 orbiters) + boss-safe terrace arena
+Status: v9.6 — Narrower 2-tile Blondasse refuge in middle-right (y=214) leaving far-right jump/drop space
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
-> **v9.1 — Level-kind reassignment + WC machines gauntlet.** Stage kinds now: airport **terraces**
+> **v9.6 — Refuge narrowed and moved off the wall.** The refuge is now 2 tiles wide
+> (`mech-platform-wc-48x8`, 48×8 px) at arena offsets 12–13: left=arenaLeft+288, right=
+> arenaLeft+336, top y=214 (unchanged), leaving 48 px of open floor/air between its right edge
+> and the arena wall so Beuz can drop/jump to the far right onto La Blondasse. It remains clear
+> of the goal flag banner. Runtime-verified: full jump underneath lands at y=214 grounded,
+> walking off the right edge lands on the arena floor at x=6467 with 13 px to the wall, and a
+> phase-2 charge puts La Blondasse at x=6450 (beyond the platform's right edge, visual top 225 /
+> body top 240.8 below platform bottom 222) while Beuz on the refuge keeps super/lives with no
+> hurt. 158 tests pass.
+>
+> > **v9.5 — Higher thin refuge; Blondasse passes underneath.** Replaced the 24 px tile refuge with
+> a custom `mech-platform-wc-96x8` thin platform (4 tiles wide, 8 px thick) at top y=214 / bottom
+> y=222, still at arena offsets 12–15 (left=arenaLeft+288, right=arenaLeft+384, 12 px right of
+> the goal and fully clear of the flag banner). Removed `constrainBlondasseAtRefuge()`: she is
+> no longer blocked and her phase-2 charge passes all the way under the platform (runtime x=6450,
+> visual top y=225, body top y=240.8, both below the platform bottom y=222). The one-way collider
+> still lets Beuz jump through from below and land on top (full jump lands grounded at y=214)
+> while her charge does not touch him (super/lives unchanged, no hurt). 158 tests pass.
+>
+> > **v9.4 — Refuge raised one tile.** The one-way refuge now sits at row 9 (tile centers
+> y=228, top surface y=216 — 72 px above the arena floor instead of 48 px), still at offsets
+> 12–15 on the far right. A full jump from the ground below passes through and lands on top
+> (grounded at y=216); La Blondasse remains clamped at x=arenaLeft+260 with her right edge at
+> the platform edge (arenaLeft+288) and a phase-2 charge still leaves Beuz untouchable on the
+> refuge. Runtime-verified with the full-jump and phase-2-charge checks; zero errors.
+>
+> > **v9.3 — Refuge repositioned + solid barrier for La Blondasse.** The one-way platform is now
+> 4 tiles wide at arena offsets 12–15 (cols 266–269, tile centers x=arenaLeft+300/324/348/372,
+> row 10 → top surface y=240), fully to the right of the goal flag; it was previously at offsets
+> 8–10 and hidden behind the flag banner. New `constrainBlondasseAtRefuge()` clamps La Blondasse's
+> x after each Boss update to `arenaLeft + 12*TILE - sprite.displayWidth/2` (≈arenaLeft+260 for her
+> 56 px sprite) and syncs her body, so her phase-2 charge stops with her right edge exactly at
+> the platform's left edge (arenaLeft+288) and she can no longer pass through it. Runtime-verified:
+> 4 refuge tiles x=6396/6420/6444/6468 y=252 with one-way colliders, full jump from underneath
+> lands at y=240, and a full phase-2 charge leaves her clamped at x=6356 (displayRight=6384 =
+> platformLeft) while Beuz on the platform keeps super/lives and no hurt; zero errors. 158 tests
+> pass.
+>
+> > **v9.2 — La Blondasse charge refuge platform.** `setupBossArena` now adds a 3-tile-wide one-way
+> platform on the right side of the final boss arena (offsets 8–10 from `arenaLeft`, row 9: tile
+> centers y=228, top surface y=216; visual tile `levelTileKey(theme,'platform')`, depth −0.5).
+> Its static bodies have `checkCollision.down/left/right = false` and `up = true` with a player
+> collider, so Beuz can jump up through it from the ground and land on top, then is 25 px above
+> La Blondasse's charge hitbox (boss body top ≈241). It exists only while the boss fight arena
+> is set up (returning after victory skips setup). Runtime-verified WC boss arena: tiles at
+> x=6300/6324/6348 y=228, full jump from underneath lands at y=216 grounded, and during a
+> phase-2 charge (boss x moving to 6213 while player stays at y=216) power/lives/hurt remain
+> untouched; zero errors. 18 files / 158 tests pass.
+>
+> > **v9.1 — Level-kind reassignment + WC machines gauntlet.** Stage kinds now: airport **terraces**
 > (boss Ana), city **terraces** (boss Yannick), amphi **classic** (sky 1), castel **classic** (sky 2),
 > WC **machines** (boss La Blondasse, width 270, up from 206). `generateTerracesStage` now
 > supports boss acts: last 18-column segment is forced flat at row 12 and reserved as the boss

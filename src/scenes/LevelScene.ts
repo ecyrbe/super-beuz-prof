@@ -3040,6 +3040,23 @@ export class LevelScene extends Phaser.Scene {
     if (!bossId || this.run.bossDefeated) return;
     this.arenaLeft = this.worldW - VIEW_W;
     this.arenaGroundY = this.worldH - 2 * TILE;
+    if (bossId === 'blondasse') {
+      const refugeWidth = 2 * TILE;
+      const refugeHeight = 8;
+      const refugeTop = 214;
+      const refugeTexture = this.ensurePlatformTexture(refugeWidth, refugeHeight);
+      const refuge = this.physics.add.staticImage(
+        this.arenaLeft + 12 * TILE + refugeWidth / 2,
+        refugeTop + refugeHeight / 2,
+        refugeTexture,
+      );
+      refuge.setDepth(-0.5);
+      const refugeBody = refuge.body as Phaser.Physics.Arcade.StaticBody;
+      refugeBody.checkCollision.down = false;
+      refugeBody.checkCollision.left = false;
+      refugeBody.checkCollision.right = false;
+      this.physics.add.collider(this.player, refuge);
+    }
 
     this.bossProjectiles = this.physics.add.group({ allowGravity: true });
     this.bossFalling = this.physics.add.group({ allowGravity: true });
