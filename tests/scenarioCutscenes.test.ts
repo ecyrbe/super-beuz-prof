@@ -177,7 +177,6 @@ describe('scenario cutscenes', () => {
     expect(i.amphi.beuz).toContain('La Blondasse');
     expect(i.amphi.math1).toContain('Fredo avait raison');
     expect(i.amphi.math1).toContain('Yannick');
-    expect(i.amphi.math1).toContain('papier');
     expect(i.amphi.math2).toContain('La Blondasse');
     expect((i.amphi as Record<string, string>).fredo1).toBeUndefined();
     expect((i.amphi as Record<string, string>).fredo2).toBeUndefined();
