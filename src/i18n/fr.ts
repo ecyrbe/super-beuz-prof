@@ -159,8 +159,8 @@ export const fr = {
     cityZoomLabel: 'Zoom ville',
     lockedHint: 'Terminez d’abord : ',
     bossMysteryDesc: 'Un boss mystérieux garde ce niveau. Bats-le pour découvrir qui se cache derrière !',
-    navHintOverview: '← → Choisir  ·  Entrée Entrer  ·  Échap Titre',
-    navHintCity: '← → Choisir  ·  Entrée Jouer  ·  Échap France',
+    navHintOverview: '←→↑↓ Choisir  ·  Entrée Entrer  ·  Échap Titre',
+    navHintCity: '←→↑↓ Choisir  ·  Entrée Jouer  ·  Échap France',
     cities: {
       bourg: {
         name: 'Bourg-en-Bresse',

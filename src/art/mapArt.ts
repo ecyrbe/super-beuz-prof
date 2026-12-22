@@ -132,25 +132,6 @@ function drawFranceMap(ctx: Ctx, w: number, h: number): void {
   ctx.fillStyle = sea;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
-  ctx.lineWidth = 0.75;
-  ctx.lineCap = 'round';
-  for (let row = 0; row < 12; row++) {
-    const y = 12 + row * 19;
-    for (let col = 0; col < 10; col++) {
-      const x = 6 + col * 42 + (row % 2) * 20;
-      if (x > w - 14) continue;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + 4, y - 1.6, x + 8, y);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + 12, y + 5);
-      ctx.quadraticCurveTo(x + 15, y + 3.6, x + 18, y + 5);
-      ctx.stroke();
-    }
-  }
-
   // Neighbouring countries: neutral grey so France stands out.
   const neighbourFill = ctx.createLinearGradient(0, 0, 0, h);
   neighbourFill.addColorStop(0, '#e4e6ed');
@@ -288,6 +269,74 @@ function drawFranceMap(ctx: Ctx, w: number, h: number): void {
 
   drawCompass(ctx, 22, 124);
 }
+
+export interface MapWaveMark {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  phase: number;
+}
+
+function pointInPolygon(x: number, y: number, polygon: MapPolygon): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i];
+    const [xj, yj] = polygon[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function isLandAt(x: number, y: number): boolean {
+  if (GEO_FRANCE.some((polygon) => pointInPolygon(x, y, polygon))) return true;
+  return GEO_NEIGHBOURS.some((country) =>
+    country.polygons.some((polygon) => pointInPolygon(x, y, polygon)),
+  );
+}
+
+function isOpenSea(cx: number, cy: number, halfW: number, halfH: number): boolean {
+  if (cx - halfW < 0 || cx + halfW > MAP_WORLD.width) return false;
+  if (cy - halfH < 0 || cy + halfH > MAP_WORLD.height) return false;
+  for (const fx of [-1, -0.5, 0, 0.5, 1]) {
+    for (const fy of [-1, 0, 1]) {
+      if (isLandAt(cx + fx * halfW, cy + fy * halfH)) return false;
+    }
+  }
+  return true;
+}
+
+export const MAP_WAVE_MARKS: readonly MapWaveMark[] = (() => {
+  const marks: MapWaveMark[] = [];
+  for (let row = 0; row < 12; row++) {
+    const y = 12 + row * 19;
+    for (let col = 0; col < 10; col++) {
+      const x = 6 + col * 42 + (row % 2) * 20;
+      if (x > MAP_WORLD.width - 14) continue;
+      if (isOpenSea(x + 4, y - 1, 5.5, 2.5)) {
+        marks.push({
+          x,
+          y,
+          width: 8,
+          height: 1.6,
+          phase: row * 0.73 + col * 0.51,
+        });
+      }
+      if (isOpenSea(x + 15, y + 4.3, 4, 2)) {
+        marks.push({
+          x: x + 12,
+          y: y + 5,
+          width: 6,
+          height: 1.4,
+          phase: row * 0.91 + col * 0.67 + 1.7,
+        });
+      }
+    }
+  }
+  return marks;
+})();
 
 export function generateMapTextures(scene: Phaser.Scene): void {
   if (scene.textures.exists(MAP_BG_TEXTURE)) return;

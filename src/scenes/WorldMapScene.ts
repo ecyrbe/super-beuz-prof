@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MAP_BG_TEXTURE } from '../art/mapArt';
+import { MAP_BG_TEXTURE, MAP_WAVE_MARKS } from '../art/mapArt';
 import { CHARACTERS } from '../art/sprites';
 import { VIEW_H, VIEW_W } from '../config/constants';
 import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
@@ -40,6 +40,7 @@ import {
   type CityStatus,
 } from '../worldmap/cities';
 import { formatStageCopies, formatStageScore, formatStageTime } from '../worldmap/records';
+import { pickSpatialNeighbor, type SpatialDirection } from '../worldmap/navigation';
 import { buildTitleLogo } from '../ui/titleLogo';
 import { setRoute } from '../ui/routes';
 
@@ -113,6 +114,8 @@ interface MapItemView {
   y: number;
   container: Phaser.GameObjects.Container;
   badge: Phaser.GameObjects.Graphics;
+  pulse?: Phaser.GameObjects.Graphics;
+  pulseTween?: Phaser.Tweens.Tween | null;
   text: Phaser.GameObjects.Text;
   label: Phaser.GameObjects.Text | null;
   titleLogo?: Phaser.GameObjects.Container;
@@ -120,8 +123,10 @@ interface MapItemView {
 }
 
 interface MapKeys {
-  prev: Phaser.Input.Keyboard.Key[];
-  next: Phaser.Input.Keyboard.Key[];
+  left: Phaser.Input.Keyboard.Key[];
+  right: Phaser.Input.Keyboard.Key[];
+  up: Phaser.Input.Keyboard.Key[];
+  down: Phaser.Input.Keyboard.Key[];
   confirm: Phaser.Input.Keyboard.Key[];
   back: Phaser.Input.Keyboard.Key[];
 }
@@ -144,6 +149,7 @@ export class WorldMapScene extends Phaser.Scene {
   private bg!: Phaser.GameObjects.Image;
   private overviewScale = 0.25;
   private bgDim!: Phaser.GameObjects.Graphics;
+  private waves!: Phaser.GameObjects.Graphics;
   private titleText!: Phaser.GameObjects.Text;
   private progressText!: Phaser.GameObjects.Text;
   private infoBadge!: Phaser.GameObjects.Text;
@@ -194,6 +200,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.bgDim = this.add.graphics().setDepth(-9).setAlpha(0);
     this.bgDim.fillStyle(0x1b1440, 0.14);
     this.bgDim.fillRect(0, 0, VIEW_W, VIEW_H);
+    this.waves = this.add.graphics().setDepth(-9.5);
 
     this.pathG = this.add.graphics().setDepth(2);
     this.buildMarker();
@@ -218,8 +225,9 @@ export class WorldMapScene extends Phaser.Scene {
     this.cameras.main.fadeIn(260, 13, 17, 26);
   }
 
-  update(_time: number, delta: number): void {
+  update(time: number, delta: number): void {
     void delta;
+    this.updateWaves(time);
     const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
       list.some((key) => Phaser.Input.Keyboard.JustDown(key));
 
@@ -248,23 +256,67 @@ export class WorldMapScene extends Phaser.Scene {
     }
 
     if (this.mode === 'france') {
-      if (pressed(this.keys.prev)) {
-        this.selectItem('city', Math.max(0, this.selectedCityIndex - 1));
-      } else if (pressed(this.keys.next)) {
-        this.selectItem('city', Math.min(CITIES.length - 1, this.selectedCityIndex + 1));
-      } else if (pressed(this.keys.confirm)) {
+      const direction: SpatialDirection | null = pressed(this.keys.left)
+        ? 'left'
+        : pressed(this.keys.right)
+          ? 'right'
+          : pressed(this.keys.up)
+            ? 'up'
+            : pressed(this.keys.down)
+              ? 'down'
+              : null;
+      if (direction) {
+        this.navigateCities(direction);
+        return;
+      }
+      if (pressed(this.keys.confirm)) {
         this.activate();
       }
       return;
     }
 
     const actCount = CITIES[this.selectedCityIndex].acts.length;
-    if (pressed(this.keys.prev)) {
+    if (pressed(this.keys.left) || pressed(this.keys.up)) {
       this.selectItem('act', Math.max(0, this.selectedActIndex - 1));
-    } else if (pressed(this.keys.next)) {
+    } else if (pressed(this.keys.right) || pressed(this.keys.down)) {
       this.selectItem('act', Math.min(actCount - 1, this.selectedActIndex + 1));
     } else if (pressed(this.keys.confirm)) {
       this.activate();
+    }
+  }
+
+  private navigateCities(direction: SpatialDirection): void {
+    const points = CITIES.map((city, index) => ({ index, x: city.x, y: city.y }));
+    const nextIndex = pickSpatialNeighbor(points, this.selectedCityIndex, direction);
+    if (nextIndex === null || nextIndex === this.selectedCityIndex) return;
+    this.selectItem('city', nextIndex);
+  }
+
+
+  private updateWaves(timeMs: number): void {
+    const g = this.waves;
+    if (!g) return;
+    const zoom = this.bg.scaleX / this.overviewScale;
+    g.setPosition(this.bg.x, this.bg.y).setScale(zoom);
+    g.clear();
+    const t = timeMs / 1000;
+    const segments = 6;
+    for (const wave of MAP_WAVE_MARKS) {
+      const phase = wave.phase;
+      const drift = Math.sin(t * 0.85 + phase) * 1.8;
+      const bob = Math.sin(t * 1.8 + phase * 1.2) * 1.0;
+      const crest = wave.height * (0.85 + 0.15 * Math.sin(t * 2.2 + phase * 0.8));
+      const alpha = 0.28 + 0.18 * (0.5 + 0.5 * Math.sin(t * 1.5 + phase));
+      g.lineStyle(0.8, 0xffffff, alpha);
+      g.beginPath();
+      const ox = wave.x + drift;
+      const oy = wave.y + bob;
+      g.moveTo(ox, oy);
+      for (let i = 1; i <= segments; i++) {
+        const u = i / segments;
+        g.lineTo(ox + wave.width * u, oy - Math.sin(Math.PI * u) * crest);
+      }
+      g.strokePath();
     }
   }
 
@@ -273,8 +325,10 @@ export class WorldMapScene extends Phaser.Scene {
     if (!kb) throw new Error('Clavier indisponible');
     const add = (name: string) => kb.addKey(name);
     this.keys = {
-      prev: [add('LEFT'), add('UP'), add('A'), add('Q'), add('W'), add('Z')],
-      next: [add('RIGHT'), add('DOWN'), add('D'), add('S')],
+      left: [add('LEFT'), add('A'), add('Q')],
+      right: [add('RIGHT'), add('D')],
+      up: [add('UP'), add('W'), add('Z')],
+      down: [add('DOWN'), add('S')],
       confirm: [add('ENTER'), add('SPACE')],
       back: [add('ESC'), add('BACKSPACE')],
     };
@@ -337,19 +391,19 @@ export class WorldMapScene extends Phaser.Scene {
     const ring = this.markerRing;
     const arrow = this.markerArrow;
     ring.clear();
-    const outer = this.mode === 'france' ? 10 : 13;
-    const inner = this.mode === 'france' ? 8 : 11;
-    ring.lineStyle(2.2, 0x2b2140, 0.75);
-    ring.strokeCircle(0, 0, outer);
-    ring.lineStyle(1.4, 0xffd95e, 1);
-    ring.strokeCircle(0, 0, inner);
+    ring.setVisible(this.mode !== 'france');
     arrow.clear();
-    const baseY = this.mode === 'france' ? -23 : -40;
-    const tipY = this.mode === 'france' ? -15 : -31;
-    arrow.fillStyle(0x2b2140, 1);
-    arrow.fillTriangle(-5, baseY, 5, baseY, 0, tipY);
-    arrow.fillStyle(0xffd95e, 1);
-    arrow.fillTriangle(-3, baseY + 2, 3, baseY + 2, 0, tipY + 1);
+    arrow.setVisible(this.mode !== 'france');
+    if (this.mode !== 'france') {
+      ring.lineStyle(2.2, 0x2b2140, 0.75);
+      ring.strokeCircle(0, 0, 13);
+      ring.lineStyle(1.4, 0xffd95e, 1);
+      ring.strokeCircle(0, 0, 11);
+      arrow.fillStyle(0x2b2140, 1);
+      arrow.fillTriangle(-5, -40, 5, -40, 0, -31);
+      arrow.fillStyle(0xffd95e, 1);
+      arrow.fillTriangle(-3, -38, 3, -38, 0, -32);
+    }
   }
 
   private buildHud(): void {
@@ -489,6 +543,8 @@ export class WorldMapScene extends Phaser.Scene {
   private rebuildForMode(): void {
     for (const view of this.views) {
       for (const tween of view.labelTweens) tween.stop();
+      view.pulseTween?.stop();
+      view.pulseTween = null;
       view.container.destroy(true);
     }
     this.views = [];
@@ -547,9 +603,10 @@ export class WorldMapScene extends Phaser.Scene {
     const container = this.add.container(item.x, item.y).setDepth(10);
     const shadow =
       item.kind === 'city'
-        ? this.add.ellipse(0, 5, 16, 4, 0x2b2140, 0.25)
+        ? this.add.ellipse(0, 4, 13, 3, 0x2b2140, 0.22)
         : this.add.ellipse(0, 9, 22, 6, 0x2b2140, 0.22);
     const badge = this.add.graphics();
+    const pulse = item.kind === 'city' ? this.add.graphics() : undefined;
     const text = this.add
       .text(0, 0, '', {
         fontFamily: FONT_SANS,
@@ -558,7 +615,7 @@ export class WorldMapScene extends Phaser.Scene {
         color: '#2b2140',
       })
       .setOrigin(0.5);
-    container.add([shadow, badge, text]);
+    container.add(pulse ? [shadow, pulse, badge, text] : [shadow, badge, text]);
     const labelTweens: Phaser.Tweens.Tween[] = [];
     let label: Phaser.GameObjects.Text | null = null;
     let titleLogo: Phaser.GameObjects.Container | undefined;
@@ -623,6 +680,8 @@ export class WorldMapScene extends Phaser.Scene {
       y: item.y,
       container,
       badge,
+      pulse,
+      pulseTween: null,
       text,
       label,
       titleLogo,
@@ -738,35 +797,32 @@ export class WorldMapScene extends Phaser.Scene {
       const city = CITIES[view.index];
       const status = cityStatus(city, completed);
       const selected = this.mode === 'france' && view.index === this.selectedCityIndex;
-      const ringByCity: Record<CityId, number> = {
-        bourg: 0xffd95e,
-        lyon: 0xff8a3d,
-        paris: 0x58a6ff,
-        nantes: 0x4fd67f,
-        chateaubriant: 0xb48cff,
-      };
-      const ring = ringByCity[city.id] ?? 0xffd95e;
-      const fill =
-        status === 'completed'
-          ? 0xffd95e
-          : status === 'in_progress'
-            ? 0xff6fb0
-            : status === 'locked'
-              ? 0x8b86a8
-              : 0xfff6d8;
-      g.fillStyle(0x1f1830, 0.32);
-      g.fillCircle(0.8, 1.5, 5.6);
-      g.fillStyle(ring, 1);
-      g.fillCircle(0, 0, 4.9);
-      g.fillStyle(fill, 1);
-      g.fillCircle(0, 0, 3.1);
-      if (status === 'in_progress') {
-        g.fillStyle(0x45d9c8, 1);
-        g.fillCircle(0, 0, 1.3);
-      }
-      if (selected) {
-        g.lineStyle(1.2, 0xfff27a, 1);
-        g.strokeCircle(0, 0, 6.1);
+      g.fillStyle(selected ? 0xffe9a8 : 0xfff6d8, 1);
+      g.fillCircle(0, 0, 2.5);
+      if (view.pulse) {
+        view.pulse.clear();
+        view.pulse.fillStyle(selected ? 0xe63946 : 0x6f7890, 1);
+        view.pulse.fillCircle(0, 0, 4.0);
+        if (selected) {
+          view.pulse.lineStyle(0.8, 0x1f1830, 0.85);
+          view.pulse.strokeCircle(0, 0, 4.0);
+          if (!view.pulseTween) {
+            view.pulse.setScale(1);
+            view.pulseTween = this.tweens.add({
+              targets: view.pulse,
+              scaleX: 1.18,
+              scaleY: 1.18,
+              duration: 680,
+              yoyo: true,
+              repeat: -1,
+              ease: 'Sine.easeInOut',
+            });
+          }
+        } else {
+          view.pulseTween?.stop();
+          view.pulseTween = null;
+          view.pulse.setScale(1);
+        }
       }
       view.text.setText('');
       if (view.titleLogo) {
