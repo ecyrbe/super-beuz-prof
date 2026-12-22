@@ -45,7 +45,7 @@ function checkBackdrop(texture: string): boolean {
 }
 
 describe('scenario cutscenes', () => {
-  it('registers the opening, 14 stage intros, 5 boss outros, the rocket outro and the ending', () => {
+  it('registers the opening, 15 stage intros, 6 boss outros, the rocket outro and the ending', () => {
     const ids = listCutsceneIds();
     expect(ids).toContain(OPENING_CUTSCENE_ID);
     expect(ids).toContain(ENDING_CUTSCENE_ID);
@@ -61,7 +61,7 @@ describe('scenario cutscenes', () => {
     expect(Object.keys(STAGE_INTROS).sort()).toEqual([...STAGE_IDS].sort());
     expect(Object.keys(BOSS_OUTROS).sort()).toEqual([...BOSS_IDS].sort());
     expect(Object.keys(STAGE_OUTROS)).toEqual(['launchpad']);
-    expect(ids.length).toBe(1 + 14 + 5 + 1 + 1);
+    expect(ids.length).toBe(1 + 15 + 6 + 1 + 1);
     expect(ENDING_WEDDING_CUTSCENE.camilleWedding).toBe(true);
     expect(getCutscene(OPENING_CUTSCENE_ID)?.camilleWedding).toBe(true);
     for (const stageId of [...BOSS_IDS, ...Object.keys(STAGE_OUTROS)]) {
@@ -150,7 +150,7 @@ describe('scenario cutscenes', () => {
     expect(ALL_ANIMS.some((anim) => anim.key === 'yannick-side-idle')).toBe(true);
   });
 
-  it('all 14 act intros match the scenario beats', () => {
+  it('all 15 act intros match the scenario beats', () => {
     const i = fr.cutscene.intros;
     expect(i.highway.beuz).toContain('autoroute');
     expect(i.airport.ana2).toContain('Tempête d’exceptions');
@@ -181,6 +181,11 @@ describe('scenario cutscenes', () => {
     expect(fr.worldmap.nodes.gare.title).toContain('Montparnasse');
     expect(i.gare.gri).toContain('en état d’arrestation');
     expect(i.gare.beuz2).toContain('sauver Camille');
+    expect(i.train.narrator).toContain('TGV');
+    expect(i.train.gri1).toContain('train');
+    expect(i.train.gri1).toContain('en état d’arrestation');
+    expect(i.train.beuz1).toContain('sauver Camille');
+    expect(i.train.gri2).toContain('Nantes');
     expect(i.campus.math).toContain('hacké');
     expect(i.amphi.beuz).toContain('accès Excel');
     expect(i.amphi.beuz).toContain('La Blondasse');
@@ -256,9 +261,10 @@ describe('scenario cutscenes', () => {
       wc: 'blondasse',
     };
     expect(BOSS_IDS).toContain('rocket');
+    expect(BOSS_IDS).toContain('train');
     for (const stageId of BOSS_IDS) {
       const bossActor = bossActors[stageId];
-      if (stageId === 'rocket') continue;
+      if (stageId === 'rocket' || stageId === 'train') continue;
       expect(bossActor, stageId).toBeDefined();
       if (!bossActor) continue;
       const steps = flatten(BOSS_OUTROS[stageId].steps);
@@ -448,6 +454,47 @@ describe('scenario cutscenes', () => {
       expect(texts).toContain(o.wc.camille);
       expect(texts).toContain(o.wc.griDecouverte);
     }
+  });
+
+  it('train level has Gri arresting Beuz in the TGV and a Nantes-bound Beuz outro', () => {
+    const i = fr.cutscene.intros.train;
+    const o = fr.cutscene.outros.train;
+    const introSteps = flatten(STAGE_INTROS.train.steps);
+    expect(introSteps[0]).toEqual({ type: 'setBackdrop', texture: 'bg-train-sky' });
+    const introSpeakers = new Set(
+      introSteps.filter((step) => step.type === 'say').map((step) => (step.type === 'say' ? step.speaker : '')),
+    );
+    expect(introSpeakers.has('gri')).toBe(true);
+    expect(introSpeakers.has('beuz')).toBe(true);
+    expect(i.gri1).toContain('train');
+    expect(i.gri1).toContain('en état d’arrestation');
+    expect(i.beuz1).toContain('sauver Camille');
+    expect(
+      introSteps.some((step) => step.type === 'swapSprite' && step.actor === 'beuz' && step.sprite === 'beuz-side-run-0'),
+    ).toBe(true);
+    expect(introSteps.some((step) => step.type === 'moveTo' && step.actor === 'beuz' && step.x > 430)).toBe(true);
+
+    expect(BOSS_OUTROS.train.id).toBe('outro-train');
+    const outroSteps = flatten(BOSS_OUTROS.train.steps);
+    expect(outroSteps[0]).toEqual({ type: 'setBackdrop', texture: 'bg-train-sky' });
+    expect(o.beuz).toContain('Pardon');
+    expect(o.beuz).toContain('sauver Camille');
+    expect(o.beuz).toContain('Nantes');
+    const outroSpeakers = new Set(
+      outroSteps.filter((step) => step.type === 'say').map((step) => (step.type === 'say' ? step.speaker : '')),
+    );
+    expect(outroSpeakers.has('beuz')).toBe(true);
+    expect(outroSpeakers.has('gri')).toBe(true);
+    expect((o as Record<string, unknown>).gri2).toBeUndefined();
+    expect(
+      outroSteps.some((step) => step.type === 'swapSprite' && step.actor === 'beuz' && step.sprite === 'beuz-side-run-0'),
+    ).toBe(true);
+    expect(outroSteps.some((step) => step.type === 'moveTo' && step.actor === 'beuz' && step.x > 430)).toBe(true);
+    const hideBeuz = outroSteps.findIndex((step) => step.type === 'hide' && step.actor === 'beuz');
+    expect(hideBeuz).toBeGreaterThanOrEqual(0);
+    expect(hideBeuz, 'Beuz leaves after speaking').toBeGreaterThan(
+      outroSteps.findIndex((step) => step.type === 'say' && step.speaker === 'beuz'),
+    );
   });
 
   it('rocket alien surprise level has an intro with Pierre warning and a cute alien outro', () => {

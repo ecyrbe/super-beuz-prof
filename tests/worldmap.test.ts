@@ -50,6 +50,7 @@ describe('campaign definition', () => {
       'bank',
       'datacenter',
       'gare',
+      'train',
       'campus',
       'amphi',
       'chu',
@@ -71,6 +72,7 @@ describe('campaign definition', () => {
       bank: 'bank',
       datacenter: 'datacenter',
       gare: 'gare',
+      train: 'train',
       campus: 'campus',
       amphi: 'amphi',
       chu: 'hospital',
@@ -94,6 +96,7 @@ describe('campaign definition', () => {
     expect(bosses).toEqual([
       ['airport', 'ana'],
       ['rocket', 'alien'],
+      ['train', 'gri'],
       ['bloc', 'alex'],
       ['city', 'yannick'],
       ['wc', 'blondasse'],
@@ -104,7 +107,7 @@ describe('campaign definition', () => {
       else expect(node.boss, node.id).toBeUndefined();
     }
     const numbered = CAMPAIGN_NODES.filter((node) => node.stageNumber !== undefined);
-    expect(numbered.map((node) => node.stageNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(numbered.map((node) => node.stageNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   });
 
   it('lays act nodes inside the city-view map area with complete French text', () => {
@@ -194,7 +197,7 @@ describe('cities on the France map', () => {
     expect(new Set(all).size).toBe(all.length);
     expect(cityById('bourg').acts).toEqual(['bourg', 'ending']);
     expect(cityById('lyon').acts).toEqual(['highway', 'airport', 'launchpad', 'rocket']);
-    expect(cityById('paris').acts).toEqual(['bank', 'datacenter', 'gare']);
+    expect(cityById('paris').acts).toEqual(['bank', 'datacenter', 'gare', 'train']);
     expect(cityById('nantes').acts).toEqual(['campus', 'amphi', 'chu', 'bloc', 'city']);
     expect(cityById('chateaubriant').acts).toEqual(['castel', 'wc']);
     // Within each city, acts keep their global progression order.
@@ -222,7 +225,7 @@ describe('campaign progression', () => {
     expect(isNodeUnlocked(0, nodes, save.completedStages)).toBe(true);
     expect(isNodeUnlocked(2, nodes, save.completedStages)).toBe(false);
     expect(defaultFocusIndex(nodes, save.completedStages)).toBe(1);
-    expect(stageCount(nodes)).toBe(14);
+    expect(stageCount(nodes)).toBe(15);
     expect(completedStageCount(save.completedStages, nodes)).toBe(0);
   });
 
@@ -244,7 +247,7 @@ describe('campaign progression', () => {
     expect(defaultFocusIndex(nodes, save.completedStages)).toBe(nodes.length - 1);
     const finished = completeStage(save, 'ending');
     expect(nodeStatus(nodes.length - 1, nodes, finished.completedStages)).toBe('completed');
-    expect(completedStageCount(finished.completedStages, nodes)).toBe(14);
+    expect(completedStageCount(finished.completedStages, nodes)).toBe(15);
   });
 
   it('computes city status and default acts as the campaign advances', () => {
@@ -280,6 +283,9 @@ describe('campaign progression', () => {
     completed.push('bank', 'datacenter');
     expect(cityStatus(cityById('paris'), completed)).toBe('in_progress');
     completed.push('gare');
+    expect(cityStatus(cityById('paris'), completed)).toBe('in_progress');
+    expect(defaultActIndex(cityById('paris'), completed)).toBe(3);
+    completed.push('train');
     expect(cityStatus(cityById('paris'), completed)).toBe('completed');
 
     completed.push('campus', 'amphi', 'chu', 'bloc', 'city', 'castel', 'wc');
@@ -311,7 +317,7 @@ describe('campaign progression', () => {
     expect(routeSegmentState('lyon', done.completedStages)).toEqual({ done: true, open: true });
     expect(routeSegmentState('paris', done.completedStages)).toEqual({ done: false, open: true });
 
-    for (const id of ['bank', 'datacenter', 'gare', 'campus', 'amphi', 'chu', 'bloc', 'city', 'castel', 'wc']) {
+    for (const id of ['bank', 'datacenter', 'gare', 'train', 'campus', 'amphi', 'chu', 'bloc', 'city', 'castel', 'wc']) {
       done = completeStage(done, id);
     }
     expect(routeSegmentState('bourg', done.completedStages)).toEqual({ done: false, open: true });
@@ -328,6 +334,7 @@ describe('campaign progression', () => {
     expect(nodeStatus(3, nodes, finished.completedStages)).toBe('available');
     expect(nodeStatus(4, nodes, finished.completedStages)).toBe('locked');
     expect(indexOfStage(nodes, 'gare')).toBe(7);
+    expect(indexOfStage(nodes, 'train')).toBe(8);
     expect(indexOfStage(nodes, 'nope')).toBe(-1);
   });
 

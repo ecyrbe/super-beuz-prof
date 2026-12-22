@@ -197,6 +197,18 @@ const INTRO_GARE = build('intro-gare', 'gare', [
   say('beuz', I.gare.beuz2),
 ]);
 
+const INTRO_TRAIN = build('intro-train', 'train', [
+  idle('beuz', 'beuz', 96),
+  idle('gri', 'gri', 286, { depth: 11 }),
+  say('narrator', I.train.narrator),
+  say('gri', I.train.gri1),
+  say('beuz', I.train.beuz1),
+  { type: 'swapSprite', actor: 'beuz', sprite: 'beuz-side-run-0', anim: 'beuz-run' },
+  { type: 'moveTo', actor: 'beuz', x: 452, duration: 820, ease: 'Quad.in' },
+  say('gri', I.train.gri2),
+  { type: 'hop', actor: 'gri', height: 6, duration: 160 },
+]);
+
 const INTRO_CAMPUS = build('intro-campus', 'campus', [
   idle('beuz', 'beuz', 100),
   idle('math', 'math', 284, { depth: 11 }),
@@ -363,6 +375,18 @@ const OUTRO_CITY = build('outro-city', 'city', [
   ...griArrestGag(O.city.griEscape),
 ]);
 
+const OUTRO_TRAIN = build('outro-train', 'train', [
+  idle('beuz', 'beuz', 92),
+  idle('gri', 'gri', 286, { depth: 11 }),
+  say('narrator', O.train.narrator),
+  say('gri', O.train.gri1),
+  { type: 'hop', actor: 'beuz', height: 6, duration: 150 },
+  say('beuz', O.train.beuz),
+  { type: 'swapSprite', actor: 'beuz', sprite: 'beuz-side-run-0', anim: 'beuz-run' },
+  { type: 'moveTo', actor: 'beuz', x: 452, duration: 820, ease: 'Quad.in' },
+  { type: 'hide', actor: 'beuz' },
+]);
+
 const OUTRO_WC = build('outro-wc', 'wc', [
   idle('beuz', 'beuz', 72, { depth: 10 }),
   idle('camille', 'camille', 178, { depth: 11 }),
@@ -417,6 +441,7 @@ export const STAGE_INTROS: Readonly<Record<string, CutsceneScript>> = {
   bank: INTRO_BANK,
   datacenter: INTRO_DATACENTER,
   gare: INTRO_GARE,
+  train: INTRO_TRAIN,
   campus: INTRO_CAMPUS,
   amphi: INTRO_AMPHI,
   chu: INTRO_CHU,
@@ -429,6 +454,7 @@ export const STAGE_INTROS: Readonly<Record<string, CutsceneScript>> = {
 export const BOSS_OUTROS: Readonly<Record<string, CutsceneScript>> = {
   airport: OUTRO_AIRPORT,
   rocket: OUTRO_ROCKET,
+  train: OUTRO_TRAIN,
   bloc: OUTRO_BLOC,
   city: OUTRO_CITY,
   wc: OUTRO_WC,

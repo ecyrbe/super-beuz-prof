@@ -16,7 +16,7 @@ const OUTDOOR_THEMES = [
 ] as const;
 type OutdoorTheme = (typeof OUTDOOR_THEMES)[number];
 
-const INTERIOR_THEMES = ['amphi', 'bloc', 'datacenter', 'trone', 'wc', 'rocket'] as const;
+const INTERIOR_THEMES = ['amphi', 'bloc', 'datacenter', 'trone', 'wc', 'rocket', 'train'] as const;
 type InteriorTheme = (typeof INTERIOR_THEMES)[number];
 
 export type BackdropTheme = OutdoorTheme | InteriorTheme;
@@ -43,6 +43,7 @@ export const BACKDROP_THEMES: readonly BackdropThemeInfo[] = [
   { id: 'trone', label: 'Salle du trône (intérieur)' },
   { id: 'wc', label: 'WC — « le trône » (intérieur)' },
   { id: 'rocket', label: 'Fusée de Pierre — soute spatiale' },
+  { id: 'train', label: 'TGV — intérieur du train' },
 ];
 
 function isOutdoorTheme(theme: BackdropTheme): theme is OutdoorTheme {
@@ -298,6 +299,9 @@ function drawFar(ctx: Ctx, theme: BackdropTheme, w: number, h: number): void {
     case 'rocket':
       drawRocketFar(ctx, w, h);
       break;
+    case 'train':
+      drawTrainFar(ctx, w, h);
+      break;
   }
 }
 
@@ -324,6 +328,9 @@ function drawInteriorWall(ctx: Ctx, theme: InteriorTheme, w: number, h: number):
       break;
     case 'rocket':
       drawRocketWall(ctx, w, h);
+      break;
+    case 'train':
+      drawTrainWall(ctx, w, h);
       break;
   }
 }
@@ -1762,6 +1769,116 @@ function drawRocketFar(ctx: Ctx, w: number, h: number): void {
     pixelCircle(ctx, x + cw - 12, floor - ch - 8, 3, '#47e58f', 1);
     x += cw + 46 + Math.floor(rng() * 34);
     index++;
+  }
+}
+
+function drawTrainWall(ctx: Ctx, w: number, h: number): void {
+  // TGV coach interior: cream wall, ribbon of windows and navy wainscot.
+  rect(ctx, 0, 0, w, h, '#e9e2d2');
+  rect(ctx, 0, 0, w, 26, '#cfc6b4');
+  rect(ctx, 0, 0, w, 8, '#f7f2e6');
+  rect(ctx, 0, 10, w, 3, '#b8ad98');
+  for (let x = 18; x < w; x += 96) {
+    rect(ctx, x, 14, 58, 4, '#fff6d8');
+    rect(ctx, x + 4, 16, 50, 1, '#ffd95e');
+  }
+  for (let x = 0; x < w; x += 64) rect(ctx, x, 26, 2, 150, '#d6ccb8');
+
+  for (let x = 22; x < w; x += 152) {
+    const wy = 38;
+    const ww = 126;
+    const wh = 78;
+    rect(ctx, x - 4, wy - 4, ww + 8, wh + 8, '#4a5168');
+    rect(ctx, x, wy, ww, wh, '#bfe9fb');
+    rect(ctx, x + 4, wy + 4, ww - 8, wh - 8, '#e6f7ff');
+    rect(ctx, x + 4, wy + 38, ww - 8, wh - 42, '#8fd28e');
+    rect(ctx, x + 4, wy + 48, ww - 8, wh - 52, '#6fbf7a');
+    rect(ctx, x + 18, wy + 34, 26, 8, '#58b86a');
+    rect(ctx, x + 58, wy + 30, 20, 12, '#7ad183');
+    rect(ctx, x + 90, wy + 42, 22, 8, '#3f9457');
+    rect(ctx, x + 76, wy + 16, 10, 18, '#fbf8f0');
+    rect(ctx, x + 80, wy + 8, 3, 8, '#c2c8d6');
+    rect(ctx, x + 50, wy + 24, 6, 8, '#f4e6c6');
+    rect(ctx, x + 104, wy + 22, 8, 10, '#f4e6c6');
+    rect(ctx, x + 10, wy + 12, 34, 2, '#ffffff');
+    rect(ctx, x + 70, wy + 18, 24, 2, '#ffffff');
+    rect(ctx, x + 22, wy + 26, 44, 2, '#e4f6ff');
+    rect(ctx, x + 8, wy + 6, 4, 34, '#ffffff');
+    rect(ctx, x + 14, wy + 6, 10, 3, '#ffffff');
+    rect(ctx, x - 4, wy - 4, ww + 8, 3, '#6a738c');
+    rect(ctx, x - 4, wy + wh + 1, ww + 8, 3, '#333a52');
+    rect(ctx, x - 12, wy - 2, 8, wh + 4, '#c9992e');
+    rect(ctx, x - 10, wy, 3, wh, '#ffd95e');
+    rect(ctx, x + ww + 4, wy - 2, 8, wh + 4, '#c9992e');
+    rect(ctx, x + ww + 7, wy, 3, wh, '#ffd95e');
+  }
+
+  for (let x = 98; x < w; x += 152) {
+    rect(ctx, x - 6, 52, 22, 12, '#3f6b9e');
+    rect(ctx, x - 6, 52, 22, 2, '#7fa8d0');
+    pixelText(ctx, 'TGV', x + 5, 59, 7, '#fbf8f0');
+    rect(ctx, x + 1, 86, 8, 10, '#fbf8f0');
+    rect(ctx, x + 3, 88, 4, 3, '#e02358');
+    rect(ctx, x + 3, 92, 4, 2, '#39324f');
+  }
+
+  rect(ctx, 0, 128, w, 6, '#b8ad98');
+  rect(ctx, 0, 134, w, h - 134, '#cdd8e6');
+  for (let x = 0; x < w; x += 48) {
+    rect(ctx, x, 134, 2, h - 134, '#b3c3d8');
+    rect(ctx, x + 8, 140, 12, 2, '#e4edf7');
+  }
+  rect(ctx, 0, 174, w, 5, '#8fa5c0');
+  rect(ctx, 0, 179, w, h - 179, '#5f708d');
+  rect(ctx, 0, 179, w, 3, '#3f4d69');
+  for (let x = 12; x < w; x += 48) rect(ctx, x, 188, 20, 3, '#899bb6');
+  rect(ctx, 0, 170, w, 4, '#ffd95e');
+}
+
+function drawTrainFar(ctx: Ctx, w: number, h: number): void {
+  const floor = h - 34;
+  rect(ctx, 0, floor, w, h - floor, '#4b5a76');
+  rect(ctx, 0, floor, w, 4, '#7f91ad');
+  rect(ctx, 0, floor + 10, w, 3, '#3f4d69');
+
+  // Overhead luggage rack and hand straps.
+  rect(ctx, 0, 26, w, 6, '#8f96a8');
+  rect(ctx, 0, 32, w, 2, '#c2c8d6');
+  for (let x = 10; x < w; x += 128) {
+    rect(ctx, x, 22, 112, 4, '#b8c4d6');
+    const bagColors = ['#e02358', '#3f7cc9', '#ffd95e', '#58b86a', '#b48cff'];
+    for (let k = 0; k < 3; k++) {
+      const bx = x + 10 + k * 34;
+      const bh = 10 + (k % 2) * 3;
+      rect(ctx, bx, 20 - bh, 22, bh, bagColors[(Math.floor(x / 128) + k) % bagColors.length]);
+      rect(ctx, bx + 2, 18 - bh, 18, 2, '#fff6d8');
+      rect(ctx, bx + 8, 18 - bh - 2, 6, 3, '#39324f');
+    }
+  }
+  for (let x = 52; x < w; x += 96) {
+    rect(ctx, x, 32, 3, 12, '#b8ad98');
+    pixelCircle(ctx, x + 1, 48, 5, '#39324f', 2);
+    pixelCircle(ctx, x + 1, 48, 3, '#ffd95e', 1);
+  }
+
+  // Rows of blue TGV seats with cream headrest covers and little tables.
+  for (let x = 8; x < w; x += 96) {
+    rect(ctx, x - 4, 148, 10, 5, '#d6d1c3');
+    rect(ctx, x - 2, 153, 4, 26, '#8f96a8');
+    rect(ctx, x, 112, 46, 66, '#3f5f96');
+    rect(ctx, x + 3, 116, 32, 58, '#5b86c4');
+    rect(ctx, x + 3, 116, 32, 8, '#7fa8d0');
+    rect(ctx, x + 8, 108, 28, 16, '#fbf8f0');
+    rect(ctx, x + 10, 110, 24, 4, '#ffffff');
+    rect(ctx, x + 10, 122, 22, 3, '#d6d1c3');
+    rect(ctx, x + 8, 178, 6, 8, '#39324f');
+    rect(ctx, x + 34, 178, 6, 8, '#39324f');
+    rect(ctx, x + 48, 136, 28, 5, '#e4dcc8');
+    rect(ctx, x + 50, 141, 4, 36, '#8a7a5a');
+    rect(ctx, x + 56, 128, 8, 8, '#fbf8f0');
+    rect(ctx, x + 57, 126, 6, 2, '#8a5a34');
+    rect(ctx, x + 65, 132, 9, 4, '#ffd95e');
+    rect(ctx, x + 67, 133, 5, 1, '#c28f22');
   }
 }
 

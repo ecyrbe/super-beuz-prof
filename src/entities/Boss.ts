@@ -5,7 +5,7 @@ import { SCORE, type PowerUpItem } from '../systems/levelRules';
 import type { EnemyKind } from './Enemy';
 import type { Player } from './Player';
 
-export type BossProjectileKind = 'exception' | 'postit' | 'mail' | 'bubble';
+export type BossProjectileKind = 'exception' | 'postit' | 'mail' | 'pv' | 'bubble';
 export type BossStrikeKind = 'packet' | 'deadline';
 export type BossHitSource = 'stomp' | 'note' | 'star';
 export type BossHitResult = 'hit' | 'blocked' | 'defeated' | 'none';
@@ -40,6 +40,7 @@ const INTRO_MS: Readonly<Record<BossId, number>> = {
   alex: 1100,
   yannick: 1100,
   alien: 1100,
+  gri: 1100,
   blondasse: 1400,
 };
 const HIT_MS = 850;
@@ -361,6 +362,11 @@ export class Boss {
       this.status = fr.bosses.status.alienAttack;
       this.playAnim(false);
       this.facePlayer();
+    } else if (this.id === 'gri') {
+      this.stateDurationMs = 3900;
+      this.status = fr.bosses.status.griAttack;
+      this.playAnim(false);
+      this.facePlayer();
     } else {
       this.phase = bossPhaseForHp('blondasse', this.hp);
       if (this.phase === 1) {
@@ -400,6 +406,10 @@ export class Boss {
     }
     if (this.id === 'alien') {
       this.updateAlienAttack();
+      return;
+    }
+    if (this.id === 'gri') {
+      this.updateGriAttack();
       return;
     }
     this.updateBlondasseAttack(dt);
@@ -448,6 +458,26 @@ export class Boss {
     if (this.stateMs >= this.stateDurationMs) {
       this.startVulnerable(3200, fr.bosses.status.alienVulnerable);
     }
+  }
+
+  private updateGriAttack(): void {
+    const g = this.host.groundY;
+    this.sprite.y = g;
+    this.facePlayer();
+    this.playAnim(false);
+    const dir: 1 | -1 = this.host.player.x < this.sprite.x ? -1 : 1;
+    this.event('pv1', 500, () => this.throwGriPv(dir, 'low'));
+    this.event('pv2', 1700, () => this.throwGriPv(dir, 'high'));
+    this.event('pv3', 2900, () => this.throwGriPv(dir, 'low'));
+    if (this.stateMs >= this.stateDurationMs) {
+      this.startVulnerable(3000, fr.bosses.status.griVulnerable);
+    }
+  }
+
+  private throwGriPv(dir: 1 | -1, lane: 'low' | 'high'): void {
+    const g = this.host.groundY;
+    const y = lane === 'low' ? g - 10 : g - 36;
+    this.host.spawnBossProjectile('pv', this.sprite.x + dir * 12, y, dir * 52, 0);
   }
 
   private throwBubble(dir: 1 | -1, variant: number): void {

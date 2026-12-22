@@ -1,9 +1,5 @@
 import Phaser from 'phaser';
-import {
-  CUTSCENE_THUMB_H,
-  CUTSCENE_THUMB_W,
-  ensureCutsceneThumbnail,
-} from '../art/cutsceneThumbs';
+import { ensureCutsceneThumbnail } from '../art/cutsceneThumbs';
 import { TILESET_PALETTES } from '../art/levelTiles';
 import { VIEW_H, VIEW_W } from '../config/constants';
 import {
@@ -19,20 +15,23 @@ import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
 import { setRoute } from '../ui/routes';
 import { TITLE_LOGO_FONT, TITLE_LOGO_OUTLINE } from '../ui/titleLogo';
 
-const CARD_W = 62;
-const CARD_H = 34;
-const COLS = 5;
-const GAP_X = 5;
-const GAP_Y = 3;
-const GRID_Y = 24;
-const WIN_X = 3;
-const WIN_Y = 3;
-const WIN_W = CUTSCENE_THUMB_W;
-const WIN_H = CUTSCENE_THUMB_H;
-const PLATE_Y = 4.4;
-const PLATE_H = 6.2;
-const PLATE_RIGHT = 58.8;
-const NUMBER_PLATE_W = 17.3;
+const CARD_W = 84;
+const CARD_H = 46;
+const COLS = 4;
+const GAP_X = 7;
+const GAP_Y = 6;
+const GRID_TOP = 26;
+const GRID_BOTTOM = 182;
+const ROW_PAD_TOP = 5;
+const WIN_X = 5;
+const WIN_Y = 4;
+const WIN_W = 74;
+const WIN_H = 28;
+const PLATE_Y = 5.8;
+const PLATE_H = 7.6;
+const PLATE_RIGHT = 78.8;
+const NUMBER_PLATE_W = 22;
+const WHEEL_SCROLL_FACTOR = 0.3;
 
 interface CardView {
   entry: CinematicCard;
@@ -73,7 +72,7 @@ function orderLabel(order: number): string {
 }
 
 function badgeWidth(kind: CinematicKind): number {
-  return kind === 'opening' || kind === 'ending' ? 23 : 17;
+  return kind === 'opening' || kind === 'ending' ? 28 : 21;
 }
 
 function badgeColor(kind: CinematicKind): string {
@@ -94,6 +93,12 @@ export class CinematicsScene extends Phaser.Scene {
   private filmButton!: Phaser.GameObjects.Text;
   private detailTitle!: Phaser.GameObjects.Text;
   private detailInfo!: Phaser.GameObjects.Text;
+  private gridMask!: Phaser.Display.Masks.GeometryMask;
+  private scrollBar!: Phaser.GameObjects.Graphics;
+  private scrollY = 0;
+  private minScroll = 0;
+  private contentBottom = GRID_TOP;
+  private wheelAccum = 0;
 
   constructor() {
     super('CinematicsScene');
@@ -106,6 +111,9 @@ export class CinematicsScene extends Phaser.Scene {
     this.cards = listCinematicCards();
     this.views = [];
     this.transitioning = false;
+    this.scrollY = 0;
+    this.minScroll = 0;
+    this.wheelAccum = 0;
     this.selected = this.initialSelection(data.focusId);
 
     setupFixedHiDpiCamera(this);
@@ -115,6 +123,7 @@ export class CinematicsScene extends Phaser.Scene {
     this.buildCards();
     this.buildFooter();
     this.setupKeys();
+    this.ensureSelectedVisible();
     this.refreshAll();
     this.cameras.main.fadeIn(180, 13, 17, 26);
   }
@@ -251,13 +260,28 @@ export class CinematicsScene extends Phaser.Scene {
   private buildCards(): void {
     const total = COLS * CARD_W + (COLS - 1) * GAP_X;
     const gridX = Math.round((VIEW_W - total) / 2);
+    const maskShape = this.make.graphics({}, false);
+    maskShape.fillStyle(0xffffff, 1);
+    maskShape.fillRect(0, GRID_TOP, VIEW_W, GRID_BOTTOM - GRID_TOP);
+    this.gridMask = maskShape.createGeometryMask();
+
     this.cards.forEach((entry, index) => {
       const col = index % COLS;
       const row = Math.floor(index / COLS);
       const x = gridX + col * (CARD_W + GAP_X);
-      const y = GRID_Y + row * (CARD_H + GAP_Y);
-      this.views.push(this.createCard(entry, index, x, y));
+      const y = GRID_TOP + ROW_PAD_TOP + row * (CARD_H + GAP_Y);
+      const view = this.createCard(entry, index, x, y);
+      view.container.setMask(this.gridMask);
+      this.views.push(view);
     });
+
+    const rows = Math.ceil(this.cards.length / COLS);
+    const rowStep = CARD_H + GAP_Y;
+    const visibleRows = Math.max(1, Math.floor((GRID_BOTTOM - GRID_TOP) / rowStep));
+    const lastBaseY = GRID_TOP + ROW_PAD_TOP + Math.max(0, rows - 1) * rowStep;
+    this.contentBottom = lastBaseY + CARD_H;
+    this.minScroll = -Math.max(0, rows - visibleRows) * rowStep;
+    this.scrollBar = this.add.graphics().setDepth(48);
   }
 
   private createCard(
@@ -284,12 +308,15 @@ export class CinematicsScene extends Phaser.Scene {
 
     const frame = this.add.graphics();
 
-    const thumb = this.add.image(WIN_X, WIN_Y, thumbKey).setOrigin(0, 0);
+    const thumb = this.add
+      .image(WIN_X, WIN_Y, thumbKey)
+      .setOrigin(0, 0)
+      .setDisplaySize(WIN_W, WIN_H);
 
     const sheen = this.add.graphics();
     sheen.fillStyle(0xffffff, 1);
-    sheen.fillTriangle(16, 3.5, 26, 3.5, 9, 23.5);
-    sheen.fillTriangle(34, 3.5, 40, 3.5, 23, 23.5);
+    sheen.fillTriangle(24, WIN_Y + 1, 38, WIN_Y + 1, 12, WIN_Y + WIN_H - 1);
+    sheen.fillTriangle(48, WIN_Y + 1, 56, WIN_Y + 1, 32, WIN_Y + WIN_H - 1);
     sheen.setAlpha(0.12).setVisible(false);
     this.tweens.add({
       targets: sheen,
@@ -307,38 +334,38 @@ export class CinematicsScene extends Phaser.Scene {
     lock.setVisible(false);
 
     const number = this.add
-      .text(5.5, 7.5, orderLabel(entry.order), {
+      .text(7.5, PLATE_Y + PLATE_H / 2, orderLabel(entry.order), {
         fontFamily: TITLE_LOGO_FONT,
-        fontSize: '4.8px',
+        fontSize: '6.2px',
         fontStyle: 'bold',
         color: '#fff6d8',
         stroke: TITLE_LOGO_OUTLINE,
-        strokeThickness: 1.1,
+        strokeThickness: 1.3,
         padding: { x: 1, y: 0 },
       })
       .setOrigin(0, 0.5)
       .setShadow(1, 1, '#05070d', 0, true, true);
 
     const badge = this.add
-      .text(PLATE_RIGHT - badgeWidth(entry.kind) / 2, 7.5, entry.badge, {
+      .text(PLATE_RIGHT - badgeWidth(entry.kind) / 2, PLATE_Y + PLATE_H / 2, entry.badge, {
         fontFamily: TITLE_LOGO_FONT,
-        fontSize: '4.2px',
+        fontSize: '5.4px',
         fontStyle: 'bold',
         color: badgeColor(entry.kind),
         stroke: TITLE_LOGO_OUTLINE,
-        strokeThickness: 1,
+        strokeThickness: 1.2,
         padding: { x: 1, y: 0 },
       })
       .setOrigin(0.5, 0.5);
 
     const name = this.add
-      .text(CARD_W / 2, 27.7, entry.cardTitle, {
+      .text(CARD_W / 2, 39.5, entry.cardTitle, {
         fontFamily: TITLE_LOGO_FONT,
-        fontSize: '5.2px',
+        fontSize: '6.8px',
         fontStyle: 'bold',
         color: '#fff6d8',
         stroke: TITLE_LOGO_OUTLINE,
-        strokeThickness: 1.2,
+        strokeThickness: 1.4,
         padding: { x: 1, y: 0 },
       })
       .setOrigin(0.5, 0.5)
@@ -387,18 +414,18 @@ export class CinematicsScene extends Phaser.Scene {
 
   private drawLock(lock: Phaser.GameObjects.Graphics): void {
     const cx = CARD_W / 2;
-    const cy = 13.5;
+    const cy = WIN_Y + WIN_H / 2;
     lock.clear();
     lock.fillStyle(0x0f1422, 0.8);
-    lock.fillCircle(cx, cy, 7.5);
+    lock.fillCircle(cx, cy, 9.5);
     lock.fillStyle(0xffd95e, 1);
-    lock.fillRoundedRect(cx - 4.6, cy - 0.7, 9.2, 7.4, 1.8);
-    lock.fillRect(cx - 3.5, cy - 6.2, 1.9, 6);
-    lock.fillRect(cx + 1.6, cy - 6.2, 1.9, 6);
-    lock.fillRect(cx - 1.6, cy - 7.9, 3.2, 2);
+    lock.fillRoundedRect(cx - 5.8, cy - 0.9, 11.6, 9.2, 2.2);
+    lock.fillRect(cx - 4.4, cy - 7.8, 2.4, 7.5);
+    lock.fillRect(cx + 2, cy - 7.8, 2.4, 7.5);
+    lock.fillRect(cx - 2, cy - 9.9, 4, 2.5);
     lock.fillStyle(0x1f1830, 1);
-    lock.fillCircle(cx, cy + 2, 1.3);
-    lock.fillRect(cx - 0.75, cy + 2.5, 1.5, 2.6);
+    lock.fillCircle(cx, cy + 2.4, 1.6);
+    lock.fillRect(cx - 0.9, cy + 3, 1.8, 3.2);
   }
 
   private drawCardFrame(view: CardView, selected: boolean, unlocked: boolean): void {
@@ -411,114 +438,125 @@ export class CinematicsScene extends Phaser.Scene {
 
     g.clear();
     g.fillStyle(0x05070d, 0.42);
-    g.fillRoundedRect(1.5, 2, CARD_W, CARD_H, 4.5);
+    g.fillRoundedRect(1.5, 2, CARD_W, CARD_H, 5.5);
     g.fillStyle(0x0f1320, 1);
-    g.fillRoundedRect(0, 0, CARD_W, CARD_H, 4.5);
+    g.fillRoundedRect(0, 0, CARD_W, CARD_H, 5.5);
     g.fillStyle(unlocked ? 0x1a2236 : 0x151b29, 1);
-    g.fillRoundedRect(3, 3, CARD_W - 6, CARD_H - 6, 3);
+    g.fillRoundedRect(3, 3, CARD_W - 6, CARD_H - 6, 4);
 
     if (unlocked) {
       g.fillStyle(accentTop, 1);
       g.fillRoundedRect(WIN_X, WIN_Y, WIN_W, WIN_H, {
-        tl: 2.5,
-        tr: 2.5,
+        tl: 3.2,
+        tr: 3.2,
         bl: 0,
         br: 0,
       });
     } else {
       g.fillStyle(0x222b42, 1);
       g.fillRoundedRect(WIN_X, WIN_Y, WIN_W, WIN_H, {
-        tl: 2.5,
-        tr: 2.5,
+        tl: 3.2,
+        tr: 3.2,
         bl: 0,
         br: 0,
       });
       g.fillStyle(0x2c3853, 0.8);
-      g.fillCircle(CARD_W / 2, 13.5, 11.5);
+      g.fillCircle(CARD_W / 2, WIN_Y + WIN_H / 2, 14.5);
       g.fillStyle(0x3a4765, 0.7);
-      for (let yy = 6; yy <= 21; yy += 5) {
-        for (let xx = 7; xx <= 56; xx += 8) {
-          g.fillRect(xx, yy, 1.6, 1.6);
+      for (let yy = WIN_Y + 3; yy <= WIN_Y + WIN_H - 3; yy += 5.5) {
+        for (let xx = WIN_X + 4; xx <= WIN_X + WIN_W - 4; xx += 9) {
+          g.fillRect(xx, yy, 1.8, 1.8);
         }
       }
     }
 
     g.fillStyle(0x0f1422, 1);
-    g.fillRoundedRect(3, WIN_Y + WIN_H, CARD_W - 6, 7, {
+    g.fillRoundedRect(3, WIN_Y + WIN_H, CARD_W - 6, CARD_H - 3 - (WIN_Y + WIN_H), {
       tl: 0,
       tr: 0,
-      bl: 3,
-      br: 3,
+      bl: 4,
+      br: 4,
     });
     g.fillStyle(unlocked ? accent : 0x34405a, 1);
-    g.fillRect(4.5, WIN_Y + WIN_H, CARD_W - 9, 1);
+    g.fillRect(5, WIN_Y + WIN_H, CARD_W - 10, 1.2);
 
     const o = view.overlay;
     o.clear();
-    o.lineStyle(1.8, border, 1);
-    o.strokeRoundedRect(1.4, 1.4, CARD_W - 2.8, CARD_H - 2.8, 4);
+    o.lineStyle(2, border, 1);
+    o.strokeRoundedRect(1.4, 1.4, CARD_W - 2.8, CARD_H - 2.8, 4.8);
     if (unlocked) {
-      o.lineStyle(0.9, edge, 0.7);
-      o.strokeRoundedRect(WIN_X + 0.45, WIN_Y + 0.45, WIN_W - 0.9, WIN_H - 0.9, 2);
+      o.lineStyle(1, edge, 0.7);
+      o.strokeRoundedRect(WIN_X + 0.45, WIN_Y + 0.45, WIN_W - 0.9, WIN_H - 0.9, 2.8);
     }
     if (selected) {
       o.lineStyle(1, 0xfff6d8, 0.58);
-      o.strokeRoundedRect(4.3, 4.3, CARD_W - 8.6, CARD_H - 8.6, 2.2);
+      o.strokeRoundedRect(4.5, 4.5, CARD_W - 9, CARD_H - 9, 2.8);
     }
     o.fillStyle(0x0f1422, 0.86);
-    o.fillRoundedRect(4.2, PLATE_Y, NUMBER_PLATE_W, PLATE_H, 1.8);
+    o.fillRoundedRect(7, PLATE_Y, NUMBER_PLATE_W, PLATE_H, 2.2);
     if (unlocked) {
       const bw = badgeWidth(view.entry.kind);
       o.fillStyle(0x0f1422, 0.86);
-      o.fillRoundedRect(PLATE_RIGHT - bw, PLATE_Y, bw, PLATE_H, 1.8);
+      o.fillRoundedRect(PLATE_RIGHT - bw, PLATE_Y, bw, PLATE_H, 2.2);
     }
   }
 
   private buildFooter(): void {
+    const panelY = 185;
+    this.add
+      .rectangle(0, panelY, VIEW_W, VIEW_H - panelY, 0x0d111a, 0.92)
+      .setOrigin(0, 0)
+      .setDepth(44);
+    this.add
+      .rectangle(VIEW_W / 2, panelY, VIEW_W - 16, 1, 0xffd95e, 0.45)
+      .setOrigin(0.5, 0)
+      .setDepth(46);
+
     this.detailTitle = this.add
-      .text(VIEW_W / 2, 173, '', {
+      .text(VIEW_W / 2, panelY + 1, '', {
         fontFamily: TITLE_LOGO_FONT,
-        fontSize: '7px',
+        fontSize: '6px',
         fontStyle: 'bold',
         color: '#ffd95e',
         stroke: TITLE_LOGO_OUTLINE,
-        strokeThickness: 1.8,
-        padding: { x: 2, y: 1 },
+        strokeThickness: 1.4,
+        padding: { x: 1, y: 0 },
         align: 'center',
-        wordWrap: { width: VIEW_W - 22 },
+        wordWrap: { width: VIEW_W - 16 },
       })
       .setOrigin(0.5, 0)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+      .setShadow(1, 1, '#170d28', 0, true, true)
       .setDepth(50);
 
     this.detailInfo = this.add
-      .text(VIEW_W / 2, 182, '', {
+      .text(VIEW_W / 2, panelY + 10, '', {
         fontFamily: TITLE_LOGO_FONT,
-        fontSize: '6px',
+        fontSize: '5.4px',
         fontStyle: 'bold',
         color: '#c5ecff',
         stroke: TITLE_LOGO_OUTLINE,
-        strokeThickness: 1.5,
-        padding: { x: 2, y: 1 },
+        strokeThickness: 1.2,
+        padding: { x: 1, y: 0 },
         align: 'center',
-        wordWrap: { width: VIEW_W - 22 },
+        lineSpacing: 0,
+        wordWrap: { width: VIEW_W - 14 },
       })
       .setOrigin(0.5, 0)
-      .setShadow(1, 2, '#170d28', 0, true, true)
+      .setShadow(1, 1, '#170d28', 0, true, true)
       .setDepth(50);
 
     this.add
-      .text(VIEW_W / 2, VIEW_H - 8, fr.cinematics.navHint, {
+      .text(VIEW_W / 2, VIEW_H - 4.5, fr.cinematics.navHint, {
         fontFamily: TITLE_LOGO_FONT,
-        fontSize: '6px',
+        fontSize: '5.4px',
         fontStyle: 'bold',
         color: '#fff6d8',
         stroke: TITLE_LOGO_OUTLINE,
-        strokeThickness: 1.5,
-        padding: { x: 2, y: 1 },
+        strokeThickness: 1.2,
+        padding: { x: 1, y: 0 },
       })
-      .setOrigin(0.5)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+      .setOrigin(0.5, 0.5)
+      .setShadow(1, 1, '#170d28', 0, true, true)
       .setDepth(50);
   }
 
@@ -535,6 +573,18 @@ export class CinematicsScene extends Phaser.Scene {
       film: [add('F')],
       back: [add('ESC'), add('BACKSPACE')],
     };
+    this.input.on(
+      'wheel',
+      (_pointer: Phaser.Input.Pointer, _objects: unknown[], _dx: number, dy: number) => {
+        if (this.transitioning || dy === 0) return;
+        const rowStep = CARD_H + GAP_Y;
+        this.wheelAccum += -dy * WHEEL_SCROLL_FACTOR;
+        if (Math.abs(this.wheelAccum) >= rowStep / 2) {
+          this.scrollBy(Math.sign(this.wheelAccum) * rowStep);
+          this.wheelAccum = 0;
+        }
+      },
+    );
   }
 
   private unlockedIds(): string[] {
@@ -586,7 +636,61 @@ export class CinematicsScene extends Phaser.Scene {
 
   private select(index: number): void {
     this.selected = Phaser.Math.Clamp(index, 0, this.cards.length - 1);
+    this.ensureSelectedVisible();
     this.refreshAll();
+  }
+
+  private ensureSelectedVisible(): void {
+    const rowStep = CARD_H + GAP_Y;
+    const totalRows = Math.ceil(this.cards.length / COLS);
+    const visibleRows = Math.max(1, Math.floor((GRID_BOTTOM - GRID_TOP) / rowStep));
+    const maxScrollRow = Math.max(0, totalRows - visibleRows);
+    const row = Math.floor(this.selected / COLS);
+    let topRow = Math.round(-this.scrollY / rowStep);
+    if (row < topRow) topRow = row;
+    else if (row >= topRow + visibleRows) topRow = row - visibleRows + 1;
+    topRow = Phaser.Math.Clamp(topRow, 0, maxScrollRow);
+    this.scrollY = -topRow * rowStep;
+  }
+
+  private scrollBy(delta: number): void {
+    if (this.minScroll >= 0) return;
+    const rowStep = CARD_H + GAP_Y;
+    const next = Phaser.Math.Clamp(this.scrollY + delta, this.minScroll, 0);
+    const snapped = Phaser.Math.Clamp(Math.round(next / rowStep) * rowStep, this.minScroll, 0);
+    if (snapped === this.scrollY) return;
+    this.scrollY = snapped;
+    this.applyScrollPositions();
+    this.drawScrollbar();
+  }
+
+  private applyScrollPositions(): void {
+    this.views.forEach((view, index) => {
+      const targetY = view.baseY + this.scrollY - (index === this.selected ? 2 : 0);
+      if (view.container.y !== targetY) {
+        this.tweens.killTweensOf(view.container);
+        view.container.setY(targetY);
+      }
+    });
+  }
+
+  private drawScrollbar(): void {
+    const g = this.scrollBar;
+    if (!g) return;
+    g.clear();
+    if (this.minScroll >= 0) return;
+    const trackX = VIEW_W - 5;
+    const trackY = GRID_TOP + 2;
+    const trackH = GRID_BOTTOM - GRID_TOP - 4;
+    const firstTop = GRID_TOP + ROW_PAD_TOP;
+    const contentH = Math.max(1, this.contentBottom - firstTop);
+    const thumbH = Math.max(16, (trackH * trackH) / contentH);
+    const progress = -this.scrollY / -this.minScroll;
+    const thumbY = trackY + (trackH - thumbH) * Phaser.Math.Clamp(progress, 0, 1);
+    g.fillStyle(0x0f1422, 0.72);
+    g.fillRoundedRect(trackX, trackY, 3, trackH, 1.5);
+    g.fillStyle(0xffd95e, 0.9);
+    g.fillRoundedRect(trackX, thumbY, 3, thumbH, 1.5);
   }
 
   private playSelected(): void {
@@ -625,6 +729,7 @@ export class CinematicsScene extends Phaser.Scene {
     this.refreshFilmButton();
     this.views.forEach((view, index) => this.refreshCard(view, index));
     this.refreshDetail();
+    this.drawScrollbar();
   }
 
   private refreshCard(view: CardView, index: number): void {
@@ -643,7 +748,7 @@ export class CinematicsScene extends Phaser.Scene {
       isSelected ? '#ffd95e' : isUnlocked ? '#fff6d8' : '#8f9ab5',
     );
 
-    const targetY = isSelected ? view.baseY - 2 : view.baseY;
+    const targetY = view.baseY + this.scrollY - (isSelected ? 2 : 0);
     if (view.container.y !== targetY) {
       this.tweens.killTweensOf(view.container);
       this.tweens.add({

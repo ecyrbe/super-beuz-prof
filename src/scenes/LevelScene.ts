@@ -49,6 +49,7 @@ import {
 
 import {
   clearCarryOver,
+  completeStage,
   isNewStageRecord,
   loadSave,
   recordStageResult,
@@ -3408,6 +3409,7 @@ export class LevelScene extends Phaser.Scene {
     this.bossFightActive = false;
     this.bossIntroActive = false;
     this.run.bossDefeated = true;
+    writeSave(completeStage(loadSave(), this.stageId));
     this.setBossWallEnabled(false);
     this.lowerBossGate();
     this.clearBossHazards();
@@ -3509,26 +3511,45 @@ export class LevelScene extends Phaser.Scene {
         ? 'boss-bubble-0'
         : kind === 'exception'
           ? 'boss-exception'
-          : kind === 'postit'
-            ? 'boss-postit'
-            : 'boss-mail';
+          : kind === 'pv'
+            ? 'boss-pv'
+            : kind === 'postit'
+              ? 'boss-postit'
+              : 'boss-mail';
     const proj = this.bossProjectiles.create(x, y, tex) as Phaser.Physics.Arcade.Image;
     proj.setDepth(6);
     const body = proj.body as Phaser.Physics.Arcade.Body;
-    const ratio = kind === 'bubble' ? 0.82 : 0.72;
+    const ratio = kind === 'bubble' ? 0.82 : kind === 'pv' ? 0.8 : 0.72;
     const sizeW = Math.max(6, Math.round(proj.width * ratio));
     const sizeH = Math.max(6, Math.round(proj.height * ratio));
     body.setSize(sizeW, sizeH);
     const gravity =
-      kind === 'bubble' ? 260 : kind === 'exception' ? 700 : kind === 'postit' ? 520 : 620;
+      kind === 'pv'
+        ? 0
+        : kind === 'bubble'
+          ? 260
+          : kind === 'exception'
+            ? 700
+            : kind === 'postit'
+              ? 520
+              : 620;
     const bounce =
-      kind === 'bubble' ? 0.5 : kind === 'exception' ? 0.78 : kind === 'postit' ? 0.5 : 0.68;
+      kind === 'pv'
+        ? 0
+        : kind === 'bubble'
+          ? 0.5
+          : kind === 'exception'
+            ? 0.78
+            : kind === 'postit'
+              ? 0.5
+              : 0.68;
+    body.setAllowGravity(kind !== 'pv');
     body.setGravityY(gravity);
     body.setBounce(bounce, bounce);
     body.setVelocity(vx, vy);
     proj
       .setData('kind', kind)
-      .setData('expire', 4200)
+      .setData('expire', kind === 'pv' ? 6500 : 4200)
       .setData('animMs', kind === 'bubble' ? Math.floor(Math.random() * 330) : 0)
       .setData('bounces', 0);
   }

@@ -1,12 +1,92 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v10.16 — Added an 800ms beat between the double flash and the photo reveal
+Status: v11.7 — Gri spreads his 3 PVs farther apart (1.2s / ~62px) so Beuz can jump between them
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
-> **v10.16 — Post-flash pause.** Added an 800ms `wait` step after the double flash and before
+> **v11.7 — Wider PV spacing.** Gri's PV throw times moved from 500/1300/2100ms (800ms apart,
+> 41.6px spacing at 52px/s) to **500/1700/2900ms (1200ms apart, ~62.4px between sheets)**; the
+> attack state now lasts 3900ms so he still becomes vulnerable 1s after launching the third sheet.
+> Low/high/low lanes and 4 HP unchanged. 19 files / 163 tests pass.
+>
+> > > **v11.6 — Gri PV-sheet attack.** Designed a new SVG master `art-src/assets/boss-pv.svg`
+> (16×12 logical, 160×120 vector): white French PV form with blue « PV » header, form lines/boxes,
+> folded corner, red stamp, signature squiggle and yellow carbon-copy sheet behind it; rasterized
+> via `npm run art:build` to `boss-pv.px` (asset SVGs 42→43, raster keys 158→159).
+> `BossProjectileKind` gains `'pv'`: `LevelScene` maps it to `boss-pv`, body ratio 0.8, zero
+> gravity/bounce, `allowGravity=false`, 6500ms expiry so it flies slowly in a **straight line**
+> at 52px/s. Gri now has `maxHp: 4` and a 3100ms attack cycle launching exactly 3 PVs one at a
+> time at 500ms / 1300ms / 2100ms: low lane y=groundY−10, high lane y=groundY−36, low lane
+> y=groundY−10, then becomes vulnerable for 3000ms (« Cherche son carnet… à découvert ! »).
+> Runtime-verified: 3 `boss-pv` spawns one at a time at 278/252/278 (ground 288), vx −52, vy 0,
+> gravity 0, allowGravity false, bounce 0; first sheet y stayed 278 while x advanced; boss went
+> vulnerable only after the third; hits reduced HP 4→3→2→1→0 with the fourth defeating him; zero
+> errors. 19 files / 163 tests pass (typecheck + build).
+>
+> > > **v11.5 — French finale title.** Renamed the final cinematic card/label/review entry from
+> « Ending » to « La fin » (`cardEnding: 'La fin'`, `endingLabel` and `cutsceneReview.ending`:
+> « La fin — Le mariage à Bourg-en-Bresse »). The English « The End » printed on the final photo
+> prop is unchanged by design. 19 files / 163 tests pass.
+>
+> > > **v11.4 — Three clean rows in Cinematics.** Compressed the description footer into a 31px
+> panel at y=185–216 (title 6px at y=186–194.4, info 5.4px at y=195–202.7, nav hint 5.4px at the
+> bottom) and extended the masked card viewport to y=26–182 (156px). Row step is 52px, so the
+> viewport shows exactly 3 complete rows (three 46px cards + 2×6px gaps = 150px + margins).
+> Scrolling is now row-snapped: max scroll −156px, keyboard selection keeps the selected row
+> inside the 3-row window, and mouse-wheel input accumulates then steps by one 52px row, so there
+> are never clipped slivers of a fourth row at rest. Runtime-verified 4-column × 3-row layout,
+> selected N°20 in the bottom row, footer text ending at 202.7, scrollbar and wheel/keys; zero
+> errors. 19 files / 163 tests pass.
+>
+> > > **v11.3 — Larger, scrollable cinematics cards.** Gallery grid redesigned from 5 tiny columns
+> (62×34) to 4 larger columns (84×46, 7px gaps, 74×28 thumbnails, larger order/badge/title text and
+> lock icon). Cards live in a clipped viewport y=26–150 using a geometry mask, with a right-edge
+> scrollbar (24 cards → 6 rows, content height 306, min scroll −188). Mouse wheel scrolls smoothly
+> (0.18× deltaY), keyboard navigation auto-scrolls the selected card into view, and the initial
+> selected card is scrolled into view on entry; 2px selection lift retained. Footer moved to its
+> own opaque panel from y=152 with title at y=156 and wrapped description at y=166, so descriptions
+> never overlap cards; nav hint updated with « Molette Défiler ». Runtime-verified 4-column layout,
+> wheel scroll, Down-key auto-scroll (card N°20 selected at y=103–149 above footer), footer text
+> bounds ending at 176.5, scrollbar updates; zero errors. 19 files / 163 tests pass.
+>
+> > > **v11.2 — Train outro exit animation.** Removed Gri's nonsensical final line (`gri2`) from
+> `fr.cutscene.outros.train` and the `outro-train` script. After Beuz's apology line, Beuz switches
+> to `beuz-side-run-0` / `beuz-run`, runs to x=452 and hides; Gri remains alone on screen before
+> fade-out. Runtime-verified: exactly three lines play, Beuz run animation then removal from the
+> actor list, Gri still visible; zero errors. 19 files / 163 tests pass.
+>
+> > > **v11.1 — Boss victory unlocks hero cards immediately.** `LevelScene.onBossDefeated` now calls
+> `writeSave(completeStage(loadSave(), this.stageId))` as soon as the boss is defeated, so the
+> boss act counts as completed immediately and its hero card unlocks in the Trophées without
+> requiring the player to touch the goal flag afterwards (Gri unlocks from `train`; same rule for
+> all bosses). The goal sequence still records time/copies/score and can add the stage record later.
+> Runtime-verified with `?boss=train`: after forcing Gri's defeat, the saved
+> `completedStages` already contains `train`; zero errors. 19 files / 163 tests pass.
+>
+> > > **v11.0 — Inside-the-TGV act with Gri boss.** Added a 15th playable act `train` (boss Gri) between
+> `gare` and `campus`: new interior backdrop theme `train` (`drawTrainWall` with cream TGV coach,
+> window ribbon with fields/village/speed streaks, gold curtains, TGV badges; `drawTrainFar` with
+> luggage rack, hand straps, blue seats, cream headrests and tables) + matching steel-blue
+> `TILESET_PALETTES.train`. Level is mechanical (`kind:'machines'`, width 224, seed 5606): four
+> 14-column gaps, 3 horizontal shuttles (cols 58→72, 100→114, 140→154), 3 orbiting platforms
+> (cx 476/600/724, radius 16, 48×10 px, 126°/s), 1 elevator to the raised col 186–196 ledge, 7
+> enemies, 1 shooter, 1 spike, USB/key blocks and a flat 16-column boss arena. New intro-train
+> (`bg-train-sky`): Gri tells Beuz he cannot escape and is under arrest inside the train, Beuz
+> refuses and runs off. New outro-train: Gri admits defeat, Beuz apologises, says he must save
+> Camille and is getting off at Nantes. Gri added to `BossId/BOSS_IDS/BOSS_DEFS` (3 HP, power
+> « Rafale de PV », scale 1.6, accent blue; two lobbed `mail` tickets per cycle then 3s
+> vulnerable) with statuses « Envoie des PV ! » / « Cherche son carnet… à découvert ! ». Campaign:
+> 15 acts, 6 bosses, 24 cutscenes; Paris city acts bank/datacenter/gare/train; stage numbers shift
+> from campus onward; Gri's hero card unlock is now beating train (theme train). Preview counts and
+> cinematics/review/gallery card order updated. Runtime-verified on the dev server: train intro backdrop
+> `bg-train-sky` + `bg-train-far` with Beuz/Gri; `?level=train` loads theme/backdrop train, width 224,
+> boss gri; `?boss=train` starts Gri with 3 HP, attack status « Envoie des PV ! » and lobbed PV
+> projectiles; forcing defeat transitions to `outro-train` with Beuz and Gri; zero errors. All 19
+> files / 163 tests pass (typecheck + build).
+>
+> > > **v10.16 — Post-flash pause.** Added an 800ms `wait` step after the double flash and before
 > the photo card drops in, so the flash fades fully and the live wedding tableau lingers before
 > the print appears. 19 files / 162 tests pass.
 >

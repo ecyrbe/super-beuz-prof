@@ -110,6 +110,7 @@ describe('backdrop themes', () => {
       'trone',
       'wc',
       'rocket',
+      'train',
     ]);
   });
 
@@ -126,6 +127,7 @@ describe('backdrop themes', () => {
     expect(labels).toContain('Gare');
     expect(labels).toContain('Château de Châteaubriant');
     expect(labels).toContain('Fusée');
+    expect(labels).toContain('TGV');
     expect(labels).toContain('WC');
     expect(labels).toContain('le trône');
   });

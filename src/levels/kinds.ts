@@ -207,6 +207,7 @@ function addKeyRow(s: Scratch, start: number, ground: number): boolean {
 export function generateMachinesStage(cfg: StageConfig): LevelDefinition {
   if (cfg.id === 'datacenter') return generateDatacenterStage(cfg);
   if (cfg.id === 'wc') return generateWcStage(cfg);
+  if (cfg.id === 'train') return generateTrainStage(cfg);
   const width = cfg.width;
   const s = createScratch(width);
   const groundRow: Array<number | null> = new Array(width).fill(null);
@@ -602,6 +603,172 @@ function generateWcStage(cfg: StageConfig): LevelDefinition {
     pauseMs: 500,
     phase: 0.3,
     link: { from: { col: 178, row: 12 }, to: { col: 180, row: 8 } },
+  };
+  const links: ReachLink[] = [
+    shuttle1.link,
+    shuttle2.link,
+    shuttle3.link,
+    rotatorLink,
+    elevator.link,
+  ];
+  return {
+    id: cfg.id,
+    kind: 'machines',
+    backdrop: cfg.backdrop,
+    theme: cfg.backdrop,
+    rows,
+    width,
+    height: HEIGHT,
+    spawn: { x: (spawnCol + 0.5) * TILE, y: BASE * TILE },
+    timeLimit: cfg.timeLimit ?? 220,
+    sublevels: sublevelFor(cfg),
+    links,
+    movingPlatforms: [shuttle1, shuttle2, shuttle3],
+    rotatingPlatforms: rotators,
+    elevators: [elevator],
+    shooters,
+    boss: cfg.boss,
+    outro: cfg.outro,
+  };
+}
+
+function generateTrainStage(cfg: StageConfig): LevelDefinition {
+  const width = cfg.width;
+  const s = createScratch(width);
+  const groundRow: Array<number | null> = new Array(width).fill(null);
+  const fill = (c0: number, c1: number, top: number): void => {
+    for (let c = c0; c <= c1; c++) {
+      groundRow[c] = top;
+      fillColumnBlock(s, c, top);
+    }
+  };
+  fill(0, 17, 12);
+  fill(32, 57, 12);
+  fill(72, 99, 12);
+  fill(114, 139, 12);
+  fill(154, width - 1, 12);
+  fill(186, 196, 8);
+
+  const spawnCol = 3;
+  const goalCol = width - 5;
+  const arenaZoneStart = width - 18;
+  s.grid[11][goalCol] = 'G';
+  reserveRect(s, arenaZoneStart, width - 1, 0, 11);
+
+  addComputerAt(s, 6, 12);
+  addComputerAt(s, 44, 12);
+  addComputerAt(s, 190, 8);
+  addKeyRow(s, 124, 12);
+  ['C', 'N', 'S', 'R', '?', '?'].forEach((ch, i) => place(s, 82 + i, 8, ch));
+
+  addPlatform(s, 10, 10, 3);
+  addPlatform(s, 48, 10, 3);
+  addPlatform(s, 90, 10, 3);
+  addPlatform(s, 130, 10, 3);
+  place(s, 118, 11, '^');
+
+  for (const [c, r] of [
+    [20, 11],
+    [22, 10],
+    [25, 9],
+    [28, 9],
+    [30, 10],
+  ]) {
+    place(s, c, r, 'o');
+  }
+
+  const allCols = Array.from({ length: width }, (_, i) => i);
+  const shooters: ShooterDef[] = collectShooters(
+    rowStrings(s),
+    width,
+    HEIGHT,
+    cfg.shooters ?? 1,
+    arenaZoneStart - 7,
+  );
+  const shooterCols = new Set(shooters.map((sh) => Math.floor(sh.x / TILE)));
+  const nearShooter = (c: number): boolean =>
+    shooterCols.has(c) || shooterCols.has(c - 1) || shooterCols.has(c + 1);
+  placeEnemies(
+    s,
+    groundRow,
+    allCols.filter((c) => c < arenaZoneStart && !nearShooter(c)),
+    7,
+  );
+  fillGroundCollectibles(
+    s,
+    groundRow,
+    allCols,
+    (c) => c <= 5 || c >= arenaZoneStart || nearShooter(c),
+    7,
+  );
+
+  const rows = rowStrings(s);
+
+  const shuttle1: MovingPlatformDef = {
+    id: 'shuttle-train-1',
+    fromX: 58 * TILE,
+    toX: 72 * TILE - 3 * TILE,
+    y: 12 * TILE,
+    width: 3 * TILE,
+    height: 12,
+    speed: 86,
+    pauseMs: 420,
+    phase: 0.2,
+    link: { from: { col: 57, row: 12 }, to: { col: 72, row: 12 } },
+  };
+  const shuttle2: MovingPlatformDef = {
+    id: 'shuttle-train-2',
+    fromX: 100 * TILE,
+    toX: 114 * TILE - 3 * TILE,
+    y: 12 * TILE,
+    width: 3 * TILE,
+    height: 12,
+    speed: 78,
+    pauseMs: 380,
+    phase: 0.55,
+    link: { from: { col: 99, row: 12 }, to: { col: 114, row: 12 } },
+  };
+  const shuttle3: MovingPlatformDef = {
+    id: 'shuttle-train-3',
+    fromX: 140 * TILE,
+    toX: 154 * TILE - 3 * TILE,
+    y: 12 * TILE,
+    width: 3 * TILE,
+    height: 12,
+    speed: 92,
+    pauseMs: 340,
+    phase: 0.8,
+    link: { from: { col: 139, row: 12 }, to: { col: 154, row: 12 } },
+  };
+  const rotatorLink: ReachLink = { from: { col: 17, row: 12 }, to: { col: 32, row: 12 } };
+  const rotatorThickness = 10;
+  const rotatorSpecs: Array<{ cx: number; cy: number; phase: number }> = [
+    { cx: 476, cy: 12 * TILE + rotatorThickness / 2, phase: 0 },
+    { cx: 600, cy: 12 * TILE + rotatorThickness / 2 - 16, phase: Math.PI },
+    { cx: 724, cy: 12 * TILE + rotatorThickness / 2 - 32, phase: 0 },
+  ];
+  const rotators: RotatingPlatformDef[] = rotatorSpecs.map((spec, index) => ({
+    id: `rotator-train-${index + 1}`,
+    cx: spec.cx,
+    cy: spec.cy,
+    radius: 16,
+    length: 2 * TILE,
+    thickness: rotatorThickness,
+    speedDeg: 126,
+    phase: spec.phase,
+    link: rotatorLink,
+  }));
+  const elevator: ElevatorDef = {
+    id: 'elevator-train-1',
+    x: 184 * TILE,
+    yTop: 8 * TILE,
+    yBottom: 12 * TILE,
+    width: 2 * TILE,
+    height: 12,
+    speed: 58,
+    pauseMs: 460,
+    phase: 0.3,
+    link: { from: { col: 184, row: 12 }, to: { col: 186, row: 8 } },
   };
   const links: ReachLink[] = [
     shuttle1.link,

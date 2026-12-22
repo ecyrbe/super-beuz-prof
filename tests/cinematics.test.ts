@@ -26,9 +26,9 @@ function isValidBackdrop(texture: string): boolean {
 }
 
 describe('cinematic card gallery', () => {
-  it('lists all 22 cutscenes in proper scenario order', () => {
+  it('lists all 24 cutscenes in proper scenario order', () => {
     const cards = listCinematicCards();
-    expect(cards).toHaveLength(22);
+    expect(cards).toHaveLength(24);
     expect(cards.map((card) => card.id)).toEqual([
       'opening-1-1',
       'intro-highway',
@@ -41,6 +41,8 @@ describe('cinematic card gallery', () => {
       'intro-bank',
       'intro-datacenter',
       'intro-gare',
+      'intro-train',
+      'outro-train',
       'intro-campus',
       'intro-amphi',
       'intro-chu',
@@ -55,8 +57,12 @@ describe('cinematic card gallery', () => {
     ]);
     expect(cards.map((card) => card.id).sort()).toEqual([...listCutsceneIds()].sort());
     expect(cards.map((card) => card.order)).toEqual(
-      Array.from({ length: 22 }, (_, index) => index + 1),
+      Array.from({ length: 24 }, (_, index) => index + 1),
     );
+    const ending = cards[cards.length - 1];
+    expect(ending.id).toBe('ending-wedding');
+    expect(ending.cardTitle).toBe('La fin');
+    expect(ending.label).toBe('La fin — Le mariage à Bourg-en-Bresse');
   });
 
   it('gives every card a landscape thumbnail source and readable metadata', () => {
@@ -163,6 +169,7 @@ describe('seen cutscene tracking', () => {
       'bank',
       'datacenter',
       'gare',
+      'train',
       'campus',
       'amphi',
       'chu',

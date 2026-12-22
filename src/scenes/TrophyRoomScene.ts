@@ -39,7 +39,7 @@ const CARD_THEME: Readonly<Record<PlayableCharacterId, LevelTheme>> = {
   fredo: 'gare',
   math: 'amphi',
   jojo: 'castel',
-  gri: 'city',
+  gri: 'train',
   alex: 'tower',
   ana: 'datacenter',
   yannick: 'highway',

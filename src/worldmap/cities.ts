@@ -55,7 +55,7 @@ export const CITIES: readonly CityDef[] = [
     x: 122,
     y: 68,
     labelSide: 'above',
-    acts: ['bank', 'datacenter', 'gare'],
+    acts: ['bank', 'datacenter', 'gare', 'train'],
   },
   {
     id: 'nantes',

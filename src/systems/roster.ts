@@ -23,6 +23,7 @@ export const BOSS_UNLOCK_STAGE: Readonly<Partial<Record<PlayableCharacterId, str
   yannick: 'city',
   blondasse: 'wc',
   alien: 'rocket',
+  gri: 'train',
 };
 
 export function sanitizePlayableCharacter(value: unknown): PlayableCharacterId {

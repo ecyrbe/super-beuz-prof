@@ -30,6 +30,7 @@ describe('trophy room roster', () => {
     expect(bossStageForCharacter('yannick')).toBe('city');
     expect(bossStageForCharacter('blondasse')).toBe('wc');
     expect(bossStageForCharacter('alien')).toBe('rocket');
+    expect(bossStageForCharacter('gri')).toBe('train');
     expect(bossStageForCharacter('beuz')).toBeNull();
     expect(bossStageForCharacter('camille')).toBeNull();
   });
@@ -45,6 +46,7 @@ describe('trophy room roster', () => {
     expect(unlockedCharacterIds(['city'])).toEqual(['beuz', 'yannick']);
     expect(unlockedCharacterIds(['wc'])).toEqual(['beuz', 'blondasse']);
     expect(unlockedCharacterIds(['rocket'])).toEqual(['beuz', 'alien']);
+    expect(unlockedCharacterIds(['train'])).toEqual(['beuz', 'gri']);
     expect(isCharacterUnlocked('camille', ['airport', 'rocket', 'bloc', 'city', 'wc'])).toBe(false);
   });
 

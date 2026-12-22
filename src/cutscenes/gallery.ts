@@ -40,6 +40,7 @@ const CARD_TITLE: Readonly<Record<string, string>> = {
   bank: 'Banque',
   datacenter: 'Datacenter',
   gare: 'Gare',
+  train: 'Train',
   campus: 'Campus',
   amphi: 'Amphi',
   chu: 'CHU',

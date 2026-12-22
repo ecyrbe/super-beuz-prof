@@ -26,9 +26,9 @@ export const fr = {
     introLabel: (title: string) => `Intro — ${title}`,
     outroBossLabel: (name: string) => `Outro — Victoire contre ${name}`,
     outroStageLabel: (title: string) => `Outro — ${title}`,
-    endingLabel: 'Ending — Le mariage à Bourg-en-Bresse',
+    endingLabel: 'La fin — Le mariage à Bourg-en-Bresse',
     cardOpening: 'Ouverture',
-    cardEnding: 'Ending',
+    cardEnding: 'La fin',
     cardLaunchpadOutro: 'Décollage',
     badgeOpening: 'PROLOGUE',
     badgeIntro: 'INTRO',
@@ -48,7 +48,7 @@ export const fr = {
     lockedHint: 'À découvrir en jouant',
     filmButton: (count: number) => `▶ Mode film (${count})`,
     filmEmpty: 'Aucune cinématique débloquée pour le film.',
-    navHint: '←→↑↓ Choisir  ·  Entrée Lire  ·  F Film  ·  Échap Retour',
+    navHint: '←→↑↓ Choisir  ·  Entrée Lire  ·  F Film  ·  Molette Défiler  ·  Échap Retour',
   },
   trophyRoom: {
     title: 'Cartes de héros',
@@ -146,7 +146,7 @@ export const fr = {
       },
       paris: {
         name: 'Paris',
-        desc: 'Paris : la banque où le compte de Beuz a été vidé, le centre de données de Fredo et la gare Montparnasse.',
+        desc: 'Paris : la banque où le compte de Beuz a été vidé, le centre de données de Fredo, la gare Montparnasse et le TGV vers Nantes.',
       },
       nantes: {
         name: 'Nantes',
@@ -202,6 +202,11 @@ export const fr = {
         label: 'Gare Montparnasse',
         title: 'Gare Montparnasse',
         desc: 'Fredo et Beuz prennent le TGV direction Nantes.',
+      },
+      train: {
+        label: 'Train',
+        title: 'À bord du TGV pour Nantes',
+        desc: 'Gri rattrape Beuz dans le train : traversez les wagons mécaniques et battez Gri pour continuer vers Nantes !',
       },
       campus: {
         label: 'Campus',
@@ -298,6 +303,8 @@ export const fr = {
       yannickVulnerable: 'Aïe, mon dos… à découvert !',
       alienAttack: 'Lance des bulles cosmiques !',
       alienVulnerable: 'Étourdi… à découvert !',
+      griAttack: 'Envoie des PV !',
+      griVulnerable: 'Cherche son carnet… à découvert !',
       blondasseP1: 'Phase 1 · Mails incendiaires',
       blondasseP1Vulnerable: 'Phase 1 · Vérifie son Excel…',
       blondasseP2: 'Phase 2 · Deadlines',
@@ -319,7 +326,7 @@ export const fr = {
     introPrefix: 'Intro — ',
     outroPrefix: 'Victoire — ',
     outroMiddle: '',
-    ending: 'Ending — Le mariage à Bourg-en-Bresse',
+    ending: 'La fin — Le mariage à Bourg-en-Bresse',
   },
   cutscene: {
     controlsHint: 'Entrée : suite  ·  Échap : passer',
@@ -385,6 +392,12 @@ export const fr = {
         beuz1: 'Nantes… Accroche-toi, Camille, j’arrive !',
         gri: 'Beuz ! Tu es en état d’arrestation !',
         beuz2: 'Désolé Gri, je dois sauver Camille ! Direction Nantes !',
+      },
+      train: {
+        narrator: 'À bord du TGV pour Nantes. Les portes se referment… et Gri surgit dans le wagon.',
+        gri1: 'Cette fois, tu ne peux plus t’échapper : nous sommes dans le train et tu es en état d’arrestation !',
+        beuz1: 'Désolé Gri, je dois sauver Camille ! Je ne me laisserai pas arrêter ici !',
+        gri2: 'Reviens ici, Beuz ! Tu ne m’échapperas pas jusqu’à Nantes !',
       },
       campus: {
         narrator: 'Centrale Nantes. Les systèmes du campus sont en panne.',
@@ -476,6 +489,11 @@ export const fr = {
         beuz2: 'La Blondasse est à Châteaubriant. Je vais lui expliquer la différence entre un tableur et un mariage !',
         griEscape: 'Mais c’est un coup monté ! Pardon Gri, je dois sauver Camille ! Direction Châteaubriant, chez La Blondasse !',
       },
+      train: {
+        narrator: 'Gri baisse les bras, son carnet de PV froissé.',
+        gri1: 'Pff… Tu m’as encore eu, Beuz. Mais je finirai par t’arrêter, un jour !',
+        beuz: 'Pardon Gri… Je dois sauver Camille. Le train arrive à Nantes : je descends là-bas, et rien ne m’arrêtera !',
+      },
       wc: {
         narrator: 'Le trône vacille. La Blondasse tombe à genoux.',
         blondasse1: 'Pardon, Beuz… Pardon, Camille… Yannick m’a manipulé et j’ai gâché le mariage.',
@@ -557,7 +575,7 @@ export const fr = {
     animationsHeading: 'Animations de Beuz',
     pnjHeading: 'PNJ — repos (face / profil) et marche (profil)',
     cutscenesHeading: 'Cinématiques',
-    cutscenesNote: 'Toutes les cinématiques du scénario (ouverture, 13 introductions, 4 victoires de boss, 1 départ en fusée et l’ending). Ouvre la revue dans un nouvel onglet ou lance une scène directement.',
+    cutscenesNote: 'Toutes les cinématiques du scénario (ouverture, 15 introductions, 6 victoires de boss, 1 départ en fusée et l’ending). Ouvre la revue dans un nouvel onglet ou lance une scène directement.',
     cutscenesOpen: 'Ouvrir la revue des cinématiques',
     cutscenePlay: 'Lire',
     assetsHeading: 'Nouveaux assets — SVG source → raster binaire',

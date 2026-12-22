@@ -1,0 +1,16 @@
+<!-- Vector master for boss-pv — palette vector shapes, rasterized by scripts/build-art.mjs -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 12" width="160" height="120" data-id="boss-pv" data-pixel-width="16" data-pixel-height="12" shape-rendering="geometricPrecision">
+  <path fill="#1f1830" d="M1.6 0.8H15Q15.8 0.8 15.8 1.6V10.2Q15.8 11.4 14.6 11.4H1.6Q0.4 11.4 0.4 10.2V2Q0.4 0.8 1.6 0.8Z"/>
+  <path fill="#ffd95e" d="M1.6 1.2H14.8Q15.4 1.2 15.4 1.8V10.1Q15.4 11 14.5 11H1.6Q0.8 11 0.8 10.2V2Q0.8 1.2 1.6 1.2Z"/>
+  <path fill="#1f1830" d="M1 0.2H14Q15 0.2 15 1.2V9.1L12.9 10.8H1Q0 10.8 0 9.8V1.2Q0 0.2 1 0.2Z"/>
+  <path fill="#fbf8f0" d="M1.2 0.7H13.8Q14.5 0.7 14.5 1.4V8.9L12.5 10.3H1.2Q0.5 10.3 0.5 9.6V1.4Q0.5 0.7 1.2 0.7Z"/>
+  <path fill="#d6d1c3" d="M12.5 10.3V8.9H14.5Z"/>
+  <path fill="#3f7cc9" d="M1.2 1.1H13.5Q14 1.1 14 1.6V2.8Q14 3.3 13.5 3.3H1.2Q0.7 3.3 0.7 2.8V1.6Q0.7 1.1 1.2 1.1Z"/>
+  <path fill="#7fb7ee" d="M1.2 1.1H13.4Q13.8 1.1 13.8 1.4H1.1V1.4Q1.1 1.1 1.2 1.1Z"/>
+  <path fill="#fbf8f0" fill-rule="evenodd" d="M1.5 1.5H2.7Q3.1 1.5 3.1 1.9V2.2Q3.1 2.6 2.7 2.6H2.1V3H1.5ZM2.1 1.9V2.2H2.5Q2.6 2.2 2.6 2.1V2Q2.6 1.9 2.5 1.9ZM3.7 1.5H4.2L4.8 2.5L5.4 1.5H5.9L5 3H4.6Z"/>
+  <path fill="#fff0c8" d="M7.8 1.8H12.9V2.3H7.8ZM7.8 2.6H10.9V2.9H7.8Z"/>
+  <path fill="#27447f" d="M1 4H3.3V4.5H1ZM1 5.4H2.2V6.4H1ZM1 6.9H2.2V7.9H1ZM1 8.4H2.2V8.8H1Z"/>
+  <path fill="#39324f" d="M3.8 4.2H12.6V4.6H3.8ZM3 5.7H10.2V6.1H3ZM1 6.1H2.2V6.5H1ZM3 7.2H9.4V7.6H3ZM1 7.6H2.2V8H1ZM3 8.5H8.2V8.9H3ZM3 9.3H11.2V9.7H3Z"/>
+  <path fill="#e02358" fill-rule="evenodd" d="M12.4 5.5Q13.8 5.5 13.8 6.9Q13.8 8.3 12.4 8.3Q11 8.3 11 6.9Q11 5.5 12.4 5.5ZM12.4 6.1Q12.7 6.1 12.9 6.3L12.6 6.6L12.9 6.9Q12.7 7.1 12.4 7.1Q12.1 7.1 11.9 6.9L12.2 6.6L11.9 6.3Q12.1 6.1 12.4 6.1Z"/>
+  <path fill="#c28f22" d="M8.4 9.2Q9 8.6 9.6 9.1Q10.2 9.6 10.8 9.1Q11.3 8.7 11.8 9.2V9.6Q11.3 9.1 10.8 9.5Q10.2 10 9.6 9.5Q9 9 8.4 9.6Z"/>
+</svg>

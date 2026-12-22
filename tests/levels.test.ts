@@ -48,7 +48,7 @@ describe('règles de niveau', () => {
   });
 });
 
-describe('génération des 14 niveaux', () => {
+describe('génération des 15 niveaux', () => {
   it('garde les niveaux principaux sobres en collectibles et les sous-niveaux secrets riches', () => {
     const countCollectibles = (rows: readonly string[]): number =>
       rows.reduce(
@@ -98,7 +98,7 @@ describe('génération des 14 niveaux', () => {
       expect(issues, `${cfg.id}: ${issues.map((i) => i.message).join('; ')}`).toEqual([]);
       signature.add(`${level.rows.join('|')}#${level.width}`);
     }
-    expect(signature.size).toBe(14);
+    expect(signature.size).toBe(15);
   });
 
   it('génère le pas de tir sans boss avec une sortie en fusée', () => {
@@ -292,6 +292,7 @@ describe('génération des 14 niveaux', () => {
       bank: 'classic',
       datacenter: 'machines',
       gare: 'classic',
+      train: 'machines',
       campus: 'terraces',
       amphi: 'classic',
       chu: 'classic',
@@ -410,7 +411,22 @@ describe('génération des 14 niveaux', () => {
     ]) {
       expect(wc.rows[r][c], `wc copie (${c},${r})`).toBe('o');
     }
+    const train = getLevel('train')!;
+    expect(train.kind).toBe('machines');
+    expect(train.width).toBe(224);
+    expect(train.boss).toBe('gri');
+    expect(train.movingPlatforms).toHaveLength(3);
+    expect(train.rotatingPlatforms).toHaveLength(3);
+    expect(train.elevators).toHaveLength(1);
+    expect(train.links).toHaveLength(5);
+    expect(train.rotatingPlatforms!.map((rotator) => rotator.cx)).toEqual([476, 600, 724]);
+    expect(train.movingPlatforms!.map((mover) => [mover.fromX, mover.toX])).toEqual([
+      [58 * 24, 72 * 24 - 3 * 24],
+      [100 * 24, 114 * 24 - 3 * 24],
+      [140 * 24, 154 * 24 - 3 * 24],
+    ]);
     expect(datacenter.rows).not.toEqual(launchpad.rows);
+    expect(train.rows).not.toEqual(wc.rows);
     expect(datacenter.movingPlatforms![0].fromX).not.toBe(launchpad.movingPlatforms![0].fromX);
     expect(
       new Set(STAGE_CONFIGS.map((cfg) => getLevel(cfg.id)!.rows.join('|'))).size,
