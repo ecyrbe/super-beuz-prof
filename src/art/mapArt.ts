@@ -122,6 +122,7 @@ function drawCompass(ctx: Ctx, cx: number, cy: number): void {
   ctx.restore();
 }
 
+
 function drawFranceMap(ctx: Ctx, w: number, h: number): void {
   // Sea.
   const sea = ctx.createLinearGradient(0, 0, 0, h);
@@ -150,26 +151,20 @@ function drawFranceMap(ctx: Ctx, w: number, h: number): void {
     }
   }
 
-  // Neighbouring countries (bright pastel patchwork).
-  const neighbourColors: Readonly<Record<string, readonly [string, string]>> = {
-    Spain: ['#ffd2a1', '#dc8d4e'],
-    Italy: ['#bff2ae', '#62b36d'],
-    Switzerland: ['#ffc1c8', '#d4687f'],
-    Germany: ['#ffec9e', '#c9a22f'],
-    Belgium: ['#dfccff', '#8f6ad4'],
-    Luxembourg: ['#c9ebff', '#5f9bd6'],
-    'United Kingdom': ['#ffd0e5', '#cf6da4'],
-    Ireland: ['#c4f4df', '#53b894'],
-    Netherlands: ['#ffd4b8', '#d47a4a'],
-    Andorra: ['#ffe3f1', '#c77fa8'],
-  };
+  // Neighbouring countries: neutral grey so France stands out.
+  const neighbourFill = ctx.createLinearGradient(0, 0, 0, h);
+  neighbourFill.addColorStop(0, '#e4e6ed');
+  neighbourFill.addColorStop(0.55, '#d3d6e0');
+  neighbourFill.addColorStop(1, '#c2c6d3');
   ctx.lineJoin = 'round';
   for (const country of GEO_NEIGHBOURS) {
-    const [fill, stroke] = neighbourColors[country.name] ?? ['#f2e8ff', '#a890c8'];
     traceAll(ctx, country.polygons);
-    ctx.fillStyle = fill;
+    ctx.fillStyle = neighbourFill;
     ctx.fill('nonzero');
-    ctx.strokeStyle = stroke;
+  }
+  for (const country of GEO_NEIGHBOURS) {
+    traceAll(ctx, country.polygons);
+    ctx.strokeStyle = '#8b91a5';
     ctx.lineWidth = 0.9;
     ctx.stroke();
   }
@@ -182,14 +177,39 @@ function drawFranceMap(ctx: Ctx, w: number, h: number): void {
   ctx.fill('nonzero');
   ctx.restore();
 
-  // France fill.
+  // France fill: pastel blue-white-red tricolour bands clipped to the country.
+  let franceMinX = Infinity;
+  let franceMaxX = -Infinity;
+  for (const polygon of GEO_FRANCE) {
+    for (const [px] of polygon) {
+      franceMinX = Math.min(franceMinX, px);
+      franceMaxX = Math.max(franceMaxX, px);
+    }
+  }
+  const bandW = (franceMaxX - franceMinX) / 3;
+  const blueBand = ctx.createLinearGradient(0, 24, 0, 212);
+  blueBand.addColorStop(0, '#c7e5ff');
+  blueBand.addColorStop(0.55, '#a9d2fb');
+  blueBand.addColorStop(1, '#8fc1ee');
+  const whiteBand = ctx.createLinearGradient(0, 24, 0, 212);
+  whiteBand.addColorStop(0, '#fffdf6');
+  whiteBand.addColorStop(0.55, '#faf4e8');
+  whiteBand.addColorStop(1, '#efe8da');
+  const redBand = ctx.createLinearGradient(0, 24, 0, 212);
+  redBand.addColorStop(0, '#ffd1da');
+  redBand.addColorStop(0.55, '#ffb8c7');
+  redBand.addColorStop(1, '#f59fb4');
+
+  ctx.save();
   traceAll(ctx, GEO_FRANCE);
-  const franceFill = ctx.createLinearGradient(0, 24, 0, 212);
-  franceFill.addColorStop(0, '#fff4b5');
-  franceFill.addColorStop(0.55, '#ffe6a0');
-  franceFill.addColorStop(1, '#ffd884');
-  ctx.fillStyle = franceFill;
-  ctx.fill('nonzero');
+  ctx.clip('nonzero');
+  ctx.fillStyle = blueBand;
+  ctx.fillRect(franceMinX - 2, 0, bandW + 2.5, h);
+  ctx.fillStyle = whiteBand;
+  ctx.fillRect(franceMinX + bandW - 0.5, 0, bandW + 1, h);
+  ctx.fillStyle = redBand;
+  ctx.fillRect(franceMinX + bandW * 2 - 0.5, 0, bandW + 2.5, h);
+  ctx.restore();
 
   // Rivers clipped to France.
   ctx.save();
@@ -255,12 +275,12 @@ function drawFranceMap(ctx: Ctx, w: number, h: number): void {
   }
 
   // Country and sea labels.
-  mapLabel(ctx, 'ROYAUME-UNI', 62, 25, 4.4, 'rgba(98, 52, 128, 0.9)');
-  mapLabel(ctx, 'BELGIQUE', 147, 23, 4.2, 'rgba(86, 48, 132, 0.9)');
-  mapLabel(ctx, 'ALLEMAGNE', 216, 38, 4.4, 'rgba(112, 74, 24, 0.9)');
-  mapLabel(ctx, 'SUISSE', 206, 106, 4.2, 'rgba(132, 44, 74, 0.9)');
-  mapLabel(ctx, 'ITALIE', 223, 166, 4.4, 'rgba(32, 104, 62, 0.9)');
-  mapLabel(ctx, 'ESPAGNE', 60, 204, 4.8, 'rgba(140, 68, 24, 0.92)');
+  mapLabel(ctx, 'Royaume-Uni', 73, 24, 5.2, 'rgba(98, 52, 128, 0.9)');
+  mapLabel(ctx, 'Belgique', 149, 31, 5.2, 'rgba(86, 48, 132, 0.9)');
+  mapLabel(ctx, 'Allemagne', 216, 38, 5.2, 'rgba(112, 74, 24, 0.9)');
+  mapLabel(ctx, 'Suisse', 200, 100, 5.2, 'rgba(132, 44, 74, 0.9)');
+  mapLabel(ctx, 'Italie', 212, 142, 5.2, 'rgba(32, 104, 62, 0.9)');
+  mapLabel(ctx, 'Espagne', 60, 204, 5.2, 'rgba(140, 68, 24, 0.92)');
   mapLabel(ctx, 'MANCHE', 82, 43, 4.2, 'rgba(18, 84, 138, 0.82)', 'italic');
   mapLabel(ctx, 'OCÉAN', 26, 146, 4.2, 'rgba(18, 84, 138, 0.82)', 'italic');
   mapLabel(ctx, 'ATLANTIQUE', 28, 153, 4.2, 'rgba(18, 84, 138, 0.82)', 'italic');

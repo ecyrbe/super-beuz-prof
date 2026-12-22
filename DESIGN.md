@@ -1,12 +1,30 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v11.8 — Custom keyboard mappings in Options (per-action remapping, conflict checks, reset, persistence)
+Status: v11.10 — Pastel flag fills for every neighbouring country on the campaign map (experiment)
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
-> **v11.8 — Custom keyboard mappings.** New `src/systems/keyBindings.ts` defines the 8
+> **v11.10 — Pastel flag fills for neighbouring countries.** Extended the map experiment: every
+> visible neighbouring country is clipped to its polygons and filled with a pastel version of its
+> flag, using per-country visible bounds (offscreen territories ignored): Spain red/yellow/red
+> horizontal, Italy green/white/red vertical, Switzerland red with white cross, Germany
+> black/red/gold horizontal (pastel slate/pink/gold), Belgium black/yellow/red vertical,
+> Luxembourg red/white/light-blue horizontal, United Kingdom pastel Union Jack (blue field,
+> white/red diagonals + cross), Ireland green/white/orange vertical, Netherlands red/white/blue
+> horizontal, Andorra blue/yellow/red vertical. Borders are stroked in a second pass so outlines
+> stay crisp, and rivers/coastline/markers/labels remain unchanged. Runtime-checked on `#map`;
+> 20 files / 168 tests pass (typecheck + build). Changes stay isolated in `src/art/mapArt.ts`.
+>
+> > > **v11.9 — Pastel French flag map fill (experiment).** The France landmass on the campaign map is
+> now clipped into three vertical tricolour bands based on its geographic bounding box: pastel blue
+> (#c7e5ff→#8fc1ee), warm white (#fffdf6→#efe8da) and pastel red-pink (#ffd1da→#f59fb4), keeping
+> the existing rivers, purple coastline, drop shadow and labels. Runtime-checked on `#map`; no
+> errors. 20 files / 168 tests pass. Change is isolated to the France fill block in
+> `src/art/mapArt.ts` for easy rollback.
+>
+> > > **v11.8 — Custom keyboard mappings.** New `src/systems/keyBindings.ts` defines the 8
 > gameplay actions (left, right, jump, down, run, shoot, interact, pause), their default Phaser
 > keyCode lists (preserving arrows/AZERTY/WASD defaults), labels, conflict detection and
 > sanitization. `GameSettings.keyBindings` persists partial per-action overrides
