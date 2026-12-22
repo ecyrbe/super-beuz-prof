@@ -40,9 +40,16 @@ import {
   type CityStatus,
 } from '../worldmap/cities';
 import { formatStageCopies, formatStageScore, formatStageTime } from '../worldmap/records';
-import { pickSpatialNeighbor, type SpatialDirection } from '../worldmap/navigation';
+import { buildSymmetricNavigation, type SpatialDirection } from '../worldmap/navigation';
 import { buildTitleLogo } from '../ui/titleLogo';
 import { setRoute } from '../ui/routes';
+
+const CITY_NAVIGATION = buildSymmetricNavigation(
+  CITIES.map((city) => ({ id: city.id, x: city.x, y: city.y })),
+  {
+    leftToRight: ['chateaubriant', 'nantes', 'paris', 'lyon', 'bourg'],
+  },
+);
 
 const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
@@ -135,6 +142,15 @@ interface MapData {
   focusStageId?: string;
 }
 
+interface WalkSegment {
+  ax: number;
+  ay: number;
+  cx: number;
+  cy: number;
+  bx: number;
+  by: number;
+}
+
 export class WorldMapScene extends Phaser.Scene {
   private save!: SaveData;
   private mode: 'france' | 'city' = 'france';
@@ -150,6 +166,10 @@ export class WorldMapScene extends Phaser.Scene {
   private overviewScale = 0.25;
   private bgDim!: Phaser.GameObjects.Graphics;
   private waves!: Phaser.GameObjects.Graphics;
+  private walker!: Phaser.GameObjects.Container;
+  private walkerSprite!: Phaser.GameObjects.Sprite;
+  private walkerTween: Phaser.Tweens.Tween | null = null;
+  private restingPositions = new Map<number, { x: number; y: number }>();
   private titleText!: Phaser.GameObjects.Text;
   private progressText!: Phaser.GameObjects.Text;
   private infoBadge!: Phaser.GameObjects.Text;
@@ -203,6 +223,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.waves = this.add.graphics().setDepth(-9.5);
 
     this.pathG = this.add.graphics().setDepth(2);
+    this.buildWalker();
     this.buildMarker();
     this.buildHud();
     this.setupKeys();
@@ -286,9 +307,12 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   private navigateCities(direction: SpatialDirection): void {
-    const points = CITIES.map((city, index) => ({ index, x: city.x, y: city.y }));
-    const nextIndex = pickSpatialNeighbor(points, this.selectedCityIndex, direction);
-    if (nextIndex === null || nextIndex === this.selectedCityIndex) return;
+    const current = CITIES[this.selectedCityIndex];
+    if (!current) return;
+    const nextId = CITY_NAVIGATION[current.id]?.[direction];
+    if (!nextId || nextId === current.id) return;
+    const nextIndex = CITIES.findIndex((city) => city.id === nextId);
+    if (nextIndex < 0) return;
     this.selectItem('city', nextIndex);
   }
 
@@ -359,6 +383,330 @@ export class WorldMapScene extends Phaser.Scene {
       alpha: city ? 1 : 0,
       duration: 300,
     });
+  }
+
+  private buildWalker(): void {
+    const container = this.add.container(0, 0).setDepth(30).setVisible(false);
+    const shadow = this.add.ellipse(0, 0.8, 10, 2.6, 0x1f1830, 0.22);
+    const sprite = this.add
+      .sprite(0, 0, 'beuz-side-walk-0')
+      .setOrigin(0.5, 1)
+      .setScale(0.45);
+    container.add([shadow, sprite]);
+    this.walker = container;
+    this.walkerSprite = sprite;
+  }
+
+  private stopWalker(): void {
+    if (this.walkerTween) {
+      this.walkerTween.stop();
+      this.walkerTween = null;
+    }
+    this.walkerSprite?.anims.stop();
+    this.walker?.setVisible(false);
+  }
+
+  private walkerRestingPosition(): { x: number; y: number } {
+    const index = this.mode === 'france' ? this.selectedCityIndex : this.selectedActIndex;
+    const cached = this.restingPositions.get(index);
+    if (cached) return cached;
+    const pos = this.selectedPosition();
+    const isCity = this.mode === 'france';
+    return {
+      x: pos.x + (isCity ? 10.5 : 16.5),
+      y: pos.y + (isCity ? 1.5 : 2),
+    };
+  }
+
+  private computeRestingSpot(
+    target: { x: number; y: number },
+    isCity: boolean,
+    labelRects: Array<{ left: number; right: number; top: number; bottom: number }>,
+    circles: Array<{ x: number; y: number; r: number }>,
+    occupied: Array<{ left: number; right: number; top: number; bottom: number }>,
+  ): { x: number; y: number } {
+    const halfW = 5.8;
+    const bodyH = 16;
+    const bottomPad = 1.5;
+    const rectsOverlap = (
+      a: { left: number; right: number; top: number; bottom: number },
+      b: { left: number; right: number; top: number; bottom: number },
+    ): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    const valid = (x: number, y: number): boolean => {
+      const body = {
+        left: x - halfW,
+        right: x + halfW,
+        top: y - bodyH,
+        bottom: y + bottomPad,
+      };
+      if (body.left < 3 || body.right > PANEL_X - 4) return false;
+      if (body.top < TOP_BAR_H + 3 || body.bottom > VIEW_H - 3) return false;
+      if (labelRects.some((rect) => rectsOverlap(body, rect))) return false;
+      if (occupied.some((rect) => rectsOverlap(body, rect))) return false;
+      for (const circle of circles) {
+        const nearestX = Math.min(body.right, Math.max(body.left, circle.x));
+        const nearestY = Math.min(body.bottom, Math.max(body.top, circle.y));
+        if (Math.hypot(nearestX - circle.x, nearestY - circle.y) < circle.r) return false;
+      }
+      return true;
+    };
+    let best: { x: number; y: number } | null = null;
+    let bestCost = Infinity;
+    const minRadius = isCity ? 6 : 11;
+    for (let dx = -40; dx <= 40; dx += 2) {
+      for (let dy = -18; dy <= 32; dy += 2) {
+        const x = target.x + dx;
+        const y = target.y + dy;
+        if (Math.hypot(dx, dy) < minRadius) continue;
+        if (!valid(x, y)) continue;
+        const cost =
+          Math.hypot(dx, dy) +
+          (dx < 0 ? 4 : 0) +
+          (dy < 0 ? 2 : 0) +
+          (Math.abs(dy) > Math.abs(dx) ? 1.5 : 0);
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = { x, y };
+        }
+      }
+    }
+    return best ?? { x: target.x + (isCity ? 10.5 : 16.5), y: target.y + (isCity ? 1.5 : 2) };
+  }
+
+  private precomputeRestingPositions(): void {
+    const map = new Map<number, { x: number; y: number }>();
+    const labelRects: Array<{ left: number; right: number; top: number; bottom: number }> = [];
+    const circles: Array<{ x: number; y: number; r: number }> = [];
+    const occupied: Array<{ left: number; right: number; top: number; bottom: number }> = [];
+    for (const view of this.views) {
+      circles.push({
+        x: view.x,
+        y: view.y,
+        r: view.kind === 'city' ? 6.2 : 11.5,
+      });
+      const bounds =
+        view.kind === 'city' ? view.titleLogo?.getBounds() : view.label?.getBounds();
+      if (bounds) {
+        labelRects.push({
+          left: bounds.x - 2,
+          right: bounds.x + bounds.width + 2,
+          top: bounds.y - 2,
+          bottom: bounds.y + bounds.height + 2,
+        });
+      }
+    }
+    for (const view of this.views) {
+      const spot = this.computeRestingSpot(
+        { x: view.x, y: view.y },
+        view.kind === 'city',
+        labelRects,
+        circles,
+        occupied,
+      );
+      map.set(view.index, spot);
+      occupied.push({
+        left: spot.x - 7.8,
+        right: spot.x + 7.8,
+        top: spot.y - 18,
+        bottom: spot.y + 3.5,
+      });
+    }
+    this.restingPositions = map;
+  }
+
+  private placeWalkerBesideCurrent(): void {
+    const rest = this.walkerRestingPosition();
+    this.walker.setPosition(rest.x, rest.y).setVisible(true);
+    this.walkerSprite.setTexture('beuz-idle-0').play('beuz-idle', true).setFlipX(false);
+  }
+
+  private sampleWalkPath(segments: readonly WalkSegment[]): Array<{ x: number; y: number }> {
+    const samples: Array<{ x: number; y: number }> = [];
+    const steps = 18;
+    for (const segment of segments) {
+      for (let i = 0; i <= steps; i++) {
+        if (samples.length > 0 && i === 0) continue;
+        const t = i / steps;
+        const inv = 1 - t;
+        samples.push({
+          x:
+            inv * inv * segment.ax +
+            2 * inv * t * segment.cx +
+            t * t * segment.bx,
+          y:
+            inv * inv * segment.ay +
+            2 * inv * t * segment.cy +
+            t * t * segment.by,
+        });
+      }
+    }
+    return samples;
+  }
+
+  private walkBeuzAlong(segments: readonly WalkSegment[]): void {
+    const wasVisible = this.walker.visible;
+    const startX = this.walker.x;
+    const startY = this.walker.y;
+    this.stopWalker();
+    const rest = this.walkerRestingPosition();
+    const target = this.selectedPosition();
+    const markerR = this.mode === 'france' ? 6.2 : 11.5;
+    const clearance = markerR + 6;
+    const rawSamples = this.sampleWalkPath(segments);
+    const pointSegmentDistance = (
+      px: number,
+      py: number,
+      ax: number,
+      ay: number,
+      bx: number,
+      by: number,
+    ): number => {
+      const vx = bx - ax;
+      const vy = by - ay;
+      const lengthSq = vx * vx + vy * vy;
+      const t = lengthSq > 0 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / lengthSq)) : 0;
+      return Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
+    };
+    let trim = rawSamples.length - 1;
+    while (trim > 0) {
+      const cut = rawSamples[trim];
+      const farEnough = Math.hypot(cut.x - target.x, cut.y - target.y) >= clearance;
+      const clearsTarget =
+        pointSegmentDistance(target.x, target.y, cut.x, cut.y, rest.x, rest.y) >= clearance;
+      if (farEnough && clearsTarget) break;
+      trim--;
+    }
+    const samples = rawSamples.slice(0, trim + 1).map((point) => ({ x: point.x, y: point.y }));
+    const cut = samples[samples.length - 1];
+    const finalClears =
+      cut !== undefined &&
+      pointSegmentDistance(target.x, target.y, cut.x, cut.y, rest.x, rest.y) >= clearance;
+    if (!finalClears) {
+      const radius = clearance;
+      const startAngle = cut ? Math.atan2(cut.y - target.y, cut.x - target.x) : 0;
+      const endAngle = Math.atan2(rest.y - target.y, rest.x - target.x);
+      let delta = endAngle - startAngle;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      const arcSteps = Math.max(4, Math.ceil((Math.abs(delta) * radius) / 5));
+      for (let step = 1; step < arcSteps; step++) {
+        const angle = startAngle + (delta * step) / arcSteps;
+        samples.push({
+          x: target.x + Math.cos(angle) * radius,
+          y: target.y + Math.sin(angle) * radius,
+        });
+      }
+    }
+    samples.push({ x: rest.x, y: rest.y });
+    if (samples.length < 2) {
+      if (wasVisible) this.placeWalkerBesideCurrent();
+      return;
+    }
+    if (wasVisible && Math.hypot(startX - samples[0].x, startY - samples[0].y) > 0.05) {
+      samples.unshift({ x: startX, y: startY });
+    }
+    const cumulative = [0];
+    for (let i = 1; i < samples.length; i++) {
+      cumulative.push(
+        cumulative[i - 1] +
+          Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y),
+      );
+    }
+    const total = cumulative[cumulative.length - 1];
+    if (total < 1) return;
+    const duration = Phaser.Math.Clamp((total / 150) * 1000, 280, 900);
+    const state = { t: 0 };
+    const first = samples[0];
+    let lastX = first.x;
+    this.walker.setPosition(first.x, first.y).setVisible(true);
+    this.walkerSprite.setTexture('beuz-side-walk-0').setFlipX(false).play('beuz-walk', true);
+    this.walkerTween = this.tweens.add({
+      targets: state,
+      t: 1,
+      duration,
+      ease: 'Sine.inOut',
+      onUpdate: () => {
+        const target = state.t * total;
+        let index = 1;
+        while (index < cumulative.length - 1 && cumulative[index] < target) index++;
+        const start = cumulative[index - 1];
+        const end = cumulative[index];
+        const ratio = end > start ? (target - start) / (end - start) : 0;
+        const from = samples[index - 1];
+        const to = samples[index];
+        const x = from.x + (to.x - from.x) * ratio;
+        const y = from.y + (to.y - from.y) * ratio;
+        if (Math.abs(x - lastX) > 0.05) this.walkerSprite.setFlipX(x < lastX);
+        lastX = x;
+        this.walker.setPosition(x, y);
+      },
+      onComplete: () => {
+        this.walkerTween = null;
+        this.walkerSprite.setTexture('beuz-idle-0').play('beuz-idle', true).setFlipX(false);
+      },
+    });
+  }
+
+  private overviewWalkPath(fromIndex: number, toIndex: number): WalkSegment[] {
+    const order = CITY_ROUTE.slice(0, -1).map((id) => cityById(id));
+    const count = order.length;
+    const fromRoute = order.findIndex((city) => city.id === CITIES[fromIndex]?.id);
+    const toRoute = order.findIndex((city) => city.id === CITIES[toIndex]?.id);
+    if (fromRoute < 0 || toRoute < 0 || fromRoute === toRoute) return [];
+    const edges: WalkSegment[] = [];
+    for (let i = 0; i < count; i++) {
+      const a = order[i];
+      const b = order[(i + 1) % count];
+      const offset = CITY_SEGMENT_OFFSETS[`${a.id}->${b.id}`] ?? [0, 0];
+      edges.push({
+        ax: a.x,
+        ay: a.y,
+        cx: (a.x + b.x) / 2 + offset[0],
+        cy: (a.y + b.y) / 2 + offset[1],
+        bx: b.x,
+        by: b.y,
+      });
+    }
+    const forward = (toRoute - fromRoute + count) % count;
+    const backward = count - forward;
+    const path: WalkSegment[] = [];
+    if (forward <= backward) {
+      for (let step = 0; step < forward; step++) {
+        path.push(edges[(fromRoute + step) % count]);
+      }
+    } else {
+      for (let step = 0; step < backward; step++) {
+        const edge = edges[(fromRoute - 1 - step + count) % count];
+        path.push({
+          ax: edge.bx,
+          ay: edge.by,
+          cx: edge.cx,
+          cy: edge.cy,
+          bx: edge.ax,
+          by: edge.ay,
+        });
+      }
+    }
+    return path;
+  }
+
+  private actWalkPath(city: CityDef, fromAct: number, toAct: number): WalkSegment[] {
+    const acts = cityActs(city);
+    const low = Math.min(fromAct, toAct);
+    const high = low + 1;
+    const a = acts[low]?.node;
+    const b = acts[high]?.node;
+    if (!a || !b) return [];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const bend = 6 * (low % 2 === 0 ? 1 : -1);
+    const cx = (a.x + b.x) / 2 + (-dy / len) * bend;
+    const cy = (a.y + b.y) / 2 + (dx / len) * bend;
+    if (toAct > fromAct) {
+      return [{ ax: a.x, ay: a.y, cx, cy, bx: b.x, by: b.y }];
+    }
+    return [{ ax: b.x, ay: b.y, cx, cy, bx: a.x, by: a.y }];
   }
 
   private buildMarker(): void {
@@ -541,6 +889,7 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   private rebuildForMode(): void {
+    this.stopWalker();
     for (const view of this.views) {
       for (const tween of view.labelTweens) tween.stop();
       view.pulseTween?.stop();
@@ -591,6 +940,8 @@ export class WorldMapScene extends Phaser.Scene {
     this.marker.setPosition(pos.x, pos.y);
     for (const view of this.views) this.refreshView(view);
     this.refreshInfo();
+    this.precomputeRestingPositions();
+    this.placeWalkerBesideCurrent();
   }
 
   private createMarkerView(item: {
@@ -1042,6 +1393,8 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   private selectItem(kind: 'city' | 'act', index: number): void {
+    const previousCity = this.selectedCityIndex;
+    const previousAct = this.selectedActIndex;
     if (this.mode === 'france') {
       if (kind !== 'city') return;
       this.selectedCityIndex = Phaser.Math.Clamp(index, 0, CITIES.length - 1);
@@ -1050,10 +1403,24 @@ export class WorldMapScene extends Phaser.Scene {
       const count = CITIES[this.selectedCityIndex].acts.length;
       this.selectedActIndex = Phaser.Math.Clamp(index, 0, count - 1);
     }
+    const changed =
+      kind === 'city'
+        ? this.selectedCityIndex !== previousCity
+        : this.selectedActIndex !== previousAct;
+    const path = changed
+      ? kind === 'city'
+        ? this.overviewWalkPath(previousCity, this.selectedCityIndex)
+        : this.actWalkPath(
+            CITIES[this.selectedCityIndex],
+            previousAct,
+            this.selectedActIndex,
+          )
+      : [];
     const pos = this.selectedPosition();
     this.marker.setPosition(pos.x, pos.y);
     for (const view of this.views) this.refreshView(view);
     this.refreshInfo();
+    if (changed) this.walkBeuzAlong(path);
   }
 
   private enterCity(cityIndex: number): void {
