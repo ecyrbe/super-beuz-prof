@@ -36,6 +36,11 @@ import {
 } from '../systems/levelRules';
 import { isEnemyStompContact } from '../systems/enemyStomp';
 import {
+  actionKeyCodes,
+  bindingSummaryLabel,
+  type KeyAction,
+} from '../systems/keyBindings';
+import {
   applyDamage,
   applyGrowPickup,
   applyNotePickup,
@@ -1862,17 +1867,19 @@ export class LevelScene extends Phaser.Scene {
   private setupKeys(): void {
     const kb = this.input.keyboard;
     if (!kb) throw new Error('Clavier indisponible');
-    const add = (name: string) => kb.addKey(name);
+    const bindings = loadSave().settings.keyBindings;
+    const keysFor = (action: KeyAction): Phaser.Input.Keyboard.Key[] =>
+      actionKeyCodes(action, bindings).map((code) => kb.addKey(code));
     this.keys = {
-      left: [add('LEFT'), add('A'), add('Q')],
-      right: [add('RIGHT'), add('D')],
-      jump: [add('SPACE'), add('UP'), add('W'), add('Z')],
-      down: [add('DOWN'), add('S')],
-      run: [add('SHIFT')],
-      shoot: add('X'),
-      interact: add('E'),
-      back: add('ESC'),
-      pause: add('P'),
+      left: keysFor('left'),
+      right: keysFor('right'),
+      jump: keysFor('jump'),
+      down: keysFor('down'),
+      run: keysFor('run'),
+      shoot: keysFor('shoot')[0],
+      interact: keysFor('interact')[0],
+      back: kb.addKey('ESC'),
+      pause: keysFor('pause')[0],
     };
   }
 
@@ -3023,8 +3030,21 @@ export class LevelScene extends Phaser.Scene {
         wordWrap: { width: 250 },
       })
       .setOrigin(0.5, 0);
+    const bindings = loadSave().settings.keyBindings;
     const hint = this.add
-      .text(VIEW_W / 2, 60, fr.levels.controlsHint, {
+      .text(
+        VIEW_W / 2,
+        60,
+        fr.levels.controlsHintFor({
+          left: bindingSummaryLabel('left', bindings),
+          right: bindingSummaryLabel('right', bindings),
+          jump: bindingSummaryLabel('jump', bindings),
+          run: bindingSummaryLabel('run', bindings),
+          shoot: bindingSummaryLabel('shoot', bindings),
+          interact: bindingSummaryLabel('interact', bindings),
+          pause: bindingSummaryLabel('pause', bindings),
+        }),
+        {
         fontFamily: FONT_SANS,
         fontSize: '6px',
         color: '#fff6d8',

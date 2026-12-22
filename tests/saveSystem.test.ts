@@ -90,7 +90,12 @@ describe('SaveSystem', () => {
     expect(storage.getItem(SAVE_KEY)).toBeTypeOf('string');
     const loaded = loadSave(storage);
     expect(loaded.started).toBe(true);
-    expect(loaded.settings).toEqual({ volume: 50, screenShake: false, difficulty: 'standard' });
+    expect(loaded.settings).toEqual({
+      volume: 50,
+      screenShake: false,
+      difficulty: 'standard',
+      keyBindings: {},
+    });
     expect(hasProgress(loaded)).toBe(true);
   });
 
@@ -147,7 +152,12 @@ describe('SaveSystem', () => {
     expect(fresh.stageRecords).toEqual({});
     expect(fresh.carryOver).toBeNull();
     expect(old.carryOver).toEqual({ lives: 6, power: 'super', loadout: { grow: 0, note: 0 } });
-    expect(fresh.settings).toEqual({ volume: 30, screenShake: false, difficulty: 'standard' });
+    expect(fresh.settings).toEqual({
+      volume: 30,
+      screenShake: false,
+      difficulty: 'standard',
+      keyBindings: {},
+    });
     expect(old.completedStages).toEqual(['highway']);
     expect(old.stageRecords.highway).toEqual({ bestTimeMs: 42000, bestCopies: 5 });
     expect(fresh).not.toBe(old);
@@ -422,7 +432,12 @@ describe('SaveSystem', () => {
     expect(adjustVolume(base, -1000).settings.volume).toBe(0);
     expect(adjustVolume(updateSettings(base, { volume: 100 }), 10).settings.volume).toBe(100);
     const noShake = updateSettings(base, { screenShake: false });
-    expect(noShake.settings).toEqual({ volume: 80, screenShake: false, difficulty: 'standard' });
+    expect(noShake.settings).toEqual({
+      volume: 80,
+      screenShake: false,
+      difficulty: 'standard',
+      keyBindings: {},
+    });
     expect(base.settings.screenShake).toBe(true);
   });
 });

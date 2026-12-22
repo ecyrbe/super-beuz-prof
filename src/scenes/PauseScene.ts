@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { VIEW_H, VIEW_W } from '../config/constants';
 import { fr } from '../i18n/fr';
+import { actionKeyCodes } from '../systems/keyBindings';
+import { loadSave } from '../systems/SaveSystem';
 import { setupFixedHiDpiCamera } from '../ui/hiDpi';
 import { drawPixelPanel } from '../ui/panels';
 
@@ -147,11 +149,13 @@ export class PauseScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     if (!kb) throw new Error('Clavier indisponible');
     const add = (name: string) => kb.addKey(name);
+    const bindings = loadSave().settings.keyBindings;
+    const pauseKeys = actionKeyCodes('pause', bindings).map((code) => kb.addKey(code));
     this.keys = {
       up: [add('UP'), add('Z'), add('W')],
       down: [add('DOWN'), add('S')],
       confirm: [add('ENTER'), add('SPACE')],
-      resume: [add('ESC'), add('P')],
+      resume: [add('ESC'), ...pauseKeys],
     };
   }
 

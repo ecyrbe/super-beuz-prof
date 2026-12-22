@@ -1,4 +1,5 @@
 import { sanitizeDifficulty, type Difficulty, type PowerLoadout } from './difficulty';
+import { sanitizeKeyBindings, type KeyBindings } from './keyBindings';
 import type { PowerState } from './levelRules';
 import {
   isCharacterUnlocked,
@@ -14,6 +15,7 @@ export interface GameSettings {
   volume: number;
   screenShake: boolean;
   difficulty: Difficulty;
+  keyBindings: KeyBindings;
 }
 
 export interface StageRecord {
@@ -58,13 +60,14 @@ export const DEFAULT_SETTINGS: Readonly<GameSettings> = {
   volume: 80,
   screenShake: true,
   difficulty: 'standard',
+  keyBindings: {},
 };
 
 export function createDefaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
     started: false,
-    settings: { ...DEFAULT_SETTINGS },
+    settings: { ...DEFAULT_SETTINGS, keyBindings: {} },
     completedStages: [],
     seenCutscenes: [],
     stageRecords: {},
@@ -211,6 +214,7 @@ export function parseSave(raw: string | null | undefined): SaveData {
           ? rawSettings.screenShake
           : DEFAULT_SETTINGS.screenShake,
       difficulty: sanitizeDifficulty(rawSettings.difficulty),
+      keyBindings: sanitizeKeyBindings(rawSettings.keyBindings),
     },
     completedStages,
     seenCutscenes,
@@ -322,6 +326,10 @@ export function updateSettings(save: SaveData, patch: Partial<GameSettings>): Sa
         patch.difficulty === undefined
           ? save.settings.difficulty
           : sanitizeDifficulty(patch.difficulty),
+      keyBindings:
+        patch.keyBindings === undefined
+          ? save.settings.keyBindings
+          : sanitizeKeyBindings(patch.keyBindings),
     },
   };
 }

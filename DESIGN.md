@@ -1,12 +1,27 @@
 # Super Beuz Prof — Game Design Document
 
-Status: v11.7 — Gri spreads his 3 PVs farther apart (1.2s / ~62px) so Beuz can jump between them
+Status: v11.8 — Custom keyboard mappings in Options (per-action remapping, conflict checks, reset, persistence)
 Engine: Phaser 3.90.0 + TypeScript + Vite 8
 Art: SVG masters rasterized to palette binary rasters (PX1) — no pixel-map code
 Difficulty: Forgiving indie
 Language: French (all in-game text)
 
-> **v11.7 — Wider PV spacing.** Gri's PV throw times moved from 500/1300/2100ms (800ms apart,
+> **v11.8 — Custom keyboard mappings.** New `src/systems/keyBindings.ts` defines the 8
+> gameplay actions (left, right, jump, down, run, shoot, interact, pause), their default Phaser
+> keyCode lists (preserving arrows/AZERTY/WASD defaults), labels, conflict detection and
+> sanitization. `GameSettings.keyBindings` persists partial per-action overrides
+> `{ keyCode, label }` (Escape/keyCode 27 is reserved; invalid data is dropped; defaults are used
+> when unset). Options gained a « Commandes clavier » row opening a dedicated panel: 8 action rows
+> with current/default labels, « Réinitialiser les touches » and « Retour », Entrée starts a key
+> capture (native capture-phase listener; Escape cancels), conflicts are refused with a message
+> naming the other action, and changes save immediately. LevelScene, TestRoomScene and PauseScene
+> resolve their keys through `actionKeyCodes()`; Escape remains fixed for back/pause, and the
+> level-start controls banner now reflects custom key labels. Runtime-verified Options layout,
+> binding Sauter to C (saved `{keyCode:67,label:'C'}`), conflict with Lancer une note, reset,
+> re-binding, and LevelScene reading `jump:[67]` with C actually making Beuz jump; zero errors.
+> 20 files / 168 tests pass (typecheck + build).
+>
+> > > **v11.7 — Wider PV spacing.** Gri's PV throw times moved from 500/1300/2100ms (800ms apart,
 > 41.6px spacing at 52px/s) to **500/1700/2900ms (1200ms apart, ~62.4px between sheets)**; the
 > attack state now lasts 3900ms so he still becomes vulnerable 1s after launching the third sheet.
 > Low/high/low lanes and 4 HP unchanged. 19 files / 163 tests pass.

@@ -21,6 +21,13 @@ import {
   VOLUME_STEP,
   type SaveData,
 } from '../systems/SaveSystem';
+import {
+  KEY_ACTIONS,
+  bindingDisplayLabel,
+  findKeyConflict,
+  labelForKeyboardEvent,
+  type KeyAction,
+} from '../systems/keyBindings';
 import { moveMenuSelection } from '../ui/menuModel';
 import { parseRouteHash, previewUrl, setRoute } from '../ui/routes';
 import {
@@ -65,11 +72,15 @@ const MENU_ROW_STEP = 14;
 const MENU_ROW_H = 13.5;
 
 const OPTIONS_W = 324;
-const OPTIONS_H = 166;
+const OPTIONS_H = 188;
 const OPTIONS_X = (VIEW_W - OPTIONS_W) / 2;
-const OPTIONS_Y = 19;
-const OPTIONS_ROW_FIRST = 58;
-const OPTIONS_ROW_STEP = 19;
+const OPTIONS_Y = 12;
+const OPTIONS_ROW_FIRST = 51;
+const OPTIONS_ROW_STEP = 18;
+const CONTROLS_W = 336;
+const CONTROLS_X = (VIEW_W - CONTROLS_W) / 2;
+const CONTROLS_ROW_FIRST = 44;
+const CONTROLS_ROW_STEP = 14;
 
 const CREDITS_VIEW_TOP = 28;
 const CREDITS_VIEW_BOTTOM = 195;
@@ -82,8 +93,8 @@ type MainMenuId =
   | 'cinematics'
   | 'options'
   | 'credits';
-type PanelMode = 'menu' | 'options' | 'credits';
-type OptionId = 'difficulty' | 'fullscreen' | 'screenShake' | 'volume' | 'back';
+type PanelMode = 'menu' | 'options' | 'controls' | 'credits';
+type OptionId = 'difficulty' | 'fullscreen' | 'screenShake' | 'volume' | 'controls' | 'back';
 type OptionAction = 'left' | 'right' | 'confirm';
 
 interface MainMenuItem {
@@ -106,6 +117,14 @@ interface OptionRowView {
   label: Phaser.GameObjects.Text;
   leftArrow?: Phaser.GameObjects.Text;
   rightArrow?: Phaser.GameObjects.Text;
+  value?: Phaser.GameObjects.Text;
+  y: number;
+}
+
+interface ControlRowView {
+  id: KeyAction | 'reset' | 'back';
+  baseLabel: string;
+  label: Phaser.GameObjects.Text;
   value?: Phaser.GameObjects.Text;
   y: number;
 }
@@ -158,6 +177,11 @@ export class TitleScene extends Phaser.Scene {
   private creditsStartY = 0;
   private creditsResetY = 0;
   private creditsTweens: Phaser.Tweens.Tween[] = [];
+  private controlRows: ControlRowView[] = [];
+  private controlsIndex = 0;
+  private capturingAction: KeyAction | null = null;
+  private keyCaptureListener: ((event: KeyboardEvent) => void) | null = null;
+  private controlStatus: Phaser.GameObjects.Text | null = null;
 
   constructor() {
     super('TitleScene');
@@ -189,6 +213,10 @@ export class TitleScene extends Phaser.Scene {
     this.creditsMaskShape = null;
     this.creditsScrollY = 0;
     this.creditsTweens = [];
+    this.controlRows = [];
+    this.controlsIndex = 0;
+    this.capturingAction = null;
+    this.controlStatus = null;
 
     setupFixedHiDpiCamera(this);
     this.cameras.main.setBackgroundColor('#151a26');
@@ -213,6 +241,9 @@ export class TitleScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.ENTER_FULLSCREEN, this.handleFullscreenChange, this);
     this.scale.on(Phaser.Scale.Events.LEAVE_FULLSCREEN, this.handleFullscreenChange, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.stopKeyCapture();
+      this.controlRows = [];
+      this.controlStatus = null;
       this.scale.off(Phaser.Scale.Events.ENTER_FULLSCREEN, this.handleFullscreenChange, this);
       this.scale.off(Phaser.Scale.Events.LEAVE_FULLSCREEN, this.handleFullscreenChange, this);
       this.creditsMask?.destroy();
@@ -234,6 +265,7 @@ export class TitleScene extends Phaser.Scene {
       this.creditsContent.y = Math.round(this.creditsScrollY);
     }
     if (this.transitioning) return;
+    if (this.panelMode === 'controls' && this.capturingAction) return;
 
     const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
       list.some((key) => Phaser.Input.Keyboard.JustDown(key));
@@ -263,6 +295,20 @@ export class TitleScene extends Phaser.Scene {
         this.applyOptionAction(this.optionsIndex, 'confirm');
       } else if (pressed(this.keys.back)) {
         this.closeOverlay();
+      }
+      return;
+    }
+
+    if (this.panelMode === 'controls') {
+      const count = this.controlRows.length;
+      if (pressed(this.keys.up)) {
+        this.selectControlRow((this.controlsIndex - 1 + count) % count);
+      } else if (pressed(this.keys.down)) {
+        this.selectControlRow((this.controlsIndex + 1) % count);
+      } else if (pressed(this.keys.confirm)) {
+        this.applyControlAction(this.controlsIndex, 'confirm');
+      } else if (pressed(this.keys.back)) {
+        this.backToOptions();
       }
       return;
     }
@@ -691,7 +737,19 @@ export class TitleScene extends Phaser.Scene {
     return overlay;
   }
 
-  private closeOverlay(): void {
+  private stopKeyCapture(): void {
+    if (this.keyCaptureListener) {
+      window.removeEventListener('keydown', this.keyCaptureListener, true);
+      this.keyCaptureListener = null;
+    }
+    if (this.capturingAction !== null) {
+      this.capturingAction = null;
+      this.input.keyboard?.resetKeys();
+    }
+  }
+
+  private teardownOverlay(): void {
+    this.stopKeyCapture();
     this.creditsTweens.forEach((tween) => tween.stop());
     this.creditsTweens = [];
     if (this.creditsMask) {
@@ -710,6 +768,13 @@ export class TitleScene extends Phaser.Scene {
     }
     this.optionRows = [];
     this.optionHelp = null;
+    this.controlRows = [];
+    this.controlsIndex = 0;
+    this.controlStatus = null;
+  }
+
+  private closeOverlay(): void {
+    this.teardownOverlay();
     this.logoContainer.setVisible(true);
     this.menuContainer.setVisible(true);
     this.rowZones.forEach((zone, i) =>
@@ -721,6 +786,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private openOptions(): void {
+    this.teardownOverlay();
     setRoute('options');
     this.panelMode = 'options';
     this.optionsIndex = 0;
@@ -763,13 +829,16 @@ export class TitleScene extends Phaser.Scene {
       { id: 'fullscreen', label: fr.options.fullscreen },
       { id: 'screenShake', label: fr.options.screenShake },
       { id: 'volume', label: fr.options.volume },
+      { id: 'controls', label: fr.options.controls },
       { id: 'back', label: fr.options.back },
     ];
     defs.forEach((def, index) => {
       const rowY = OPTIONS_ROW_FIRST + index * OPTIONS_ROW_STEP;
       const label = arcade(def.label, x + 22, rowY, 10, '#fff6d8', 0);
       const view: OptionRowView = { id: def.id, baseLabel: def.label, label, y: rowY };
-      if (def.id !== 'back') {
+      if (def.id === 'controls') {
+        view.value = arcade(fr.options.controlsOpen, x + w - 16, rowY, 9, '#c5ecff', 1);
+      } else if (def.id !== 'back') {
         const leftArrow = arcade('<', x + w - 110, rowY, 10, '#fff6d8');
         const value = arcade('', x + w - 60, rowY, 9, '#fff6d8');
         const rightArrow = arcade('>', x + w - 16, rowY, 10, '#fff6d8');
@@ -798,7 +867,7 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.optionHelp = this.add
-      .text(VIEW_W / 2, y + h - 36, '', {
+      .text(VIEW_W / 2, y + h - 38, '', {
         fontFamily: FONT_SANS,
         fontSize: '6px',
         color: '#fff6d8',
@@ -871,7 +940,9 @@ export class TitleScene extends Phaser.Scene {
             : d === 'hard'
               ? fr.options.difficultyHardHelp
               : fr.options.difficultyStandardHelp
-          : '',
+          : row.id === 'controls'
+            ? fr.options.controlsHelp
+            : '',
       );
     }
   }
@@ -895,6 +966,11 @@ export class TitleScene extends Phaser.Scene {
         writeSave(this.save);
         this.refreshOptionValues();
         break;
+      case 'controls':
+        if (action === 'confirm' || action === 'left' || action === 'right') {
+          this.openKeyboardBindings();
+        }
+        break;
       case 'difficulty': {
         if (action === 'confirm') break;
         const indexNow = DIFFICULTIES.indexOf(this.save.settings.difficulty);
@@ -910,6 +986,230 @@ export class TitleScene extends Phaser.Scene {
         if (action === 'confirm') this.closeOverlay();
         break;
     }
+  }
+
+  private openKeyboardBindings(): void {
+    this.teardownOverlay();
+    setRoute('options');
+    this.panelMode = 'controls';
+    this.controlsIndex = 0;
+    this.controlRows = [];
+    this.controlStatus = null;
+    const overlay = this.beginOverlay(0.82);
+    this.logoContainer.setVisible(false);
+
+    const addText = (
+      text: string,
+      tx: number,
+      ty: number,
+      size: number,
+      color: string,
+      originX = 0.5,
+    ): Phaser.GameObjects.Text => {
+      const item = this.add
+        .text(tx, ty, text, {
+          fontFamily: TITLE_LOGO_FONT,
+          fontSize: `${size}px`,
+          fontStyle: 'bold',
+          color,
+          stroke: TITLE_LOGO_OUTLINE,
+          strokeThickness: Math.max(1.3, size * 0.2),
+          padding: { x: 2, y: 0 },
+        })
+        .setOrigin(originX, 0.5)
+        .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true);
+      overlay.add(item);
+      return item;
+    };
+
+    addText(fr.options.keyBindingsTitle, VIEW_W / 2, 15, 14, '#ffd95e');
+    overlay.add(
+      this.add
+        .text(VIEW_W / 2, 26, fr.options.keyBindingsNote, {
+          fontFamily: FONT_SANS,
+          fontSize: '5.8px',
+          color: '#c5ecff',
+          align: 'center',
+          wordWrap: { width: CONTROLS_W - 18 },
+          lineSpacing: 1,
+        })
+        .setOrigin(0.5, 0),
+    );
+
+    const defs: Array<{ id: ControlRowView['id']; label: string }> = [
+      ...KEY_ACTIONS.map((action) => ({
+        id: action as ControlRowView['id'],
+        label: fr.options.keyActions[action],
+      })),
+      { id: 'reset', label: fr.options.keyBindingsReset },
+      { id: 'back', label: fr.options.keyBindingsBack },
+    ];
+
+    defs.forEach((def, index) => {
+      const isAction = def.id !== 'reset' && def.id !== 'back';
+      const rowY = isAction
+        ? CONTROLS_ROW_FIRST + index * CONTROLS_ROW_STEP
+        : 158 + (index - KEY_ACTIONS.length) * 15;
+      const label = addText(def.label, CONTROLS_X + 18, rowY, 8, '#fff6d8', 0);
+      const view: ControlRowView = {
+        id: def.id,
+        baseLabel: def.label,
+        label,
+        y: rowY,
+      };
+      if (isAction) {
+        view.value = addText('', CONTROLS_X + CONTROLS_W - 18, rowY, 7.8, '#fff6d8', 1);
+      }
+      this.controlRows.push(view);
+
+      const zone = this.add
+        .zone(VIEW_W / 2, rowY, CONTROLS_W - 10, 13)
+        .setInteractive({ useHandCursor: true });
+      zone.on('pointerover', () => {
+        if (this.panelMode === 'controls' && !this.capturingAction) {
+          this.selectControlRow(index);
+        }
+      });
+      zone.on('pointerdown', () => {
+        if (this.panelMode !== 'controls' || this.capturingAction) return;
+        this.selectControlRow(index);
+        this.applyControlAction(index, 'confirm');
+      });
+      overlay.add(zone);
+    });
+
+    overlay.add(
+      this.add
+        .rectangle(VIEW_W / 2, 151, CONTROLS_W - 20, 1, 0xffd95e, 0.35)
+        .setOrigin(0.5)
+        .setDepth(1),
+    );
+
+    this.controlStatus = this.add
+      .text(VIEW_W / 2, 186, '', {
+        fontFamily: FONT_SANS,
+        fontSize: '6px',
+        fontStyle: 'bold',
+        color: '#9aa3b8',
+        align: 'center',
+        wordWrap: { width: CONTROLS_W - 16 },
+        lineSpacing: 1,
+      })
+      .setOrigin(0.5, 0);
+    overlay.add(this.controlStatus);
+
+    overlay.add(
+      this.add
+        .text(VIEW_W / 2, VIEW_H - 7, fr.options.keyBindingsHint, {
+          fontFamily: FONT_SANS,
+          fontSize: '6px',
+          fontStyle: 'bold',
+          color: '#fff6d8',
+          stroke: '#0d111a',
+          strokeThickness: 1.5,
+        })
+        .setOrigin(0.5),
+    );
+
+    this.selectControlRow(0);
+  }
+
+  private refreshControlRows(): void {
+    const bindings = this.save.settings.keyBindings;
+    this.controlRows.forEach((row, index) => {
+      const selected = index === this.controlsIndex;
+      const color = selected ? '#ffd95e' : '#fff6d8';
+      row.label.setText(selected ? `> ${row.baseLabel}` : row.baseLabel).setColor(color);
+      if (!row.value) return;
+      if (row.id === 'reset' || row.id === 'back') return;
+      if (this.capturingAction === row.id) {
+        row.value.setText(fr.options.keyBindingListening).setColor('#ffd95e');
+      } else {
+        const custom = bindings[row.id];
+        row.value
+          .setText(bindingDisplayLabel(row.id, bindings))
+          .setColor(selected ? '#ffd95e' : custom ? '#9be8ff' : '#fff6d8');
+      }
+    });
+  }
+
+  private setControlStatus(text: string, color = '#9aa3b8'): void {
+    this.controlStatus?.setText(text).setColor(color);
+  }
+
+  private selectControlRow(index: number): void {
+    if (this.capturingAction) return;
+    if (index < 0 || index >= this.controlRows.length) return;
+    this.controlsIndex = index;
+    this.setControlStatus('');
+    this.refreshControlRows();
+  }
+
+  private applyControlAction(index: number, action: OptionAction): void {
+    const row = this.controlRows[index];
+    if (!row) return;
+    if (row.id === 'back') {
+      if (action === 'confirm') this.backToOptions();
+      return;
+    }
+    if (row.id === 'reset') {
+      if (action !== 'confirm') return;
+      this.save = updateSettings(this.save, { keyBindings: {} });
+      writeSave(this.save);
+      this.refreshControlRows();
+      this.setControlStatus(fr.options.keyBindingsResetDone, '#9be8ff');
+      return;
+    }
+    if (action === 'confirm') this.beginKeyCapture(row.id);
+  }
+
+  private beginKeyCapture(action: KeyAction): void {
+    if (this.capturingAction) return;
+    this.capturingAction = action;
+    this.setControlStatus(fr.options.keyBindingPrompt(fr.options.keyActions[action]), '#ffd95e');
+    const onKeyDown = (event: KeyboardEvent): void => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.repeat) return;
+      const keyCode = event.keyCode || event.which;
+      if (event.key === 'Escape' || keyCode === 27) {
+        this.stopKeyCapture();
+        this.refreshControlRows();
+        this.setControlStatus(fr.options.keyBindingCancelled, '#9aa3b8');
+        return;
+      }
+      if (!keyCode) return;
+      const label = labelForKeyboardEvent(event);
+      const conflict = findKeyConflict(action, keyCode, this.save.settings.keyBindings);
+      this.stopKeyCapture();
+      if (conflict) {
+        this.refreshControlRows();
+        this.setControlStatus(
+          fr.options.keyBindingConflict(fr.options.keyActions[conflict]),
+          '#ff8fb0',
+        );
+        return;
+      }
+      const keyBindings = {
+        ...this.save.settings.keyBindings,
+        [action]: { keyCode, label },
+      };
+      this.save = updateSettings(this.save, { keyBindings });
+      writeSave(this.save);
+      this.refreshControlRows();
+      this.setControlStatus(
+        fr.options.keyBindingSaved(fr.options.keyActions[action], label),
+        '#9be8ff',
+      );
+    };
+    this.keyCaptureListener = onKeyDown;
+    window.addEventListener('keydown', onKeyDown, true);
+    this.refreshControlRows();
+  }
+
+  private backToOptions(): void {
+    this.teardownOverlay();
+    this.openOptions();
   }
 
   private toggleFullscreen(): void {

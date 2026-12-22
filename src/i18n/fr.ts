@@ -79,10 +79,36 @@ export const fr = {
     fullscreen: 'Plein écran',
     screenShake: 'Secousse d’écran',
     volume: 'Volume',
+    controls: 'Commandes clavier',
+    controlsOpen: 'Configurer',
+    controlsHelp:
+      'Choisis une action puis appuie sur une touche pour la réassigner. Échap reste fixe pour le retour et la pause.',
     back: 'Retour',
     on: 'Oui',
     off: 'Non',
     hint: '↑↓ Choisir · ←→ Modifier · Échap Retour',
+    keyBindingsTitle: 'Commandes clavier',
+    keyBindingsNote:
+      'Choisis une action, appuie sur Entrée puis sur la touche voulue. Échap reste fixe pour le retour et la pause.',
+    keyActions: {
+      left: 'Gauche',
+      right: 'Droite',
+      jump: 'Sauter',
+      down: 'Descendre / s’accroupir',
+      run: 'Courir',
+      shoot: 'Lancer une note',
+      interact: 'Interagir',
+      pause: 'Pause',
+    },
+    keyBindingListening: 'Appuie sur une touche…',
+    keyBindingPrompt: (action: string) => `Appuie sur une touche pour « ${action} »…`,
+    keyBindingConflict: (action: string) => `Touche déjà utilisée par « ${action} »`,
+    keyBindingSaved: (action: string, key: string) => `${action} : ${key}`,
+    keyBindingCancelled: 'Modification annulée.',
+    keyBindingsReset: 'Réinitialiser les touches',
+    keyBindingsResetDone: 'Touches réinitialisées.',
+    keyBindingsBack: 'Retour',
+    keyBindingsHint: '↑↓ Choisir · Entrée Modifier · Échap Retour',
   },
   credits: {
     title: 'Crédits',
@@ -254,6 +280,16 @@ export const fr = {
     sublevelTitle: 'Salle des archives secrètes',
     sublevelBanner: 'Salle cachée — Archives',
     controlsHint: '←→ Se déplacer · Espace Sauter · Maj Courir · X Note · E Ordinateur · Échap / P Pause',
+    controlsHintFor: (k: {
+      left: string;
+      right: string;
+      jump: string;
+      run: string;
+      shoot: string;
+      interact: string;
+      pause: string;
+    }) =>
+      `${k.left}/${k.right} Se déplacer · ${k.jump} Sauter · ${k.run} Courir · ${k.shoot} Note · ${k.interact} Ordinateur · Échap / ${k.pause} Pause`,
     hud: {
       score: 'Score',
       lives: 'Vies',

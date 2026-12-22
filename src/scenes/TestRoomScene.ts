@@ -5,6 +5,7 @@ import { COLORS, DEBUG_TOGGLE_KEY, TILE, VIEW_H } from '../config/constants';
 import { Player, type PlayerInput } from '../entities/Player';
 import { fr } from '../i18n/fr';
 import { TEST_ROOM } from '../levels/testRoom';
+import { actionKeyCodes, type KeyAction } from '../systems/keyBindings';
 import { completeStage, loadSave, writeSave } from '../systems/SaveSystem';
 import { CAMPAIGN_NODES } from '../worldmap/campaign';
 import { CAMERA_SCROLL_X, CAMERA_SCROLL_Y, RENDER_SCALE, UI_OFFSET_X, UI_OFFSET_Y } from '../ui/hiDpi';
@@ -166,11 +167,14 @@ export class TestRoomScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     if (!kb) throw new Error('Clavier indisponible');
     const add = (name: string) => kb.addKey(name);
+    const bindings = loadSave().settings.keyBindings;
+    const keysFor = (action: KeyAction): Phaser.Input.Keyboard.Key[] =>
+      actionKeyCodes(action, bindings).map((code) => kb.addKey(code));
     this.keys = {
-      left: [add('LEFT'), add('A'), add('Q')],
-      right: [add('RIGHT'), add('D')],
-      jump: [add('SPACE'), add('UP'), add('W'), add('Z')],
-      run: [add('SHIFT')],
+      left: keysFor('left'),
+      right: keysFor('right'),
+      jump: keysFor('jump'),
+      run: keysFor('run'),
       reset: add('R'),
       debug: add(DEBUG_TOGGLE_KEY),
       back: add('ESC'),
