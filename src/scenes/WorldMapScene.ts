@@ -385,11 +385,25 @@ export class WorldMapScene extends Phaser.Scene {
     });
   }
 
+  private walkerCharacter() {
+    return CHARACTERS.find((character) => character.id === this.save.selectedCharacter) ?? CHARACTERS[0];
+  }
+
+  private walkerFootprint(): { halfW: number; bodyH: number } {
+    const character = this.walkerCharacter();
+    return {
+      halfW: (character.size[0] * 0.45) / 2 + 0.4,
+      bodyH: character.size[1] * 0.45 + 0.7,
+    };
+  }
+
   private buildWalker(): void {
+    const character = this.walkerCharacter();
     const container = this.add.container(0, 0).setDepth(30).setVisible(false);
-    const shadow = this.add.ellipse(0, 0.8, 10, 2.6, 0x1f1830, 0.22);
+    const shadowW = Math.max(8, character.size[0] * 0.45);
+    const shadow = this.add.ellipse(0, 0.8, shadowW, 2.6, 0x1f1830, 0.22);
     const sprite = this.add
-      .sprite(0, 0, 'beuz-side-walk-0')
+      .sprite(0, 0, `${character.id}-side-walk-0`)
       .setOrigin(0.5, 1)
       .setScale(0.45);
     container.add([shadow, sprite]);
@@ -425,8 +439,7 @@ export class WorldMapScene extends Phaser.Scene {
     circles: Array<{ x: number; y: number; r: number }>,
     occupied: Array<{ left: number; right: number; top: number; bottom: number }>,
   ): { x: number; y: number } {
-    const halfW = 5.8;
-    const bodyH = 16;
+    const { halfW, bodyH } = this.walkerFootprint();
     const bottomPad = 1.5;
     const rectsOverlap = (
       a: { left: number; right: number; top: number; bottom: number },
@@ -504,10 +517,11 @@ export class WorldMapScene extends Phaser.Scene {
         occupied,
       );
       map.set(view.index, spot);
+      const footprint = this.walkerFootprint();
       occupied.push({
-        left: spot.x - 7.8,
-        right: spot.x + 7.8,
-        top: spot.y - 18,
+        left: spot.x - (footprint.halfW + 2),
+        right: spot.x + (footprint.halfW + 2),
+        top: spot.y - (footprint.bodyH + 2),
         bottom: spot.y + 3.5,
       });
     }
@@ -517,7 +531,11 @@ export class WorldMapScene extends Phaser.Scene {
   private placeWalkerBesideCurrent(): void {
     const rest = this.walkerRestingPosition();
     this.walker.setPosition(rest.x, rest.y).setVisible(true);
-    this.walkerSprite.setTexture('beuz-idle-0').play('beuz-idle', true).setFlipX(false);
+    const character = this.walkerCharacter();
+    this.walkerSprite
+      .setTexture(`${character.id}-idle-0`)
+      .play(`${character.id}-idle`, true)
+      .setFlipX(false);
   }
 
   private sampleWalkPath(segments: readonly WalkSegment[]): Array<{ x: number; y: number }> {
@@ -619,7 +637,11 @@ export class WorldMapScene extends Phaser.Scene {
     const first = samples[0];
     let lastX = first.x;
     this.walker.setPosition(first.x, first.y).setVisible(true);
-    this.walkerSprite.setTexture('beuz-side-walk-0').setFlipX(false).play('beuz-walk', true);
+    const character = this.walkerCharacter();
+    this.walkerSprite
+      .setTexture(`${character.id}-side-walk-0`)
+      .setFlipX(false)
+      .play(`${character.id}-walk`, true);
     this.walkerTween = this.tweens.add({
       targets: state,
       t: 1,
@@ -642,7 +664,11 @@ export class WorldMapScene extends Phaser.Scene {
       },
       onComplete: () => {
         this.walkerTween = null;
-        this.walkerSprite.setTexture('beuz-idle-0').play('beuz-idle', true).setFlipX(false);
+        const character = this.walkerCharacter();
+        this.walkerSprite
+          .setTexture(`${character.id}-idle-0`)
+          .play(`${character.id}-idle`, true)
+          .setFlipX(false);
       },
     });
   }
