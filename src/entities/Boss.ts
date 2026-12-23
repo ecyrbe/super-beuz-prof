@@ -11,6 +11,18 @@ export type BossHitSource = 'stomp' | 'note' | 'star';
 export type BossHitResult = 'hit' | 'blocked' | 'defeated' | 'none';
 export type BossState = 'idle' | 'intro' | 'attack' | 'vulnerable' | 'hit' | 'defeated';
 
+interface BossAttackVisual {
+  tint: number;
+  alpha: number;
+}
+
+interface BossAttackBehavior {
+  start(): void;
+  update(dtMs: number): void;
+  attackVisual?: () => BossAttackVisual;
+  shield?: boolean;
+}
+
 export interface BossHost {
   scene: Phaser.Scene;
   player: Player;
@@ -65,6 +77,8 @@ export class Boss {
 
   private readonly host: BossHost;
   private readonly homeX: number;
+  private readonly attackBehavior: BossAttackBehavior;
+  private readonly hasShield: boolean;
   private readonly shieldSprite: Phaser.GameObjects.Image | null = null;
   private stateMs = 0;
   private stateDurationMs = 0;
@@ -80,6 +94,8 @@ export class Boss {
     this.maxHp = this.def.maxHp;
     this.hp = this.maxHp;
     this.homeX = clamp(homeX, host.arenaLeft + 26, host.arenaRight - 26);
+    this.attackBehavior = this.createAttackBehavior(id);
+    this.hasShield = this.attackBehavior.shield === true;
 
     const charId = this.def.characterId;
     this.sprite = host.scene.physics.add
@@ -103,7 +119,7 @@ export class Boss {
     body.setOffset(Math.round((frameW - bw) / 2), frameH - bh);
     body.updateFromGameObject();
 
-    if (id === 'alex') {
+    if (this.hasShield) {
       this.shieldSprite = host.scene.add
         .image(this.homeX - 22, host.groundY - 38, 'boss-gantt')
         .setDepth(8)
@@ -305,16 +321,17 @@ export class Boss {
     } else if (this.invulnMs > 0) {
       s.setTint(0xffe27a);
       s.setAlpha(Math.floor(this.invulnMs / 80) % 2 === 0 ? 1 : 0.4);
-    } else if (this.id === 'yannick' && this.state === 'attack') {
-      s.setTint(0xcdbcff);
-      s.setAlpha(0.55);
-    } else if (this.id === 'blondasse' && this.state === 'attack') {
-      s.clearTint();
-      s.setTint(this.phase === 3 ? 0xffb3c8 : this.phase === 2 ? 0xffd9c8 : 0xffffff);
-      s.setAlpha(1);
     } else {
-      s.clearTint();
-      s.setAlpha(1);
+      const attackVisual =
+        this.state === 'attack' ? this.attackBehavior.attackVisual?.() : undefined;
+      if (attackVisual) {
+        s.clearTint();
+        s.setTint(attackVisual.tint);
+        s.setAlpha(attackVisual.alpha);
+      } else {
+        s.clearTint();
+        s.setAlpha(1);
+      }
     }
     this.updateShield();
   }
@@ -322,7 +339,7 @@ export class Boss {
   private updateShield(): void {
     const shield = this.shieldSprite;
     if (!shield) return;
-    const show = this.id === 'alex' && this.state === 'attack';
+    const show = this.hasShield && this.state === 'attack';
     shield.setVisible(show);
     if (show) {
       const dir = this.host.player.x < this.sprite.x ? -1 : 1;
@@ -333,6 +350,71 @@ export class Boss {
     }
   }
 
+  private createAttackBehavior(id: BossId): BossAttackBehavior {
+    const behaviors: Readonly<Record<BossId, BossAttackBehavior>> = {
+      ana: {
+        start: () => this.startStandardAttack(2500, fr.bosses.status.anaAttack),
+        update: () => this.updateAnaAttack(),
+      },
+      alex: {
+        start: () => this.startStandardAttack(3300, fr.bosses.status.alexAttack),
+        update: () => this.updateAlexAttack(),
+        shield: true,
+      },
+      yannick: {
+        start: () => this.startYannickAttack(),
+        update: () => this.updateYannickAttack(),
+        attackVisual: () => ({ tint: 0xcdbcff, alpha: 0.55 }),
+      },
+      alien: {
+        start: () => this.startStandardAttack(2400, fr.bosses.status.alienAttack),
+        update: () => this.updateAlienAttack(),
+      },
+      gri: {
+        start: () => this.startStandardAttack(3900, fr.bosses.status.griAttack),
+        update: () => this.updateGriAttack(),
+      },
+      blondasse: {
+        start: () => this.startBlondasseAttack(),
+        update: (dtMs) => this.updateBlondasseAttack(dtMs),
+        attackVisual: () => ({
+          tint: this.phase === 3 ? 0xffb3c8 : this.phase === 2 ? 0xffd9c8 : 0xffffff,
+          alpha: 1,
+        }),
+      },
+    };
+    return behaviors[id];
+  }
+
+  private startStandardAttack(durationMs: number, status: string): void {
+    this.stateDurationMs = durationMs;
+    this.status = status;
+    this.playAnim(false);
+    this.facePlayer();
+  }
+
+  private startYannickAttack(): void {
+    this.stateDurationMs = 3000;
+    this.status = fr.bosses.status.yannickAttack;
+    this.teleportTo(this.pickSpot(this.sprite.x));
+  }
+
+  private startBlondasseAttack(): void {
+    this.phase = bossPhaseForHp('blondasse', this.hp);
+    if (this.phase === 1) {
+      this.stateDurationMs = 2800;
+      this.status = fr.bosses.status.blondasseP1;
+    } else if (this.phase === 2) {
+      this.stateDurationMs = 3350;
+      this.status = fr.bosses.status.blondasseP2;
+    } else {
+      this.stateDurationMs = 2800;
+      this.status = fr.bosses.status.blondasseP3;
+    }
+    this.playAnim(false);
+    this.facePlayer();
+  }
+
   private startAttack(): void {
     this.events.clear();
     this.stateMs = 0;
@@ -341,47 +423,7 @@ export class Boss {
     this.cycle += 1;
     this.sprite.setAngle(0);
     this.sprite.y = this.host.groundY;
-
-    if (this.id === 'ana') {
-      this.stateDurationMs = 2500;
-      this.status = fr.bosses.status.anaAttack;
-      this.playAnim(false);
-      this.facePlayer();
-    } else if (this.id === 'alex') {
-      this.stateDurationMs = 3300;
-      this.status = fr.bosses.status.alexAttack;
-      this.playAnim(false);
-      this.facePlayer();
-    } else if (this.id === 'yannick') {
-      this.stateDurationMs = 3000;
-      this.status = fr.bosses.status.yannickAttack;
-      this.teleportTo(this.pickSpot(this.sprite.x));
-      this.playAnim(false);
-    } else if (this.id === 'alien') {
-      this.stateDurationMs = 2400;
-      this.status = fr.bosses.status.alienAttack;
-      this.playAnim(false);
-      this.facePlayer();
-    } else if (this.id === 'gri') {
-      this.stateDurationMs = 3900;
-      this.status = fr.bosses.status.griAttack;
-      this.playAnim(false);
-      this.facePlayer();
-    } else {
-      this.phase = bossPhaseForHp('blondasse', this.hp);
-      if (this.phase === 1) {
-        this.stateDurationMs = 2800;
-        this.status = fr.bosses.status.blondasseP1;
-      } else if (this.phase === 2) {
-        this.stateDurationMs = 3350;
-        this.status = fr.bosses.status.blondasseP2;
-      } else {
-        this.stateDurationMs = 2800;
-        this.status = fr.bosses.status.blondasseP3;
-      }
-      this.playAnim(false);
-      this.facePlayer();
-    }
+    this.attackBehavior.start();
   }
 
   private startVulnerable(durationMs: number, status: string): void {
@@ -392,27 +434,7 @@ export class Boss {
   }
 
   private updateAttack(dt: number): void {
-    if (this.id === 'ana') {
-      this.updateAnaAttack();
-      return;
-    }
-    if (this.id === 'alex') {
-      this.updateAlexAttack();
-      return;
-    }
-    if (this.id === 'yannick') {
-      this.updateYannickAttack();
-      return;
-    }
-    if (this.id === 'alien') {
-      this.updateAlienAttack();
-      return;
-    }
-    if (this.id === 'gri') {
-      this.updateGriAttack();
-      return;
-    }
-    this.updateBlondasseAttack(dt);
+    this.attackBehavior.update(dt);
   }
 
   private updateAnaAttack(): void {

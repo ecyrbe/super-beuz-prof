@@ -11,6 +11,7 @@ describe('menu hash routes', () => {
   it('parses every supported route, with or without a leading slash or trailing slash', () => {
     expect(APP_ROUTES).toEqual([
       'menu',
+      'slots',
       'map',
       'trophies',
       'cutscenes',

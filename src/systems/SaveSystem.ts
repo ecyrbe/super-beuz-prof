@@ -8,6 +8,9 @@ import {
 } from './roster';
 
 export const SAVE_KEY = 'super-beuz-prof-save-v1';
+export const SAVE_SLOTS_KEY = 'super-beuz-prof-save-slots-v1';
+export const SAVE_SLOTS_VERSION = 1;
+export const SAVE_SLOT_COUNT = 6;
 export const SAVE_VERSION = 1;
 export const VOLUME_STEP = 10;
 
@@ -253,10 +256,134 @@ export function writeSave(data: SaveData, storage: StorageLike | null = browserS
   if (!storage) return false;
   try {
     storage.setItem(SAVE_KEY, JSON.stringify(data));
+    syncActiveSlot(data, storage);
     return true;
   } catch {
     return false;
   }
+}
+
+export interface SaveSlot {
+  name: string;
+  save: SaveData;
+  updatedAt: number;
+}
+
+export interface SaveSlotStore {
+  version: number;
+  activeSlot: number | null;
+  slots: Array<SaveSlot | null>;
+}
+
+export function createEmptySlotStore(): SaveSlotStore {
+  return {
+    version: SAVE_SLOTS_VERSION,
+    activeSlot: null,
+    slots: Array.from({ length: SAVE_SLOT_COUNT }, () => null),
+  };
+}
+
+function sanitizeSlotName(value: unknown, index: number): string {
+  if (typeof value !== 'string') return `Partie ${index + 1}`;
+  const trimmed = value.trim().slice(0, 24);
+  return trimmed.length > 0 ? trimmed : `Partie ${index + 1}`;
+}
+
+export function parseSlotStore(raw: string | null | undefined): SaveSlotStore | null {
+  if (!raw) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+  const record = parsed as Record<string, unknown>;
+  const rawSlots = Array.isArray(record.slots) ? record.slots : [];
+  const store = createEmptySlotStore();
+  for (let i = 0; i < SAVE_SLOT_COUNT; i++) {
+    const rawSlot = rawSlots[i];
+    if (typeof rawSlot !== 'object' || rawSlot === null || Array.isArray(rawSlot)) continue;
+    const rec = rawSlot as Record<string, unknown>;
+    if (typeof rec.save !== 'object' || rec.save === null || Array.isArray(rec.save)) continue;
+    store.slots[i] = {
+      name: sanitizeSlotName(rec.name, i),
+      save: parseSave(JSON.stringify(rec.save)),
+      updatedAt:
+        typeof rec.updatedAt === 'number' && Number.isFinite(rec.updatedAt)
+          ? Math.max(0, Math.floor(rec.updatedAt))
+          : 0,
+    };
+  }
+  const active = record.activeSlot;
+  if (
+    typeof active === 'number' &&
+    Number.isInteger(active) &&
+    active >= 0 &&
+    active < SAVE_SLOT_COUNT &&
+    store.slots[active]
+  ) {
+    store.activeSlot = active;
+  }
+  return store;
+}
+
+export function readSlotStore(
+  storage: StorageLike | null = browserStorage(),
+): SaveSlotStore | null {
+  if (!storage) return null;
+  try {
+    return parseSlotStore(storage.getItem(SAVE_SLOTS_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function writeSlotStore(
+  store: SaveSlotStore,
+  storage: StorageLike | null = browserStorage(),
+): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(SAVE_SLOTS_KEY, JSON.stringify(store));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadSlotStore(
+  storage: StorageLike | null = browserStorage(),
+): SaveSlotStore {
+  if (!storage) return createEmptySlotStore();
+  const existing = readSlotStore(storage);
+  if (existing) return existing;
+  const store = createEmptySlotStore();
+  let legacy: SaveData;
+  try {
+    legacy = parseSave(storage.getItem(SAVE_KEY));
+  } catch {
+    legacy = createDefaultSave();
+  }
+  if (
+    legacy.started ||
+    legacy.completedStages.length > 0 ||
+    legacy.seenCutscenes.length > 0
+  ) {
+    store.slots[0] = { name: 'Partie 1', save: legacy, updatedAt: Date.now() };
+    store.activeSlot = 0;
+    writeSlotStore(store, storage);
+  }
+  return store;
+}
+
+function syncActiveSlot(data: SaveData, storage: StorageLike): void {
+  const store = readSlotStore(storage);
+  if (!store || store.activeSlot === null) return;
+  const slot = store.slots[store.activeSlot];
+  if (!slot) return;
+  store.slots[store.activeSlot] = { ...slot, save: data, updatedAt: Date.now() };
+  writeSlotStore(store, storage);
 }
 
 export function hasProgress(save: SaveData): boolean {

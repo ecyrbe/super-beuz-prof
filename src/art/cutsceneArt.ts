@@ -1,29 +1,12 @@
 import type Phaser from 'phaser';
 import { createLogicalCanvasTexture } from './canvasHiDpi';
 import { VIEW_H, VIEW_W } from '../config/constants';
+import { pixelCircle, rect, type Ctx } from './canvasPrimitives';
 
 export const CUTSCENE_TEXTURES = {
   mariage: 'bg-mariage',
   rocketCabin: 'bg-rocket-cabin',
 } as const;
-
-type Ctx = CanvasRenderingContext2D;
-
-function rect(ctx: Ctx, x: number, y: number, w: number, h: number, color: string): void {
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
-
-function pixelCircle(ctx: Ctx, cx: number, cy: number, r: number, color: string, cell = 2): void {
-  ctx.fillStyle = color;
-  for (let oy = -r; oy <= r; oy += cell) {
-    for (let ox = -r; ox <= r; ox += cell) {
-      if (ox * ox + oy * oy <= r * r) {
-        ctx.fillRect(Math.round(cx + ox), Math.round(cy + oy), cell, cell);
-      }
-    }
-  }
-}
 
 function archShape(
   ctx: Ctx,

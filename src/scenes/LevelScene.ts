@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SHARED_TILES, TILESET_PALETTES, levelTileKey } from '../art/levelTiles';
+import { SHARED_TILES, levelTileKey } from '../art/levelTiles';
 import { CHARACTERS } from '../art/sprites';
 import { TITLE_TEXTURES } from '../art/titleArt';
 import { PLAYER_TUNING, TILE, VIEW_H, VIEW_W } from '../config/constants';
@@ -13,17 +13,14 @@ import {
 import { Enemy, type EnemyKind } from '../entities/Enemy';
 import { Player, type PlayerInput } from '../entities/Player';
 import { fr } from '../i18n/fr';
+import { LevelMechanisms } from '../levels/LevelMechanisms';
+import { LevelVehicle } from '../levels/LevelVehicle';
 import { levelCollectibleTotal } from '../levels/collectibles';
 import { getLevel } from '../levels/stages';
 import type {
-  ElevatorDef,
-  HighwaySectionDef,
   LevelDefinition,
-  MovingPlatformDef,
-  RotatingPlatformDef,
   ShooterDef,
   SublevelDefinition,
-  TrafficVehicleDef,
 } from '../levels/types';
 import { BOSS_DEFS, type BossId } from '../systems/bossRules';
 import {
@@ -63,6 +60,7 @@ import {
   type CarryOver,
 } from '../systems/SaveSystem';
 import type { PlayableCharacterId } from '../systems/roster';
+import { LevelHud } from '../ui/LevelHud';
 import { drawPixelPanel } from '../ui/panels';
 import {
   CAMERA_SCROLL_X,
@@ -77,10 +75,6 @@ import { formatStageCopies, formatStageScore, formatStageTime } from '../worldma
 import { buildTitleLogo } from '../ui/titleLogo';
 
 const FONT_SANS = 'Verdana, Geneva, sans-serif';
-
-function hexColor(hex: string): number {
-  return parseInt(hex.replace('#', ''), 16);
-}
 
 type RoomKind = 'main' | number;
 
@@ -113,47 +107,12 @@ interface PendingStrike {
   marker: Phaser.GameObjects.Rectangle;
 }
 
-interface MovingPlatformView {
-  def: MovingPlatformDef;
-  image: Phaser.Physics.Arcade.Image;
-  x: number;
-  y: number;
-}
-
-interface ElevatorView {
-  def: ElevatorDef;
-  image: Phaser.Physics.Arcade.Image;
-  x: number;
-  y: number;
-}
-
-interface RotatorView {
-  def: RotatingPlatformDef;
-  image: Phaser.Physics.Arcade.Image;
-  x: number;
-  y: number;
-}
-
 interface ShooterRuntime {
   def: ShooterDef;
   sprite: Phaser.Physics.Arcade.Sprite;
   nextShotAt: number;
   flashMs: number;
   dead: boolean;
-}
-
-interface TrafficRuntime {
-  def: TrafficVehicleDef;
-  sprite: Phaser.GameObjects.Image;
-  hp: number;
-  alive: boolean;
-}
-
-interface RocketRuntime {
-  image: Phaser.GameObjects.Image;
-  x: number;
-  y: number;
-  speed: number;
 }
 
 interface RunState {
@@ -293,31 +252,12 @@ export class LevelScene extends Phaser.Scene {
   private collectGroup!: Phaser.Physics.Arcade.Group;
   private powerups!: Phaser.Physics.Arcade.Group;
   private noteGroup!: Phaser.Physics.Arcade.Group;
-  private mechanismGroup!: Phaser.Physics.Arcade.Group;
+  private mechanisms!: LevelMechanisms;
   private shooterGroup!: Phaser.Physics.Arcade.Group;
   private shooterProjectileGroup!: Phaser.Physics.Arcade.Group;
   private trafficGroup!: Phaser.Physics.Arcade.StaticGroup;
-  private mechanismClockMs = 0;
-  private movingViews: MovingPlatformView[] = [];
-  private elevatorViews: ElevatorView[] = [];
-  private rotatorViews: RotatorView[] = [];
   private shooterRuntimes: ShooterRuntime[] = [];
-  private vehicleSection: HighwaySectionDef | null = null;
-  private vehicleActive = false;
-  private vehicleX = 0;
-  private vehicleSpeed = 0;
-  private vehicleCooldownMs = 0;
-  private vehicleTraffic: TrafficRuntime[] = [];
-  private vehicleRockets: RocketRuntime[] = [];
-  private vehicleCar: Phaser.GameObjects.Image | null = null;
-  private vehicleDriver: Phaser.GameObjects.Sprite | null = null;
-  private vehicleBlocker: Phaser.Physics.Arcade.Image | null = null;
-  private vehicleTransition: 'enter' | 'exit' | null = null;
-  private vehicleFacing: 1 | -1 = 1;
-  private vehicleTurning = false;
-  private vehicleBoosting = false;
-  private vehicleDustMs = 0;
-  private vehicleStreakMs = 0;
+  private vehicle!: LevelVehicle;
   private enemies: Enemy[] = [];
   private blocks = new Map<string, Phaser.Physics.Arcade.Image>();
   private blockMeta = new Map<string, BlockMeta>();
@@ -341,10 +281,6 @@ export class LevelScene extends Phaser.Scene {
   private bossOutroPending = false;
   private bossOutroTimer: Phaser.Time.TimerEvent | null = null;
   private bossContactGraceMs = 0;
-  private bossHudPanel!: Phaser.GameObjects.Graphics;
-  private bossHudPips!: Phaser.GameObjects.Graphics;
-  private bossNameText!: Phaser.GameObjects.Text;
-  private bossStatusText!: Phaser.GameObjects.Text;
 
   private shootCooldownMs = 0;
   private pauseGuardMs = 0;
@@ -353,16 +289,7 @@ export class LevelScene extends Phaser.Scene {
   private deathFx: Phaser.GameObjects.Container | null = null;
   private stageComplete = false;
   private recordBanner: Phaser.GameObjects.Container | null = null;
-  private promptText!: Phaser.GameObjects.Text;
-  private toastText!: Phaser.GameObjects.Text;
-  private toastHideAt = 0;
-  private copiesText!: Phaser.GameObjects.Text;
-  private lecturesText!: Phaser.GameObjects.Text;
-  private keysText!: Phaser.GameObjects.Text;
-  private scoreText!: Phaser.GameObjects.Text;
-  private livesText!: Phaser.GameObjects.Text;
-  private powerText!: Phaser.GameObjects.Text;
-  private timerText!: Phaser.GameObjects.Text;
+  private hud!: LevelHud;
 
   constructor() {
     super('LevelScene');
@@ -404,24 +331,7 @@ export class LevelScene extends Phaser.Scene {
     this.bossContactGraceMs = 0;
     this.shootCooldownMs = 0;
     this.pauseGuardMs = 0;
-    this.mechanismClockMs = 0;
-    this.movingViews = [];
-    this.elevatorViews = [];
-    this.rotatorViews = [];
     this.shooterRuntimes = [];
-    this.vehicleSection = null;
-    this.vehicleActive = false;
-    this.vehicleX = 0;
-    this.vehicleSpeed = 0;
-    this.vehicleCooldownMs = 0;
-    this.vehicleTraffic = [];
-    this.vehicleRockets = [];
-    this.vehicleCar = null;
-    this.vehicleDriver = null;
-    this.vehicleBlocker = null;
-    this.vehicleTransition = null;
-    this.vehicleFacing = 1;
-    this.vehicleTurning = false;
 
     if (!activeRun || activeRun.stageId !== stageId || data.fresh) {
       const save = loadSave();
@@ -485,15 +395,35 @@ export class LevelScene extends Phaser.Scene {
     this.collectGroup = this.physics.add.group({ allowGravity: false, immovable: true });
     this.powerups = this.physics.add.group({ allowGravity: true });
     this.noteGroup = this.physics.add.group({ allowGravity: true });
-    this.mechanismGroup = this.physics.add.group({ allowGravity: false, immovable: true });
+    this.mechanisms = new LevelMechanisms(this, this.theme);
     this.shooterGroup = this.physics.add.group({ allowGravity: true });
     this.shooterProjectileGroup = this.physics.add.group({ allowGravity: false });
     this.trafficGroup = this.physics.add.staticGroup();
 
     this.buildRoom();
-    this.buildMechanisms();
+    if (!this.isSub) this.mechanisms.build(this.mainLevel);
     this.buildShooters();
-    this.buildHighwaySection();
+    this.vehicle = new LevelVehicle(this, {
+      scene: this,
+      player: () => this.player,
+      enemies: () => this.enemies,
+      trafficGroup: () => this.trafficGroup,
+      hudSetPrompt: (text) => this.hud.setPrompt(text),
+      leftDown: () => this.keys.left.some((key) => key.isDown),
+      rightDown: () => this.keys.right.some((key) => key.isDown),
+      runDown: () => this.keys.run.some((key) => key.isDown),
+      interactPressed: () => Phaser.Input.Keyboard.JustDown(this.keys.interact),
+      shootPressed: () => Phaser.Input.Keyboard.JustDown(this.keys.shoot),
+      isDying: () => this.dying,
+      clock: () => this.mechanisms.clock,
+      worldW: () => this.worldW,
+      characterId: () => this.run.character,
+      addScore: (points) => this.addScore(points),
+      defeatEnemy: (enemy) => this.defeatEnemy(enemy),
+      ensureTexture: (key, width, height, draw) =>
+        this.mechanisms.ensureTexture(key, width, height, draw),
+    });
+    this.vehicle.build(this.mainLevel, this.isSub);
 
     this.player = new Player(
       this,
@@ -512,18 +442,18 @@ export class LevelScene extends Phaser.Scene {
     this.physics.add.collider(this.noteGroup, this.solids, (noteObj) => {
       this.handleNoteSolid(noteObj as Phaser.Physics.Arcade.Image);
     });
-    this.physics.add.collider(this.enemiesGroup, this.mechanismGroup);
-    this.physics.add.collider(this.powerups, this.mechanismGroup);
-    this.physics.add.collider(this.noteGroup, this.mechanismGroup, (noteObj) => {
+    this.physics.add.collider(this.enemiesGroup, this.mechanisms.group);
+    this.physics.add.collider(this.powerups, this.mechanisms.group);
+    this.physics.add.collider(this.noteGroup, this.mechanisms.group, (noteObj) => {
       this.handleNoteSolid(noteObj as Phaser.Physics.Arcade.Image);
     });
     this.physics.add.collider(this.shooterGroup, this.solids);
-    this.physics.add.collider(this.shooterGroup, this.mechanismGroup);
+    this.physics.add.collider(this.shooterGroup, this.mechanisms.group);
     this.physics.add.collider(this.shooterProjectileGroup, this.solids, (proj) => {
       const image = proj as Phaser.Physics.Arcade.Image;
       if (image.active) image.destroy();
     });
-    this.physics.add.collider(this.shooterProjectileGroup, this.mechanismGroup, (proj) => {
+    this.physics.add.collider(this.shooterProjectileGroup, this.mechanisms.group, (proj) => {
       const image = proj as Phaser.Physics.Arcade.Image;
       if (image.active) image.destroy();
     });
@@ -544,7 +474,7 @@ export class LevelScene extends Phaser.Scene {
     });
 
     this.physics.add.collider(this.player, this.trafficGroup);
-    if (this.vehicleBlocker) this.physics.add.collider(this.player, this.vehicleBlocker);
+    if (this.vehicle.blocker) this.physics.add.collider(this.player, this.vehicle.blocker);
     this.physics.add.overlap(this.player, this.collectGroup, (_playerObj, itemObj) => {
       this.collectItem(itemObj as Phaser.Physics.Arcade.Image);
     });
@@ -572,7 +502,7 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.fadeIn(180, 13, 17, 26);
 
     this.setupKeys();
-    this.buildHud();
+    this.hud = new LevelHud(this);
     if (!this.isSub && mainLevel.boss) this.setupBossArena();
     if (data.startAtBoss && this.boss && !this.run.bossDefeated) {
       this.player.resetAt(this.arenaLeft + BOSS_RESPAWN_OFFSET, this.arenaGroundY);
@@ -580,15 +510,15 @@ export class LevelScene extends Phaser.Scene {
       cam.stopFollow();
       setLogicalCameraScroll(cam, this.arenaLeft, this.worldH - VIEW_H);
     }
-    this.updateHud();
+    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.boss);
     if (!data.spawnOverride && !data.startAtBoss) this.showBanner();
   }
 
   update(time: number, delta: number): void {
     const dt = Math.min(delta, 50);
     if (!this.dying) this.player.updateStatus(dt);
-    this.updateHud();
-    this.updateToast(time);
+    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.boss);
+    this.hud.updateToast(time);
 
     if (
       this.dying ||
@@ -611,24 +541,24 @@ export class LevelScene extends Phaser.Scene {
       return;
     }
 
-    this.mechanismClockMs += dt;
-    if (this.vehicleTransition) {
+    this.mechanisms.advance(dt);
+    if (this.vehicle.transition) {
       this.updateTimer(dt);
       return;
     }
-    if (this.vehicleActive) {
+    if (this.vehicle.active) {
       this.updateEnemies(dt);
       this.updateShooters(dt);
       this.updateShooterProjectiles(dt);
       this.updateNotes(dt);
       this.updatePowerUps();
       this.updateTimer(dt);
-      this.updateVehicle(dt);
-      if (this.vehicleActive) this.runOverEnemiesWithVehicle();
+      this.vehicle.update(dt);
+      if (this.vehicle.active) this.vehicle.runOverEnemies();
       return;
     }
-    this.updateMechanisms();
-    this.applyPlatformSupport();
+    this.mechanisms.update(this.player, this.vehicle.active);
+    this.mechanisms.applyPlatformSupport(this.player, this.vehicle.active || this.dying);
 
     const input: PlayerInput = {
       left: this.keys.left.some((k) => k.isDown),
@@ -651,8 +581,8 @@ export class LevelScene extends Phaser.Scene {
 
     if (this.stageComplete || this.transitioning) return;
 
-    if (!this.updateVehicleInteraction()) this.updateComputerInteraction();
-    if (this.vehicleTransition) return;
+    if (!this.vehicle.updateInteraction()) this.updateComputerInteraction();
+    if (this.vehicle.transition) return;
 
     if (this.player.y > this.worldH + 60) {
       this.loseLife();
@@ -661,220 +591,8 @@ export class LevelScene extends Phaser.Scene {
     this.checkGoal();
   }
 
-  private pingPong(
-    from: number,
-    to: number,
-    speed: number,
-    pauseMs: number,
-    phase: number,
-    timeMs: number,
-  ): number {
-    const dist = Math.abs(to - from);
-    if (dist <= 0 || speed <= 0) return from;
-    const travel = (dist / speed) * 1000;
-    const pause = Math.max(0, pauseMs);
-    const cycle = 2 * (travel + pause);
-    let t = (((timeMs + phase * cycle) % cycle) + cycle) % cycle;
-    if (t < pause) return from;
-    t -= pause;
-    if (t < travel) return from + (to - from) * (t / travel);
-    t -= travel;
-    if (t < pause) return to;
-    t -= pause;
-    return to + (from - to) * (t / travel);
-  }
-
-  private rotatorPosition(
-    def: RotatingPlatformDef,
-    timeMs: number,
-  ): { x: number; y: number } {
-    const omega = (def.speedDeg * Math.PI) / 180;
-    const angle = def.phase + (timeMs / 1000) * omega;
-    return {
-      x: def.cx + Math.cos(angle) * def.radius - def.length / 2,
-      y: def.cy + Math.sin(angle) * def.radius - def.thickness / 2,
-    };
-  }
-
-  private ensureMechanismTexture(
-    key: string,
-    width: number,
-    height: number,
-    draw: (g: Phaser.GameObjects.Graphics) => void,
-  ): void {
-    if (this.textures.exists(key)) return;
-    const g = this.add.graphics();
-    draw(g);
-    g.generateTexture(key, width, height);
-    g.destroy();
-  }
-
-  private ensurePlatformTexture(width: number, height: number): string {
-    const key = `mech-platform-${this.theme}-${width}x${height}`;
-    const palette = TILESET_PALETTES[this.theme];
-    const edge = hexColor(palette.platformEdge);
-    const body = hexColor(palette.platform);
-    const top = hexColor(palette.platformTop);
-    const rivet = hexColor(palette.rivet);
-    this.ensureMechanismTexture(key, width, height, (g) => {
-      g.fillStyle(edge, 1);
-      g.fillRect(0, 0, width, height);
-      g.fillStyle(body, 1);
-      g.fillRect(2, 2, width - 4, height - 4);
-      g.fillStyle(top, 1);
-      g.fillRect(2, 2, width - 4, 3);
-      g.fillStyle(edge, 1);
-      g.fillRect(2, height - 4, width - 4, 2);
-      g.fillStyle(rivet, 1);
-      for (let x = 5; x < width - 4; x += 14) g.fillRect(x, Math.round(height / 2) - 2, 2, 3);
-    });
-    return key;
-  }
-
-  private buildMechanisms(): void {
-    if (this.isSub) return;
-    for (const def of this.mainLevel.movingPlatforms ?? []) {
-      const key = this.ensurePlatformTexture(def.width, def.height);
-      const x = this.pingPong(def.fromX, def.toX, def.speed, def.pauseMs, def.phase, 0);
-      const image = this.mechanismGroup.create(x, def.y, key) as Phaser.Physics.Arcade.Image;
-      image.setOrigin(0, 0).setDepth(5);
-      const body = image.body as Phaser.Physics.Arcade.Body;
-      body.setAllowGravity(false);
-      body.setImmovable(true);
-      body.moves = false;
-      body.updateFromGameObject();
-      this.movingViews.push({ def, image, x, y: def.y });
-    }
-    for (const def of this.mainLevel.elevators ?? []) {
-      const key = this.ensurePlatformTexture(def.width, def.height);
-      const y = this.pingPong(def.yBottom, def.yTop, def.speed, def.pauseMs, def.phase, 0);
-      const image = this.mechanismGroup.create(def.x, y, key) as Phaser.Physics.Arcade.Image;
-      image.setOrigin(0, 0).setDepth(5);
-      const body = image.body as Phaser.Physics.Arcade.Body;
-      body.setAllowGravity(false);
-      body.setImmovable(true);
-      body.moves = false;
-      body.updateFromGameObject();
-      this.elevatorViews.push({ def, image, x: def.x, y });
-    }
-    for (const def of this.mainLevel.rotatingPlatforms ?? []) {
-      const key = this.ensurePlatformTexture(def.length, def.thickness);
-      const pos = this.rotatorPosition(def, 0);
-      const image = this.mechanismGroup.create(pos.x, pos.y, key) as Phaser.Physics.Arcade.Image;
-      image.setOrigin(0, 0).setDepth(5);
-      const body = image.body as Phaser.Physics.Arcade.Body;
-      body.setAllowGravity(false);
-      body.setImmovable(true);
-      body.moves = false;
-      body.updateFromGameObject();
-      this.rotatorViews.push({ def, image, x: pos.x, y: pos.y });
-    }
-  }
-
-  private isStandingOn(px: number, py: number, pw: number): boolean {
-    if (this.vehicleActive) return false;
-    const body = this.player.body;
-    if (!body.enable) return false;
-    return Math.abs(body.bottom - py) <= 5 && body.right > px + 1 && body.left < px + pw - 1;
-  }
-
-  private shiftPlayerBody(dx: number, dy: number): void {
-    if (dx === 0 && dy === 0) return;
-    const body = this.player.body;
-    body.position.x += dx;
-    body.position.y += dy;
-    body.updateCenter();
-    this.player.x += dx;
-    this.player.y += dy;
-    body.prevFrame.x += dx;
-    body.prevFrame.y += dy;
-  }
-
-  private carryPlayer(dx: number, dy: number): void {
-    this.shiftPlayerBody(dx, dy);
-  }
-
-  private applyPlatformSupport(): void {
-    if (this.vehicleActive || this.dying) {
-      this.player.setSupported(false);
-      return;
-    }
-    const body = this.player.body;
-    if (!body.enable) {
-      this.player.setSupported(false);
-      return;
-    }
-    let supported = false;
-    const trySupport = (px: number, py: number, pw: number): void => {
-      if (supported) return;
-      const horizontal = body.right > px + 1 && body.left < px + pw - 1;
-      if (!horizontal || body.velocity.y < -5) return;
-      const gap = body.bottom - py;
-      if (gap < -2 || gap > 16) return;
-      if (gap > 2 && body.velocity.y <= 0) return;
-      if (Math.abs(gap) > 0.01) {
-        this.shiftPlayerBody(0, -gap);
-      }
-      body.setVelocityY(0);
-      supported = true;
-    };
-    for (const view of this.movingViews) trySupport(view.x, view.y, view.def.width);
-    for (const view of this.elevatorViews) trySupport(view.x, view.y, view.def.width);
-    for (const view of this.rotatorViews) trySupport(view.x, view.y, view.def.length);
-    this.player.setSupported(supported);
-  }
-
-  private updateMechanisms(): void {
-    for (const view of this.movingViews) {
-      const nextX = this.pingPong(
-        view.def.fromX,
-        view.def.toX,
-        view.def.speed,
-        view.def.pauseMs,
-        view.def.phase,
-        this.mechanismClockMs,
-      );
-      const dx = nextX - view.x;
-      if (dx === 0) continue;
-      const riding = this.isStandingOn(view.x, view.y, view.def.width);
-      view.x = nextX;
-      view.image.setX(nextX);
-      (view.image.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
-      if (riding) this.carryPlayer(dx, 0);
-    }
-    for (const view of this.elevatorViews) {
-      const nextY = this.pingPong(
-        view.def.yBottom,
-        view.def.yTop,
-        view.def.speed,
-        view.def.pauseMs,
-        view.def.phase,
-        this.mechanismClockMs,
-      );
-      const dy = nextY - view.y;
-      if (dy === 0) continue;
-      const riding = this.isStandingOn(view.x, view.y, view.def.width);
-      view.y = nextY;
-      view.image.setY(nextY);
-      (view.image.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
-      if (riding) this.carryPlayer(0, dy);
-    }
-    for (const view of this.rotatorViews) {
-      const next = this.rotatorPosition(view.def, this.mechanismClockMs);
-      const dx = next.x - view.x;
-      const dy = next.y - view.y;
-      if (dx === 0 && dy === 0) continue;
-      const riding = this.isStandingOn(view.x, view.y, view.def.length);
-      view.x = next.x;
-      view.y = next.y;
-      view.image.setPosition(view.x, view.y);
-      (view.image.body as Phaser.Physics.Arcade.Body).updateFromGameObject();
-      if (riding) this.carryPlayer(dx, dy);
-    }
-  }
-
   private ensureShooterTextures(): void {
-    this.ensureMechanismTexture('mech-shooter', 16, 14, (g) => {
+    this.mechanisms.ensureTexture('mech-shooter', 16, 14, (g) => {
       g.fillStyle(0x1f1830, 1);
       g.fillRoundedRect(1, 3, 13, 10, 2);
       g.fillStyle(0x4b3d9e, 1);
@@ -886,7 +604,7 @@ export class LevelScene extends Phaser.Scene {
       g.fillStyle(0xd6d1c3, 1);
       g.fillRect(1, 12, 13, 2);
     });
-    this.ensureMechanismTexture('mech-projectile', 10, 6, (g) => {
+    this.mechanisms.ensureTexture('mech-projectile', 10, 6, (g) => {
       g.fillStyle(0x1f1830, 1);
       g.fillRoundedRect(0, 0, 10, 6, 2);
       g.fillStyle(0xff5c7a, 1);
@@ -924,16 +642,16 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private updateShooters(dt: number): void {
-    if (this.vehicleActive) return;
+    if (this.vehicle.active) return;
     for (const runtime of this.shooterRuntimes) {
       if (runtime.dead || !runtime.sprite.active) continue;
-      if (this.mechanismClockMs >= runtime.nextShotAt) {
+      if (this.mechanisms.clock >= runtime.nextShotAt) {
         if (this.isPlayerNearShooter(runtime.def)) {
           runtime.flashMs = 260;
           runtime.sprite.setTint(0xff5c7a);
-          runtime.nextShotAt = this.mechanismClockMs + runtime.def.intervalMs;
+          runtime.nextShotAt = this.mechanisms.clock + runtime.def.intervalMs;
         } else {
-          runtime.nextShotAt = this.mechanismClockMs + 300;
+          runtime.nextShotAt = this.mechanisms.clock + 300;
         }
       }
       if (runtime.flashMs > 0) {
@@ -1013,623 +731,6 @@ export class LevelScene extends Phaser.Scene {
       duration: 220,
       onComplete: () => runtime.sprite.destroy(),
     });
-  }
-
-  private ensureHighwayTextures(): void {
-    this.ensureMechanismTexture('mech-rocket', 14, 6, (g) => {
-      g.fillStyle(0x1f1830, 1);
-      g.fillRoundedRect(2, 0, 12, 6, 2);
-      g.fillStyle(0xfff6d8, 1);
-      g.fillRoundedRect(3, 1, 9, 4, 2);
-      g.fillStyle(0xe02358, 1);
-      g.fillRect(4, 1, 3, 4);
-      g.fillStyle(0xffd95e, 1);
-      g.fillTriangle(0, 1, 4, 3, 0, 5);
-    });
-  }
-
-  private buildHighwaySection(): void {
-    if (this.isSub) return;
-    const section = this.mainLevel.highway;
-    if (!section) return;
-    this.ensureHighwayTextures();
-    this.vehicleSection = section;
-    this.vehicleX = section.carX;
-    this.vehicleSpeed = 0;
-    this.vehicleCooldownMs = 0;
-    this.vehicleTransition = null;
-    this.vehicleFacing = 1;
-    this.vehicleTurning = false;
-    const carTextures = ['traffic-car', 'traffic-car-blue', 'traffic-car-violet'];
-    const vanTextures = ['traffic-van', 'traffic-van-gold', 'traffic-van-pink'];
-    let carColor = 0;
-    let vanColor = 0;
-    this.vehicleTraffic = section.traffic.map((def) => {
-      const textures = def.kind === 'van' ? vanTextures : carTextures;
-      const color = def.kind === 'van' ? vanColor++ : carColor++;
-      const sprite = this.trafficGroup.create(
-        def.x,
-        def.y,
-        textures[color % textures.length],
-      ) as Phaser.Physics.Arcade.Image;
-      sprite.setOrigin(0.5, 1).setDepth(4);
-      sprite.refreshBody();
-      return { def, sprite, hp: def.hp, alive: true };
-    });
-    this.vehicleCar = this.add
-      .image(section.carX, section.roadY, 'car-beuz')
-      .setOrigin(0.5, 1)
-      .setDepth(6);
-    const def = CHARACTERS.find((character) => character.id === this.run.character) ?? CHARACTERS[0];
-    const driverScale = Math.min(22 / def.size[1], 18 / def.size[0]);
-    this.vehicleDriver = this.add
-      .sprite(section.carX - 4, section.roadY - 5, `${def.id}-idle-0`)
-      .setOrigin(0.5, 1)
-      .setScale(driverScale)
-      .setDepth(5.95)
-      .setVisible(false);
-    if (this.anims.exists(`${def.id}-idle`)) this.vehicleDriver.play(`${def.id}-idle`);
-    this.vehicleBlocker = this.physics.add
-      .staticImage(section.carX, section.roadY - 14, 'car-beuz')
-      .setVisible(false);
-  }
-
-  private syncVehicleBlocker(enabled: boolean): void {
-    const blocker = this.vehicleBlocker;
-    const section = this.vehicleSection;
-    if (!blocker || !section) return;
-    const body = blocker.body as Phaser.Physics.Arcade.StaticBody;
-    if (!enabled) {
-      body.enable = false;
-      return;
-    }
-    blocker.setPosition(this.vehicleX, section.roadY - 14);
-    blocker.refreshBody();
-    body.enable = true;
-  }
-
-  private spawnVehicleExplosion(x: number, y: number, big: boolean): void {
-    const cy = y - (big ? 12 : 9);
-    const depth = 9;
-    const flash = this.add.circle(x, cy, big ? 10 : 7, 0xfff6d8, 0.95).setDepth(depth);
-    this.tweens.add({
-      targets: flash,
-      scale: big ? 3 : 2,
-      alpha: 0,
-      duration: big ? 220 : 160,
-      ease: 'Quad.out',
-      onComplete: () => flash.destroy(),
-    });
-    const ring = this.add
-      .circle(x, cy, big ? 9 : 6, 0xffd95e, 0)
-      .setStrokeStyle(big ? 2.5 : 1.5, 0xffd95e, 0.9)
-      .setDepth(depth);
-    this.tweens.add({
-      targets: ring,
-      scale: big ? 4.2 : 2.6,
-      alpha: 0,
-      duration: big ? 340 : 230,
-      ease: 'Cubic.out',
-      onComplete: () => ring.destroy(),
-    });
-    const colors = [0xffd95e, 0xff9a3d, 0xff5c7a, 0xfff6d8];
-    const count = big ? 9 : 5;
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (i % 2 ? 0.3 : 0);
-      const dist = (big ? 22 : 14) * (0.55 + ((i * 7) % 5) / 5);
-      const puff = this.add
-        .circle(x, cy, big ? 5 + (i % 3) : 3 + (i % 2), colors[i % colors.length], 0.95)
-        .setDepth(depth);
-      this.tweens.add({
-        targets: puff,
-        x: x + Math.cos(angle) * dist,
-        y: cy + Math.sin(angle) * dist * 0.8 - (big ? 8 : 4),
-        scale: big ? 0.35 : 0.5,
-        alpha: 0,
-        duration: big ? 420 + ((i * 30) % 140) : 280 + ((i * 20) % 100),
-        ease: 'Quad.out',
-        onComplete: () => puff.destroy(),
-      });
-    }
-    const smokeCount = big ? 5 : 2;
-    for (let i = 0; i < smokeCount; i++) {
-      const smoke = this.add
-        .image(x + (i % 2 ? 8 : -8), cy - 4, 'fx-dust')
-        .setOrigin(0.5, 1)
-        .setDepth(depth)
-        .setTint(i % 2 ? 0x39324f : 0x8f96a8)
-        .setScale(big ? 1.8 : 1.2)
-        .setAlpha(0.85);
-      this.tweens.add({
-        targets: smoke,
-        x: smoke.x + (i % 2 ? 18 : -18) * (0.5 + (i % 3) * 0.25),
-        y: smoke.y - (big ? 28 : 16),
-        scale: big ? 3.4 : 2.2,
-        alpha: 0,
-        duration: big ? 650 + ((i * 50) % 150) : 380,
-        ease: 'Quad.out',
-        onComplete: () => smoke.destroy(),
-      });
-    }
-    if (big) {
-      for (let i = 0; i < 8; i++) {
-        const angle = Math.PI + (Math.PI * i) / 7;
-        const piece = this.add
-          .rectangle(x, cy, 3 + (i % 3), 2 + (i % 2), i % 2 ? 0x1f1830 : 0xe02358)
-          .setDepth(depth);
-        this.tweens.add({
-          targets: piece,
-          x: x + Math.cos(angle) * (26 + (i % 4) * 8),
-          y: cy + Math.sin(angle) * (24 + (i % 3) * 8) - 10,
-          angle: (i % 2 ? 1 : -1) * (120 + ((i * 37) % 180)),
-          alpha: 0,
-          duration: 420 + ((i * 35) % 180),
-          ease: 'Quad.out',
-          onComplete: () => piece.destroy(),
-        });
-      }
-      this.cameras.main.shake(160, 0.006);
-    }
-  }
-
-  private runOverEnemiesWithVehicle(): void {
-    const section = this.vehicleSection;
-    if (!section || !this.vehicleActive) return;
-    for (const enemy of [...this.enemies]) {
-      if (!enemy.active || enemy.dead) continue;
-      if (
-        Math.abs(enemy.x - this.vehicleX) <= 30 &&
-        enemy.y >= section.roadY - 30 &&
-        enemy.y <= section.roadY + 12
-      ) {
-        this.defeatEnemy(enemy);
-      }
-    }
-  }
-
-  private updateVehicleInteraction(): boolean {
-    if (
-      !this.vehicleSection ||
-      this.vehicleActive ||
-      this.vehicleTransition ||
-      this.dying
-    ) {
-      return false;
-    }
-    const section = this.vehicleSection;
-    const dx = Math.abs(this.player.x - this.vehicleX);
-    const dy = Math.abs(this.player.y - section.roadY);
-    if (dx > 54 || dy > 20) return false;
-    this.promptText.setText(fr.levels.prompts.enterCar).setVisible(true).setAlpha(1);
-    if (Phaser.Input.Keyboard.JustDown(this.keys.interact)) {
-      this.enterVehicle();
-      return true;
-    }
-    return true;
-  }
-
-  private chooseExitSide(carX: number): number {
-    const minX = 16;
-    const maxX = this.worldW - 16;
-    const candidates = this.keys.left.some((key) => key.isDown)
-      ? [carX - 36, carX + 36]
-      : [carX + 36, carX - 36];
-    for (const raw of candidates) {
-      const x = Phaser.Math.Clamp(raw, minX, maxX);
-      if (Math.abs(x - carX) < 30) continue;
-      const blocked = this.vehicleTraffic.some(
-        (traffic) =>
-          traffic.alive && Math.abs(x - traffic.def.x) < traffic.def.width / 2 + 8,
-      );
-      if (!blocked) return x;
-    }
-    return Phaser.Math.Clamp(carX + 36, minX, maxX);
-  }
-
-  private enterVehicle(): void {
-    const section = this.vehicleSection;
-    if (!section || this.vehicleActive || this.vehicleTransition) return;
-    const player = this.player;
-    player.setSupported(false);
-    player.body.setVelocity(0, 0);
-    player.body.enable = false;
-    this.syncVehicleBlocker(false);
-    this.vehicleTransition = 'enter';
-    this.promptText.setVisible(false);
-    player.play(`${player.character}-jump`, true);
-    const startX = player.x;
-    const startY = player.y;
-    const seatX = this.vehicleX - 4 * this.vehicleFacing;
-    const seatY = section.roadY - 5;
-    const state = { t: 0 };
-    this.tweens.add({
-      targets: state,
-      t: 1,
-      duration: 340,
-      ease: 'Sine.easeInOut',
-      onUpdate: () => {
-        const x = Phaser.Math.Linear(startX, seatX, state.t);
-        const y =
-          Phaser.Math.Linear(startY, seatY, state.t) -
-          Math.sin(Math.PI * state.t) * 30;
-        player.setPosition(x, y);
-      },
-      onComplete: () => {
-        player.setVisible(false);
-        player.setPosition(seatX, seatY);
-        this.syncVehicleVisual();
-        this.vehicleDriver?.setVisible(true);
-        if (this.vehicleDriver && this.anims.exists(`${player.character}-idle`)) {
-          this.vehicleDriver.play(`${player.character}-idle`, true);
-        }
-        this.vehicleActive = true;
-        this.vehicleTransition = null;
-        this.vehicleSpeed = 0;
-        this.vehicleBoosting = false;
-        this.vehicleDustMs = 0;
-        this.vehicleStreakMs = 0;
-        this.vehicleCooldownMs = 0;
-        if (this.vehicleCar) {
-          this.cameras.main.startFollow(this.vehicleCar, false, 0.14, 0.14);
-          this.cameras.main.setDeadzone(60, 80);
-        }
-      },
-    });
-  }
-
-  private exitVehicle(): void {
-    const section = this.vehicleSection;
-    if (!section) return;
-    this.vehicleActive = false;
-    this.vehicleTransition = 'exit';
-    this.vehicleSpeed = 0;
-    this.vehicleBoosting = false;
-    this.vehicleCar?.setRotation(0);
-    this.promptText.setVisible(false);
-    this.vehicleDriver?.setVisible(false).stop();
-    for (const rocket of this.vehicleRockets) rocket.image.destroy();
-    this.vehicleRockets = [];
-    const carX = this.vehicleX;
-    const exitX = this.chooseExitSide(carX);
-    const seatX = carX - 4 * this.vehicleFacing;
-    const seatY = section.roadY - 5;
-    const player = this.player;
-    player.setSupported(false);
-    player.setAngle(0);
-    player.setPosition(seatX, seatY);
-    player.setVisible(true);
-    player.play(`${player.character}-jump`, true);
-    this.cameras.main.startFollow(player, false, 0.14, 0.14);
-    this.cameras.main.setDeadzone(60, 80);
-    const state = { t: 0 };
-    this.tweens.add({
-      targets: state,
-      t: 1,
-      duration: 380,
-      ease: 'Sine.easeInOut',
-      onUpdate: () => {
-        const x = Phaser.Math.Linear(seatX, exitX, state.t);
-        const y =
-          Phaser.Math.Linear(seatY, section.roadY, state.t) -
-          Math.sin(Math.PI * state.t) * 34;
-        player.setPosition(x, y);
-      },
-      onComplete: () => {
-        player.resetAt(exitX, section.roadY);
-        player.setVisible(true);
-        player.body.enable = true;
-        this.syncVehicleBlocker(true);
-        this.vehicleTransition = null;
-      },
-    });
-  }
-
-  private syncVehicleVisual(yOffset = 0): void {
-    const section = this.vehicleSection;
-    if (!section) return;
-    this.vehicleCar
-      ?.setPosition(this.vehicleX, section.roadY - yOffset)
-      .setScale(1, 1)
-      .setFlipX(this.vehicleFacing < 0)
-      .setRotation(0);
-    this.vehicleDriver?.setPosition(
-      this.vehicleX - 4 * this.vehicleFacing,
-      section.roadY - 5,
-    );
-  }
-
-  private spawnTurnDust(carX: number): void {
-    const section = this.vehicleSection;
-    if (!section) return;
-    for (const dir of [-1, 1]) {
-      const puff = this.add
-        .image(carX + dir * 14, section.roadY - 2, 'fx-dust')
-        .setOrigin(0.5, 1)
-        .setDepth(5)
-        .setAlpha(0.7)
-        .setScale(1.1);
-      this.tweens.add({
-        targets: puff,
-        x: puff.x + dir * 10,
-        y: puff.y - 7,
-        alpha: 0,
-        scaleX: 1.8,
-        scaleY: 1.8,
-        duration: 260,
-        ease: 'Quad.out',
-        onComplete: () => puff.destroy(),
-      });
-    }
-  }
-
-  private updateVehicleRunPresentation(dt: number, boosting: boolean): void {
-    const section = this.vehicleSection;
-    const car = this.vehicleCar;
-    if (!section || !car) return;
-    const visual = this.vehicleBoosting && boosting && Math.abs(this.vehicleSpeed) > 60;
-    if (!visual) {
-      this.vehicleDustMs = 0;
-      this.vehicleStreakMs = 0;
-      return;
-    }
-    const dir = this.vehicleFacing;
-    const t = this.mechanismClockMs;
-    car.setRotation(Phaser.Math.DegToRad(dir * 3.2) + Math.sin(t / 48) * 0.015);
-    const rumble = Math.abs(Math.sin(t / 58));
-    car.y -= rumble;
-    this.vehicleDriver?.setY(section.roadY - 5 - rumble);
-    this.vehicleDustMs += dt;
-    while (this.vehicleDustMs >= 110) {
-      this.vehicleDustMs -= 110;
-      this.emitVehicleDust(dir, 2);
-    }
-    this.vehicleStreakMs += dt;
-    while (this.vehicleStreakMs >= 140) {
-      this.vehicleStreakMs -= 140;
-      this.emitVehicleStreak(dir);
-    }
-  }
-
-  private emitVehicleDust(dir: 1 | -1, count: number): void {
-    const section = this.vehicleSection;
-    if (!section) return;
-    for (let i = 0; i < count; i++) {
-      const puff = this.add
-        .image(
-          this.vehicleX - dir * 14 + (Math.random() * 6 - 3),
-          section.roadY - 1 - Math.random() * 2,
-          'fx-dust',
-        )
-        .setOrigin(0.5, 1)
-        .setDepth(5)
-        .setAlpha(0.72)
-        .setScale(1.15 + Math.random() * 0.35);
-      const baseScale = puff.scaleX;
-      this.tweens.add({
-        targets: puff,
-        x: puff.x - dir * (11 + Math.random() * 9),
-        y: puff.y - (4 + Math.random() * 4),
-        scaleX: baseScale * (1.35 + Math.random() * 0.3),
-        scaleY: baseScale * (1.35 + Math.random() * 0.3),
-        alpha: 0,
-        duration: 260 + Math.random() * 120,
-        ease: 'Quad.out',
-        onComplete: () => puff.destroy(),
-      });
-    }
-  }
-
-  private emitVehicleStreak(dir: 1 | -1): void {
-    const section = this.vehicleSection;
-    if (!section) return;
-    const streak = this.add
-      .image(
-        this.vehicleX - dir * (26 + Math.random() * 6),
-        section.roadY - 8 - Math.random() * 12,
-        'fx-streak',
-      )
-      .setOrigin(0.5, 0.5)
-      .setFlipX(dir > 0)
-      .setDepth(5.5)
-      .setAlpha(0.55)
-      .setScale(1.4 + Math.random() * 0.4);
-    this.tweens.add({
-      targets: streak,
-      x: streak.x - dir * (20 + Math.random() * 12),
-      alpha: 0,
-      duration: 200 + Math.random() * 80,
-      ease: 'Quad.out',
-      onComplete: () => streak.destroy(),
-    });
-  }
-
-  private beginTurn(newFacing: 1 | -1): void {
-    const section = this.vehicleSection;
-    const car = this.vehicleCar;
-    if (!section || !car || this.vehicleTurning || newFacing === this.vehicleFacing) return;
-    const fromFacing = this.vehicleFacing;
-    this.vehicleTurning = true;
-    this.vehicleBoosting = false;
-    this.vehicleSpeed = 0;
-    car.setRotation(0);
-    this.vehicleDriver?.setVisible(false);
-    this.spawnTurnDust(this.vehicleX);
-    const state = { t: 0 };
-    this.tweens.add({
-      targets: state,
-      t: 1,
-      duration: 320,
-      ease: 'Sine.easeInOut',
-      onUpdate: () => {
-        const t = state.t;
-        const sx = Math.max(0.05, Math.abs(Math.cos(Math.PI * t)));
-        car.setScale(sx, 1);
-        car.setPosition(this.vehicleX, section.roadY - Math.sin(Math.PI * t) * 5);
-        if (t >= 0.5 && this.vehicleFacing === fromFacing) {
-          this.vehicleFacing = newFacing;
-          car.setFlipX(newFacing < 0);
-        }
-      },
-      onComplete: () => {
-        this.vehicleFacing = newFacing;
-        this.vehicleTurning = false;
-        this.syncVehicleVisual();
-        if (this.vehicleActive) this.vehicleDriver?.setVisible(true);
-        this.spawnTurnDust(this.vehicleX);
-      },
-    });
-  }
-
-  private fireVehicleRocket(): void {
-    const section = this.vehicleSection;
-    if (!section) return;
-    const dir = this.vehicleFacing;
-    this.vehicleCooldownMs = 360;
-    const rx = this.vehicleX + dir * 28;
-    const image = this.add
-      .image(rx, section.roadY - 14, 'mech-rocket')
-      .setOrigin(0.5, 0.5)
-      .setDepth(7)
-      .setFlipX(dir < 0);
-    this.vehicleRockets.push({
-      image,
-      x: rx,
-      y: section.roadY - 14,
-      speed: dir * 320,
-    });
-  }
-
-  private updateVehicleRockets(dtS: number): void {
-    for (let i = this.vehicleRockets.length - 1; i >= 0; i--) {
-      const rocket = this.vehicleRockets[i];
-      rocket.x += rocket.speed * dtS;
-      rocket.image.setPosition(rocket.x, rocket.y);
-      let hit = false;
-      for (const traffic of this.vehicleTraffic) {
-        if (!traffic.alive) continue;
-        const leftEdge = traffic.def.x - traffic.def.width / 2;
-        const rightEdge = traffic.def.x + traffic.def.width / 2;
-        if (rocket.x >= leftEdge && rocket.x <= rightEdge + 6) {
-          traffic.hp -= 1;
-          rocket.image.destroy();
-          this.vehicleRockets.splice(i, 1);
-          hit = true;
-          this.spawnVehicleExplosion(traffic.def.x, traffic.def.y, traffic.hp <= 0);
-          if (traffic.hp <= 0) {
-            traffic.alive = false;
-            const body = traffic.sprite.body as Phaser.Physics.Arcade.StaticBody;
-            if (body) body.enable = false;
-            this.addScore(200);
-            const sprite = traffic.sprite;
-            this.tweens.add({
-              targets: sprite,
-              y: sprite.y - 10,
-              alpha: 0,
-              angle: 18,
-              duration: 260,
-              onComplete: () => sprite.destroy(),
-            });
-          } else {
-            traffic.sprite.setTint(0xffd95e);
-            this.time.delayedCall(90, () => {
-              if (traffic.sprite.active) traffic.sprite.clearTint();
-            });
-          }
-          break;
-        }
-      }
-      if (!hit) {
-        for (const enemy of this.enemies) {
-          if (!enemy.active || enemy.dead) continue;
-          const eb = enemy.body as Phaser.Physics.Arcade.Body;
-          if (
-            rocket.x >= enemy.x - eb.halfWidth - 4 &&
-            rocket.x <= enemy.x + eb.halfWidth + 4 &&
-            rocket.y >= eb.top - 4 &&
-            rocket.y <= eb.bottom + 4
-          ) {
-            rocket.image.destroy();
-            this.vehicleRockets.splice(i, 1);
-            hit = true;
-            this.spawnVehicleExplosion(enemy.x, enemy.y, false);
-            this.defeatEnemy(enemy);
-            break;
-          }
-        }
-      }
-      if (!hit && (rocket.x > this.worldW + 40 || rocket.x < -40)) {
-        rocket.image.destroy();
-        this.vehicleRockets.splice(i, 1);
-      }
-    }
-  }
-
-  private updateVehicle(dt: number): void {
-    const section = this.vehicleSection;
-    if (!section) return;
-    const dtS = dt / 1000;
-    this.promptText.setText(fr.levels.prompts.driveCar).setVisible(true).setAlpha(1);
-    this.vehicleCooldownMs = Math.max(0, this.vehicleCooldownMs - dt);
-    this.updateVehicleRockets(dtS);
-    if (this.vehicleTurning) {
-      this.vehicleBoosting = false;
-      return;
-    }
-    if (Phaser.Input.Keyboard.JustDown(this.keys.interact)) {
-      this.exitVehicle();
-      return;
-    }
-    const left = this.keys.left.some((key) => key.isDown);
-    const right = this.keys.right.some((key) => key.isDown);
-    const desiredDir: 1 | -1 | 0 = right ? 1 : left ? -1 : 0;
-    const needsTurn = desiredDir !== 0 && desiredDir !== this.vehicleFacing;
-    const boosting =
-      this.keys.run.some((key) => key.isDown) && desiredDir !== 0 && !needsTurn;
-    this.vehicleBoosting = boosting;
-    const target =
-      desiredDir === 0 || needsTurn ? 0 : desiredDir > 0 ? (boosting ? 225 : 150) : boosting ? -125 : -80;
-    const rate = boosting ? 360 : 260;
-    this.vehicleSpeed += Phaser.Math.Clamp(
-      target - this.vehicleSpeed,
-      -rate * dtS,
-      rate * dtS,
-    );
-    if (target === 0 && Math.abs(this.vehicleSpeed) < 4) this.vehicleSpeed = 0;
-    if (needsTurn && Math.abs(this.vehicleSpeed) <= 8) {
-      this.vehicleSpeed = 0;
-      this.beginTurn(desiredDir);
-    }
-    if (this.vehicleTurning) return;
-
-    const minX = section.driveStartX + 24;
-    const maxX = section.driveEndX - 24;
-    let nextX = this.vehicleX + this.vehicleSpeed * dtS;
-    let blocked = false;
-    for (const traffic of this.vehicleTraffic) {
-      if (!traffic.alive) continue;
-      const leftEdge = traffic.def.x - traffic.def.width / 2;
-      const rightEdge = traffic.def.x + traffic.def.width / 2;
-      if (nextX + 22 > leftEdge + 2 && nextX - 22 < rightEdge - 2) {
-        if (this.vehicleSpeed > 0) nextX = Math.min(nextX, leftEdge - 22);
-        else if (this.vehicleSpeed < 0) nextX = Math.max(nextX, rightEdge + 22);
-        blocked = true;
-      }
-    }
-    if (nextX < minX) {
-      nextX = minX;
-      if (this.vehicleSpeed < 0) this.vehicleSpeed = 0;
-    }
-    if (nextX > maxX) {
-      nextX = maxX;
-      if (this.vehicleSpeed > 0) this.vehicleSpeed = 0;
-    }
-    if (blocked) this.vehicleSpeed = 0;
-    this.vehicleX = Phaser.Math.Clamp(nextX, minX, maxX);
-    this.syncVehicleVisual();
-    this.updateVehicleRunPresentation(dt, boosting);
-    if (Phaser.Input.Keyboard.JustDown(this.keys.shoot) && this.vehicleCooldownMs <= 0) {
-      this.fireVehicleRocket();
-    }
   }
 
   private buildRoom(): void {
@@ -2002,7 +1103,7 @@ export class LevelScene extends Phaser.Scene {
     this.run.collected.add(key);
     if (kind === 'usb') {
       this.run.usbKeys += 1;
-      this.showToast(fr.levels.messages.usbKeyFound, 1400);
+      this.hud.showToast(fr.levels.messages.usbKeyFound, 1400);
     } else if (kind === 'copy') {
       this.run.copies += 1;
       this.addScore(SCORE.collectible);
@@ -2014,11 +1115,11 @@ export class LevelScene extends Phaser.Scene {
     } else if (kind === 'star') {
       this.player.grantStar(STAR_MS);
       this.addScore(SCORE.bonusPickup);
-      this.showToast(fr.levels.messages.invincible, 1300);
+      this.hud.showToast(fr.levels.messages.invincible, 1300);
     } else {
       this.run.lives = Math.min(99, this.run.lives + 1);
       this.addScore(SCORE.bonusPickup);
-      this.showToast(fr.levels.messages.lifeUp, 1100);
+      this.hud.showToast(fr.levels.messages.lifeUp, 1100);
     }
   }
 
@@ -2028,7 +1129,7 @@ export class LevelScene extends Phaser.Scene {
     if (extra > this.run.bonusLivesGiven) {
       this.run.lives = Math.min(99, this.run.lives + (extra - this.run.bonusLivesGiven));
       this.run.bonusLivesGiven = extra;
-      this.showToast(fr.levels.messages.bonusLife, 1400);
+      this.hud.showToast(fr.levels.messages.bonusLife, 1400);
     }
   }
 
@@ -2046,10 +1147,10 @@ export class LevelScene extends Phaser.Scene {
       this.player.setPower(result.power);
     } else if (kind === 'star') {
       this.player.grantStar(STAR_MS);
-      this.showToast(fr.levels.messages.invincible, 1300);
+      this.hud.showToast(fr.levels.messages.invincible, 1300);
     } else {
       this.run.lives = Math.min(99, this.run.lives + 1);
-      this.showToast(fr.levels.messages.lifeUp, 1100);
+      this.hud.showToast(fr.levels.messages.lifeUp, 1100);
     }
     this.syncRunFromPlayer();
   }
@@ -2070,7 +1171,7 @@ export class LevelScene extends Phaser.Scene {
       if (meta.fragile) {
         if (this.player.power === 'normal') {
           this.bumpTween(img);
-          this.showToast(fr.levels.messages.needGrownForPlatform, 1100);
+          this.hud.showToast(fr.levels.messages.needGrownForPlatform, 1100);
           return;
         }
         this.breakBrick(key, meta, img);
@@ -2253,14 +1354,14 @@ export class LevelScene extends Phaser.Scene {
     }
     this.bossOutroPending = false;
     this.run.lives = Math.max(0, this.run.lives - 1);
-    this.updateHud();
+    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.boss);
     const gameOver = this.run.lives <= 0;
     if (gameOver) writeSave(clearCarryOver(loadSave()));
 
     this.dying = true;
     this.physics.pause();
     this.player.body.setVelocity(0, 0);
-    this.promptText.setVisible(false);
+    this.hud.setPrompt(null);
     this.playDeathAnimation(gameOver);
   }
 
@@ -2432,7 +1533,7 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private finishGameOverAfterDeath(): void {
-    this.showToast(fr.levels.messages.gameOver, 1400);
+    this.hud.showToast(fr.levels.messages.gameOver, 1400);
     this.transitioning = true;
     this.time.delayedCall(750, () => {
       this.cameras.main.fadeOut(220, 13, 17, 26);
@@ -2470,7 +1571,7 @@ export class LevelScene extends Phaser.Scene {
   private startGoalSequence(): void {
     if (!this.goal || this.goalSequence || this.stageComplete || this.transitioning) return;
     this.goalSequence = true;
-    this.promptText.setVisible(false);
+    this.hud.setPrompt(null);
     this.player.body.setVelocity(0, 0);
     const goal = this.goal;
     const flag = this.goalFlag;
@@ -2534,7 +1635,7 @@ export class LevelScene extends Phaser.Scene {
     this.addScore(SCORE.goal);
     this.player.body.setVelocity(0, 0);
     this.syncRunFromPlayer();
-    this.updateHud();
+    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.boss);
 
     const elapsedMs = Math.round(
       Math.max(0, this.mainLevel.timeLimit * 1000 - this.run.mainTimeLeftMs),
@@ -2565,7 +1666,7 @@ export class LevelScene extends Phaser.Scene {
     if (newRecord.any) {
       this.showNewRecord(elapsedMs, copies, totalCopies, score);
     } else {
-      this.showToast(fr.levels.messages.levelComplete, 1200);
+      this.hud.showToast(fr.levels.messages.levelComplete, 1200);
     }
     this.time.delayedCall(delayMs, () => {
       this.cameras.main.fadeOut(240, 13, 17, 26);
@@ -2602,7 +1703,7 @@ export class LevelScene extends Phaser.Scene {
     score: number,
   ): void {
     this.recordBanner?.destroy(true);
-    this.toastText.setVisible(false);
+    this.hud.hideToast();
 
     const container = this.add
       .container(UI_OFFSET_X, UI_OFFSET_Y - 6)
@@ -2738,7 +1839,7 @@ export class LevelScene extends Phaser.Scene {
       }
     }
     if (!near) {
-      this.promptText.setVisible(false);
+      this.hud.setPrompt(null);
       return;
     }
     let text: string;
@@ -2746,17 +1847,17 @@ export class LevelScene extends Phaser.Scene {
     else if (near.kind === 'plain') text = fr.levels.prompts.noPort;
     else if (this.run.sublevelUsed) text = fr.levels.prompts.sublevelUsed;
     else text = this.run.usbKeys > 0 ? fr.levels.prompts.useUsb : fr.levels.prompts.needUsb;
-    this.promptText.setText(text).setVisible(true).setAlpha(1);
+    this.hud.setPrompt(text);
 
     if (!Phaser.Input.Keyboard.JustDown(this.keys.interact)) return;
     if (near.kind === 'exit') {
       this.exitSublevel();
     } else if (near.kind === 'plain') {
-      this.showToast(fr.levels.prompts.noPort, 900);
+      this.hud.showToast(fr.levels.prompts.noPort, 900);
     } else if (this.run.sublevelUsed) {
-      this.showToast(fr.levels.messages.sublevelAlreadyUsed, 1200);
+      this.hud.showToast(fr.levels.messages.sublevelAlreadyUsed, 1200);
     } else if (this.run.usbKeys <= 0) {
-      this.showToast(fr.levels.messages.noKey, 1100);
+      this.hud.showToast(fr.levels.messages.noKey, 1100);
     } else {
       this.run.usbKeys -= 1;
       this.run.sublevelUsed = true;
@@ -2830,171 +1931,6 @@ export class LevelScene extends Phaser.Scene {
 
   private addScore(points: number): void {
     this.run.score += points;
-  }
-
-  private buildHud(): void {
-    const bar = this.add.graphics().setScrollFactor(0).setPosition(UI_OFFSET_X, UI_OFFSET_Y).setDepth(200);
-    bar.fillStyle(0x0d111a, 0.84);
-    bar.fillRect(0, 0, VIEW_W, 22);
-    bar.fillStyle(0xffd95e, 0.45);
-    bar.fillRect(0, 22, VIEW_W, 1);
-
-    const iconY = 11;
-    this.add.image(12 + UI_OFFSET_X, iconY + UI_OFFSET_Y, 'collect-copy').setScrollFactor(0).setDepth(201);
-    this.add.image(46 + UI_OFFSET_X, iconY + UI_OFFSET_Y, 'collect-lecture').setScrollFactor(0).setDepth(201);
-    this.add.image(80 + UI_OFFSET_X, iconY + UI_OFFSET_Y, 'item-usb').setScrollFactor(0).setDepth(201);
-
-    const style: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: FONT_SANS,
-      fontSize: '7px',
-      fontStyle: 'bold',
-      color: '#fff6d8',
-    };
-    const label = (x: number, text: string): Phaser.GameObjects.Text =>
-      this.add
-        .text(x + UI_OFFSET_X, iconY + UI_OFFSET_Y, text, style)
-        .setOrigin(0, 0.5)
-        .setScrollFactor(0)
-        .setDepth(201);
-
-    this.copiesText = label(19, 'x0');
-    this.lecturesText = label(53, 'x0');
-    this.keysText = label(87, 'x0');
-    this.scoreText = label(112, '');
-    this.livesText = label(174, '');
-    this.powerText = label(216, '');
-    this.timerText = label(VIEW_W - 6, '').setOrigin(1, 0.5);
-
-    this.bossHudPanel = this.add.graphics().setScrollFactor(0).setPosition(UI_OFFSET_X, UI_OFFSET_Y).setDepth(206).setVisible(false);
-    drawPixelPanel(this.bossHudPanel, VIEW_W / 2 - 122, 25, 244, 36);
-    this.bossHudPips = this.add.graphics().setScrollFactor(0).setPosition(UI_OFFSET_X, UI_OFFSET_Y).setDepth(208).setVisible(false);
-    this.bossNameText = this.add
-      .text(VIEW_W / 2 + UI_OFFSET_X, 33 + UI_OFFSET_Y, '', {
-        fontFamily: FONT_SANS,
-        fontSize: '7px',
-        fontStyle: 'bold',
-        color: '#ffd95e',
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(207)
-      .setText('')
-      .setVisible(false);
-    this.bossStatusText = this.add
-      .text(VIEW_W / 2 + UI_OFFSET_X, 52 + UI_OFFSET_Y, '', {
-        fontFamily: FONT_SANS,
-        fontSize: '6px',
-        fontStyle: 'bold',
-        color: '#9be8ff',
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(207)
-      .setVisible(false);
-
-    this.promptText = this.add
-      .text(VIEW_W / 2 + UI_OFFSET_X, VIEW_H - 26 + UI_OFFSET_Y, '', {
-        fontFamily: FONT_SANS,
-        fontSize: '7px',
-        fontStyle: 'bold',
-        color: '#ffd95e',
-        backgroundColor: '#0d111ad8',
-        padding: { x: 5, y: 3 },
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(205)
-      .setVisible(false);
-
-    this.toastText = this.add
-      .text(VIEW_W / 2 + UI_OFFSET_X, 108 + UI_OFFSET_Y, '', {
-        fontFamily: FONT_SANS,
-        fontSize: '8px',
-        fontStyle: 'bold',
-        color: '#ffd95e',
-        backgroundColor: '#0d111ae0',
-        padding: { x: 6, y: 4 },
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(215)
-      .setVisible(false);
-  }
-
-  private updateHud(): void {
-    const run = this.run;
-    this.copiesText.setText(`x${run.copies}`);
-    this.lecturesText.setText(`x${run.lectures}`);
-    this.keysText.setText(`x${run.usbKeys}`).setColor(run.usbKeys > 0 ? '#ffd95e' : '#6f7890');
-    this.scoreText.setText(`${fr.levels.hud.score} ${String(run.score).padStart(6, '0')}`);
-    this.livesText.setText(`${fr.levels.hud.lives} x${run.lives}`);
-    const power = this.player.power;
-    const shortName =
-      CHARACTERS.find((character) => character.id === run.character)?.shortName ?? 'Beuz';
-    const superLabel =
-      run.character === 'beuz' ? fr.levels.hud.powerSuper : `Super ${shortName}`;
-    const normalLabel =
-      run.character === 'beuz' ? fr.levels.hud.powerNormal : shortName;
-    let powerLabel: string =
-      power === 'notes'
-        ? fr.levels.hud.powerNotes
-        : power === 'super'
-          ? superLabel
-          : normalLabel;
-    if (run.difficulty === 'easy') {
-      if (power === 'notes' && run.loadout.note > 1) powerLabel = `${powerLabel} x${run.loadout.note}`;
-      else if (power === 'super' && run.loadout.grow > 1) powerLabel = `${powerLabel} x${run.loadout.grow}`;
-    }
-    this.powerText
-      .setText(powerLabel)
-      .setColor(power === 'normal' ? '#fff6d8' : power === 'super' ? '#ffd95e' : '#ff8fd0');
-    const secs = Math.max(0, Math.ceil(this.timeLeftMs / 1000));
-    this.timerText
-      .setText(`${fr.levels.hud.time} ${String(secs).padStart(3, '0')}`)
-      .setColor(secs <= 20 ? '#ff5c7a' : '#fff6d8');
-    this.updateBossHud();
-  }
-
-  private updateBossHud(): void {
-    const boss = this.boss;
-    const show = !!boss && boss.fightStarted && !boss.defeated;
-    this.bossHudPanel.setVisible(show);
-    this.bossHudPips.setVisible(show);
-    this.bossNameText.setVisible(show);
-    this.bossStatusText.setVisible(show);
-    if (!show || !boss) return;
-
-    this.bossNameText.setText(`${boss.def.name} · ${boss.def.power}`);
-    this.bossStatusText
-      .setText(boss.status)
-      .setColor(boss.vulnerable ? '#9be8ff' : '#ffd95e');
-    const g = this.bossHudPips;
-    g.clear();
-    const pipW = 12;
-    const pipH = 4;
-    const gap = 3;
-    const count = boss.maxHp;
-    const total = count * pipW + (count - 1) * gap;
-    let x = Math.round(VIEW_W / 2 - total / 2);
-    const y = 42;
-    for (let i = 0; i < count; i++) {
-      g.fillStyle(0x1f1830, 1);
-      g.fillRect(x - 1, y - 1, pipW + 2, pipH + 2);
-      g.fillStyle(i < boss.hp ? (boss.hp <= 2 ? 0xff5c7a : 0xffd95e) : 0x39324f, 1);
-      g.fillRect(x, y, pipW, pipH);
-      x += pipW + gap;
-    }
-  }
-
-  private showToast(message: string, ms: number): void {
-    this.toastText.setText(message).setVisible(true).setAlpha(1);
-    this.toastHideAt = this.time.now + ms;
-  }
-
-  private updateToast(time: number): void {
-    if (this.toastText.visible && time >= this.toastHideAt) {
-      this.toastText.setVisible(false);
-    }
   }
 
   private showBanner(): void {
@@ -3072,7 +2008,7 @@ export class LevelScene extends Phaser.Scene {
       const refugeWidth = 2 * TILE;
       const refugeHeight = 8;
       const refugeTop = 214;
-      const refugeTexture = this.ensurePlatformTexture(refugeWidth, refugeHeight);
+      const refugeTexture = this.mechanisms.ensurePlatformTexture(refugeWidth, refugeHeight);
       const refuge = this.physics.add.staticImage(
         this.arenaLeft + 12 * TILE + refugeWidth / 2,
         refugeTop + refugeHeight / 2,
@@ -3131,7 +2067,7 @@ export class LevelScene extends Phaser.Scene {
       spawnBossMinion: (kind, x) => this.spawnBossMinion(kind, x),
       countBossMinions: () => this.countBossMinions(),
       spawnBossPowerUp: (kind, x, y) => this.spawnBossPowerUpAt(kind, x, y),
-      showToast: (message, ms) => this.showToast(message, ms),
+      showToast: (message, ms) => this.hud.showToast(message, ms),
       addScore: (points) => this.addScore(points),
       burst: (x, y, color, radius = 14) => this.bossBurst(x, y, color, radius),
       onBossDefeated: (id) => this.onBossDefeated(id),
@@ -3436,7 +2372,7 @@ export class LevelScene extends Phaser.Scene {
     this.clearBossMinions();
     this.restoreArenaCamera();
     this.bossBurst(this.arenaLeft + 180, this.arenaGroundY - 36, 0xffd95e, 34);
-    this.showToast(fr.bosses.victory(BOSS_DEFS[bossId].name), 1800);
+    this.hud.showToast(fr.bosses.victory(BOSS_DEFS[bossId].name), 1800);
 
     const outroId = outroCutsceneId(this.stageId);
     if (!getCutscene(outroId)) return;

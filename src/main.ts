@@ -7,6 +7,7 @@ import { CutsceneReviewScene } from './scenes/CutsceneReviewScene';
 import { CutsceneScene } from './scenes/CutsceneScene';
 import { LevelScene } from './scenes/LevelScene';
 import { PauseScene } from './scenes/PauseScene';
+import { SaveSlotsScene } from './scenes/SaveSlotsScene';
 import { TestRoomScene } from './scenes/TestRoomScene';
 import { TitleScene } from './scenes/TitleScene';
 import { TrophyRoomScene } from './scenes/TrophyRoomScene';
@@ -41,6 +42,7 @@ function startGame(): void {
     scene: [
       BootScene,
       TitleScene,
+      SaveSlotsScene,
       TrophyRoomScene,
       CinematicsScene,
       CutsceneScene,

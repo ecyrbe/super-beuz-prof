@@ -1,5 +1,6 @@
 export const APP_ROUTES = [
   'menu',
+  'slots',
   'map',
   'trophies',
   'cutscenes',

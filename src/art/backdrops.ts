@@ -1,85 +1,18 @@
 import { createLogicalCanvasTexture } from './canvasHiDpi';
 import type Phaser from 'phaser';
 import { VIEW_H, VIEW_W } from '../config/constants';
+import { mulberry32, pixelCircle, pixelText, rect, type Ctx } from './canvasPrimitives';
+import {
+  BACKDROP_THEMES,
+  isOutdoorTheme,
+  OUTDOOR_SKY,
+  type BackdropTheme,
+  type InteriorTheme,
+} from './backdropThemes';
 
-const OUTDOOR_THEMES = [
-  'campus',
-  'city',
-  'hospital',
-  'bank',
-  'tower',
-  'highway',
-  'airport',
-  'launchpad',
-  'gare',
-  'castel',
-] as const;
-type OutdoorTheme = (typeof OUTDOOR_THEMES)[number];
-
-const INTERIOR_THEMES = ['amphi', 'bloc', 'datacenter', 'trone', 'wc', 'rocket', 'train'] as const;
-type InteriorTheme = (typeof INTERIOR_THEMES)[number];
-
-export type BackdropTheme = OutdoorTheme | InteriorTheme;
-
-export interface BackdropThemeInfo {
-  id: BackdropTheme;
-  label: string;
-}
-
-export const BACKDROP_THEMES: readonly BackdropThemeInfo[] = [
-  { id: 'campus', label: 'Campus de Centrale Nantes' },
-  { id: 'city', label: 'Ville' },
-  { id: 'hospital', label: 'CHU de Nantes — hôpital' },
-  { id: 'bank', label: 'Banque et tours' },
-  { id: 'tower', label: 'Tour de La Blondasse' },
-  { id: 'highway', label: 'Autoroute — direction Lyon' },
-  { id: 'airport', label: 'Aéroport de Lyon' },
-  { id: 'launchpad', label: 'Pas de tir — base de lancement de Pierre' },
-  { id: 'gare', label: 'Gare Montparnasse — Paris vers Nantes' },
-  { id: 'castel', label: 'Château de Châteaubriant' },
-  { id: 'amphi', label: 'Amphi — salle de cours (intérieur)' },
-  { id: 'bloc', label: 'Bloc opératoire (intérieur)' },
-  { id: 'datacenter', label: 'Centre de données (intérieur)' },
-  { id: 'trone', label: 'Salle du trône (intérieur)' },
-  { id: 'wc', label: 'WC — « le trône » (intérieur)' },
-  { id: 'rocket', label: 'Fusée de Pierre — soute spatiale' },
-  { id: 'train', label: 'TGV — intérieur du train' },
-];
-
-function isOutdoorTheme(theme: BackdropTheme): theme is OutdoorTheme {
-  return (OUTDOOR_THEMES as readonly string[]).includes(theme);
-}
+export { BACKDROP_THEMES, type BackdropTheme, type BackdropThemeInfo } from './backdropThemes';
 
 export const FAR_LAYER_WIDTH = 768;
-
-type Ctx = CanvasRenderingContext2D;
-
-function rect(ctx: Ctx, x: number, y: number, w: number, h: number, color: string): void {
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
-
-function pixelCircle(ctx: Ctx, cx: number, cy: number, r: number, color: string, cell = 2): void {
-  ctx.fillStyle = color;
-  for (let y = -r; y <= r; y += cell) {
-    for (let x = -r; x <= r; x += cell) {
-      if (x * x + y * y <= r * r) {
-        ctx.fillRect(Math.round(cx + x), Math.round(cy + y), cell, cell);
-      }
-    }
-  }
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function cloud(ctx: Ctx, x: number, y: number, w: number, body: string, shade: string): void {
   const h = Math.max(10, Math.round(w * 0.3));
@@ -129,210 +62,63 @@ function drawSky(ctx: Ctx, theme: BackdropTheme, w: number, h: number): void {
     drawInteriorWall(ctx, theme, w, h);
     return;
   }
-  const bands = skyBands[theme];
+  const sky = OUTDOOR_SKY[theme];
+  const bands = sky.bands;
   rect(ctx, 0, 0, w, h, bands[2]);
   rect(ctx, 0, 0, w, Math.round(h * 0.68), bands[1]);
   rect(ctx, 0, 0, w, Math.round(h * 0.36), bands[0]);
 
-  const sun = suns[theme];
+  const sun = sky.sun;
   pixelCircle(ctx, sun.x, sun.y, sun.r + 6, sun.halo, 4);
   pixelCircle(ctx, sun.x, sun.y, sun.r, sun.color, 4);
 
-  for (const [x, y, cw] of cloudsFor(theme)) {
-    cloud(ctx, x, y, cw, cloudColors[theme][0], cloudColors[theme][1]);
+  for (const [x, y, cw] of sky.clouds) {
+    cloud(ctx, x, y, cw, sky.cloudColors[0], sky.cloudColors[1]);
   }
 }
 
-const skyBands: Record<OutdoorTheme, [string, string, string]> = {
-  campus: ['#8ed3f5', '#bfe7fb', '#e9f8ff'],
-  city: ['#ffcf96', '#ffe3bd', '#fff2dd'],
-  hospital: ['#9fe3dc', '#c8f3ef', '#ecfbfa'],
-  bank: ['#93c4f4', '#bcdafb', '#e6f2ff'],
-  tower: ['#f4bfb2', '#fad9cf', '#fdeee6'],
-  highway: ['#86c9ef', '#b9e1f8', '#e6f5ff'],
-  airport: ['#78c4ec', '#b1e1f8', '#e4f6ff'],
-  launchpad: ['#5aa7dd', '#9fd2ef', '#ffe2b8'],
-  gare: ['#8ecdf2', '#bfe4fa', '#e9f6ff'],
-  castel: ['#9fd4f2', '#c9e8fa', '#edf8ff'],
-};
+type BackdropDraw = (ctx: Ctx, w: number, h: number) => void;
 
-const suns: Record<OutdoorTheme, { x: number; y: number; r: number; color: string; halo: string }> = {
-  campus: { x: 322, y: 38, r: 18, color: '#ffe27a', halo: '#fff2b8' },
-  city: { x: 66, y: 46, r: 22, color: '#ffb85c', halo: '#ffd79a' },
-  hospital: { x: 326, y: 42, r: 18, color: '#fff3b0', halo: '#fffbe0' },
-  bank: { x: 70, y: 42, r: 18, color: '#fff1a8', halo: '#fff9d6' },
-  tower: { x: 318, y: 38, r: 16, color: '#fff6d8', halo: '#fffbe9' },
-  highway: { x: 318, y: 36, r: 18, color: '#ffe27a', halo: '#fff2b8' },
-  airport: { x: 70, y: 40, r: 18, color: '#fff3b0', halo: '#fffbe0' },
-  launchpad: { x: 638, y: 44, r: 20, color: '#ffe27a', halo: '#fff2b8' },
-  gare: { x: 322, y: 38, r: 18, color: '#fff1a8', halo: '#fff9d6' },
-  castel: { x: 80, y: 38, r: 18, color: '#ffe98a', halo: '#fff4c2' },
-};
-
-const cloudColors: Record<OutdoorTheme, [string, string]> = {
-  campus: ['#ffffff', '#d5eefb'],
-  city: ['#fff6ea', '#f4dcc4'],
-  hospital: ['#ffffff', '#d8f1ee'],
-  bank: ['#ffffff', '#d6e8fa'],
-  tower: ['#fff3ee', '#f3d9d2'],
-  highway: ['#ffffff', '#d2ecfa'],
-  airport: ['#ffffff', '#d2eefb'],
-  launchpad: ['#ffffff', '#d2e8f7'],
-  gare: ['#ffffff', '#d6e8fa'],
-  castel: ['#ffffff', '#d8edfa'],
-};
-
-const cloudsFor = (theme: OutdoorTheme): ReadonlyArray<[number, number, number]> => {
-  switch (theme) {
-    case 'campus':
-      return [
-        [30, 30, 64],
-        [140, 58, 44],
-        [222, 18, 52],
-        [300, 92, 38],
-      ];
-    case 'city':
-      return [
-        [140, 26, 72],
-        [286, 56, 50],
-        [300, 16, 40],
-      ];
-    case 'hospital':
-      return [
-        [40, 26, 60],
-        [170, 52, 46],
-        [248, 18, 44],
-      ];
-    case 'bank':
-      return [
-        [130, 24, 68],
-        [250, 54, 46],
-        [296, 20, 42],
-      ];
-    case 'tower':
-      return [
-        [36, 32, 58],
-        [150, 56, 44],
-        [226, 20, 46],
-      ];
-    case 'highway':
-      return [
-        [174, 24, 58],
-        [48, 56, 42],
-        [268, 62, 36],
-      ];
-    case 'airport':
-      return [
-        [140, 28, 62],
-        [286, 58, 44],
-        [24, 66, 36],
-      ];
-    case 'launchpad':
-      return [
-        [36, 26, 54],
-        [238, 62, 40],
-        [500, 24, 58],
-        [690, 72, 34],
-      ];
-    case 'gare':
-      return [
-        [36, 28, 60],
-        [186, 20, 48],
-        [290, 60, 40],
-      ];
-    case 'castel':
-      return [
-        [40, 30, 62],
-        [160, 56, 44],
-        [286, 24, 48],
-      ];
-  }
+const FAR_DRAWS: Readonly<Record<BackdropTheme, BackdropDraw>> = {
+  campus: drawCampus,
+  city: drawCity,
+  hospital: drawHospital,
+  bank: drawBank,
+  tower: drawTower,
+  amphi: drawAmphiFar,
+  bloc: drawBlocFar,
+  datacenter: drawDatacenterFar,
+  trone: drawTroneFar,
+  highway: drawHighway,
+  airport: drawAirport,
+  launchpad: drawLaunchpad,
+  gare: drawGare,
+  castel: drawCastel,
+  wc: drawWcFar,
+  rocket: drawRocketFar,
+  train: drawTrainFar,
 };
 
 function drawFar(ctx: Ctx, theme: BackdropTheme, w: number, h: number): void {
-  switch (theme) {
-    case 'campus':
-      drawCampus(ctx, w, h);
-      break;
-    case 'city':
-      drawCity(ctx, w, h);
-      break;
-    case 'hospital':
-      drawHospital(ctx, w, h);
-      break;
-    case 'bank':
-      drawBank(ctx, w, h);
-      break;
-    case 'tower':
-      drawTower(ctx, w, h);
-      break;
-    case 'amphi':
-      drawAmphiFar(ctx, w, h);
-      break;
-    case 'bloc':
-      drawBlocFar(ctx, w, h);
-      break;
-    case 'datacenter':
-      drawDatacenterFar(ctx, w, h);
-      break;
-    case 'trone':
-      drawTroneFar(ctx, w, h);
-      break;
-    case 'highway':
-      drawHighway(ctx, w, h);
-      break;
-    case 'airport':
-      drawAirport(ctx, w, h);
-      break;
-    case 'launchpad':
-      drawLaunchpad(ctx, w, h);
-      break;
-    case 'gare':
-      drawGare(ctx, w, h);
-      break;
-    case 'castel':
-      drawCastel(ctx, w, h);
-      break;
-    case 'wc':
-      drawWcFar(ctx, w, h);
-      break;
-    case 'rocket':
-      drawRocketFar(ctx, w, h);
-      break;
-    case 'train':
-      drawTrainFar(ctx, w, h);
-      break;
-  }
+  FAR_DRAWS[theme](ctx, w, h);
 }
 
 // ---------------------------------------------------------------------------
 // Interior backdrops: fixed layer = back wall, far layer = furniture/equipment
 // ---------------------------------------------------------------------------
 
+const INTERIOR_WALL_DRAWS: Readonly<Record<InteriorTheme, BackdropDraw>> = {
+  amphi: drawAmphiWall,
+  bloc: drawBlocWall,
+  datacenter: drawDatacenterWall,
+  trone: drawTroneWall,
+  wc: drawWcWall,
+  rocket: drawRocketWall,
+  train: drawTrainWall,
+};
+
 function drawInteriorWall(ctx: Ctx, theme: InteriorTheme, w: number, h: number): void {
-  switch (theme) {
-    case 'amphi':
-      drawAmphiWall(ctx, w, h);
-      break;
-    case 'bloc':
-      drawBlocWall(ctx, w, h);
-      break;
-    case 'datacenter':
-      drawDatacenterWall(ctx, w, h);
-      break;
-    case 'trone':
-      drawTroneWall(ctx, w, h);
-      break;
-    case 'wc':
-      drawWcWall(ctx, w, h);
-      break;
-    case 'rocket':
-      drawRocketWall(ctx, w, h);
-      break;
-    case 'train':
-      drawTrainWall(ctx, w, h);
-      break;
-  }
+  INTERIOR_WALL_DRAWS[theme](ctx, w, h);
 }
 
 function drawAmphiWall(ctx: Ctx, w: number, h: number): void {
@@ -976,22 +762,6 @@ function drawTower(ctx: Ctx, w: number, h: number): void {
   // Golden path
   rect(ctx, 360, floor, 48, 10, '#ffd75e');
   rect(ctx, 364, floor + 10, 40, 18, '#e8b23c');
-}
-
-function pixelText(
-  ctx: Ctx,
-  text: string,
-  x: number,
-  y: number,
-  size: number,
-  color: string,
-  align: CanvasTextAlign = 'center',
-): void {
-  ctx.font = `bold ${size}px Verdana, Geneva, sans-serif`;
-  ctx.textAlign = align;
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
 }
 
 // ---------------------------------------------------------------------------

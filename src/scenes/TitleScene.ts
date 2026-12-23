@@ -7,15 +7,11 @@ import {
 } from '../art/titleArt';
 import { VIEW_H, VIEW_W } from '../config/constants';
 import { RENDER_SCALE, RENDER_W, setupFixedHiDpiCamera } from '../ui/hiDpi';
-import { OPENING_CUTSCENE_ID } from '../cutscenes';
 import { DIFFICULTIES } from '../systems/difficulty';
 import { fr } from '../i18n/fr';
 import {
   adjustVolume,
-  hasProgress,
   loadSave,
-  markStarted,
-  startNewGame,
   updateSettings,
   writeSave,
   VOLUME_STEP,
@@ -86,13 +82,7 @@ const CREDITS_VIEW_TOP = 28;
 const CREDITS_VIEW_BOTTOM = 195;
 const CREDITS_SPEED = 26;
 
-type MainMenuId =
-  | 'newGame'
-  | 'continueGame'
-  | 'trophies'
-  | 'cinematics'
-  | 'options'
-  | 'credits';
+type MainMenuId = 'play' | 'trophies' | 'cinematics' | 'options' | 'credits';
 type PanelMode = 'menu' | 'options' | 'controls' | 'credits';
 type OptionId = 'difficulty' | 'fullscreen' | 'screenShake' | 'volume' | 'controls' | 'back';
 type OptionAction = 'left' | 'right' | 'confirm';
@@ -115,6 +105,7 @@ interface OptionRowView {
   id: OptionId;
   baseLabel: string;
   label: Phaser.GameObjects.Text;
+  indicator: Phaser.GameObjects.Text;
   leftArrow?: Phaser.GameObjects.Text;
   rightArrow?: Phaser.GameObjects.Text;
   value?: Phaser.GameObjects.Text;
@@ -125,6 +116,7 @@ interface ControlRowView {
   id: KeyAction | 'reset' | 'back';
   baseLabel: string;
   label: Phaser.GameObjects.Text;
+  indicator: Phaser.GameObjects.Text;
   value?: Phaser.GameObjects.Text;
   y: number;
 }
@@ -157,6 +149,7 @@ export class TitleScene extends Phaser.Scene {
   private mainItems: MainMenuItem[] = [];
   private mainIndex = 0;
   private rowLabels: Phaser.GameObjects.Text[] = [];
+  private rowIndicators: Phaser.GameObjects.Text[] = [];
   private rowZones: Phaser.GameObjects.Zone[] = [];
   private menuContainer!: Phaser.GameObjects.Container;
   private logoContainer!: Phaser.GameObjects.Container;
@@ -207,6 +200,7 @@ export class TitleScene extends Phaser.Scene {
     this.petals = [];
     this.mainItems = [];
     this.rowLabels = [];
+    this.rowIndicators = [];
     this.rowZones = [];
     this.creditsContent = null;
     this.creditsMask = null;
@@ -484,26 +478,23 @@ export class TitleScene extends Phaser.Scene {
     this.menuContainer = menuContainer;
 
     const ids: readonly MainMenuId[] = [
-      'newGame',
-      'continueGame',
+      'play',
       'trophies',
       'cinematics',
       'options',
       'credits',
     ];
     const labels: Record<MainMenuId, string> = {
-      newGame: fr.titleMenu.newGame,
-      continueGame: fr.titleMenu.continueGame,
+      play: fr.titleMenu.play,
       trophies: fr.titleMenu.trophies,
       cinematics: fr.titleMenu.cinematics,
       options: fr.titleMenu.options,
       credits: fr.titleMenu.credits,
     };
-    const continueEnabled = hasProgress(this.save);
     this.mainItems = ids.map((id, index) => ({
       id,
       label: labels[id],
-      enabled: id !== 'continueGame' || continueEnabled,
+      enabled: true,
       y: MENU_ROW_FIRST + index * MENU_ROW_STEP,
     }));
 
@@ -522,7 +513,21 @@ export class TitleScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true);
-      menuContainer.add(label);
+      const indicator = this.add
+        .text(Math.round(VIEW_W / 2 - label.displayWidth / 2 - 8), item.y, '>', {
+          fontFamily: TITLE_LOGO_FONT,
+          fontSize: '11px',
+          fontStyle: 'bold',
+          color: '#ffd95e',
+          stroke: TITLE_LOGO_OUTLINE,
+          strokeThickness: 2.4,
+          padding: { x: 2, y: 2 },
+        })
+        .setOrigin(0.5)
+        .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+        .setVisible(false);
+      menuContainer.add([label, indicator]);
+      this.rowIndicators.push(indicator);
       this.rowLabels.push(label);
 
       const zone = this.add
@@ -653,11 +658,27 @@ export class TitleScene extends Phaser.Scene {
   private selectMain(index: number): void {
     if (index < 0 || index >= this.mainItems.length) return;
     this.mainIndex = index;
+    const baseScale = 1 / RENDER_SCALE;
     this.rowLabels.forEach((label, i) => {
       const item = this.mainItems[i];
       const selected = i === index && item.enabled;
-      label.setText(selected ? `> ${item.label}` : item.label);
+      label.setText(item.label);
       label.setColor(selected ? '#ffd95e' : item.enabled ? '#fff6d8' : '#8b86a8');
+      const indicator = this.rowIndicators[i];
+      indicator?.setVisible(selected);
+      const targetScale = selected ? baseScale * 1.08 : baseScale;
+      for (const target of indicator ? [label, indicator] : [label]) {
+        this.tweens.killTweensOf(target);
+        if (Math.abs(target.scaleX - targetScale) > 0.001) {
+          this.tweens.add({
+            targets: target,
+            scaleX: targetScale,
+            scaleY: targetScale,
+            duration: 120,
+            ease: 'Quad.out',
+          });
+        }
+      }
     });
   }
 
@@ -665,11 +686,8 @@ export class TitleScene extends Phaser.Scene {
     const item = this.mainItems[this.mainIndex];
     if (!item || !item.enabled) return;
     switch (item.id) {
-      case 'newGame':
-        this.startRun(true);
-        break;
-      case 'continueGame':
-        this.startRun(false);
+      case 'play':
+        this.openSaveSlots();
         break;
       case 'trophies':
         this.openTrophyRoom();
@@ -706,21 +724,13 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  private startRun(withIntro: boolean): void {
+  private openSaveSlots(): void {
     if (this.transitioning) return;
     this.transitioning = true;
-    this.save = withIntro ? startNewGame(this.save) : markStarted(this.save);
-    writeSave(this.save);
-    this.cameras.main.fadeOut(200, 13, 17, 26);
+    setRoute('slots');
+    this.cameras.main.fadeOut(180, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      if (withIntro) {
-        this.scene.start('CutsceneScene', {
-          cutsceneId: OPENING_CUTSCENE_ID,
-          nextScene: 'WorldMapScene',
-        });
-      } else {
-        this.scene.start('WorldMapScene');
-      }
+      this.scene.start('SaveSlotsScene');
     });
   }
 
@@ -834,8 +844,15 @@ export class TitleScene extends Phaser.Scene {
     ];
     defs.forEach((def, index) => {
       const rowY = OPTIONS_ROW_FIRST + index * OPTIONS_ROW_STEP;
+      const indicator = arcade('>', x + 11, rowY, 10, '#ffd95e', 0).setVisible(false);
       const label = arcade(def.label, x + 22, rowY, 10, '#fff6d8', 0);
-      const view: OptionRowView = { id: def.id, baseLabel: def.label, label, y: rowY };
+      const view: OptionRowView = {
+        id: def.id,
+        baseLabel: def.label,
+        label,
+        indicator,
+        y: rowY,
+      };
       if (def.id === 'controls') {
         view.value = arcade(fr.options.controlsOpen, x + w - 16, rowY, 9, '#c5ecff', 1);
       } else if (def.id !== 'back') {
@@ -925,7 +942,8 @@ export class TitleScene extends Phaser.Scene {
     this.optionRows.forEach((row, i) => {
       const selected = i === index;
       const color = selected ? '#ffd95e' : '#fff6d8';
-      row.label.setText(selected ? `> ${row.baseLabel}` : row.baseLabel).setColor(color);
+      row.label.setText(row.baseLabel).setColor(color);
+      row.indicator.setVisible(selected).setColor(color);
       row.leftArrow?.setColor(color);
       row.rightArrow?.setColor(color);
       row.value?.setColor(color);
@@ -1050,11 +1068,13 @@ export class TitleScene extends Phaser.Scene {
       const rowY = isAction
         ? CONTROLS_ROW_FIRST + index * CONTROLS_ROW_STEP
         : 158 + (index - KEY_ACTIONS.length) * 15;
+      const indicator = addText('>', CONTROLS_X + 8, rowY, 8, '#ffd95e', 0).setVisible(false);
       const label = addText(def.label, CONTROLS_X + 18, rowY, 8, '#fff6d8', 0);
       const view: ControlRowView = {
         id: def.id,
         baseLabel: def.label,
         label,
+        indicator,
         y: rowY,
       };
       if (isAction) {
@@ -1119,7 +1139,8 @@ export class TitleScene extends Phaser.Scene {
     this.controlRows.forEach((row, index) => {
       const selected = index === this.controlsIndex;
       const color = selected ? '#ffd95e' : '#fff6d8';
-      row.label.setText(selected ? `> ${row.baseLabel}` : row.baseLabel).setColor(color);
+      row.label.setText(row.baseLabel).setColor(color);
+      row.indicator.setVisible(selected).setColor(color);
       if (!row.value) return;
       if (row.id === 'reset' || row.id === 'back') return;
       if (this.capturingAction === row.id) {

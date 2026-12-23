@@ -57,7 +57,8 @@ export class BootScene extends Phaser.Scene {
         this.scene.start('CutsceneReviewScene');
       } else {
         const route = parseRouteHash(window.location.hash);
-        if (route === 'map') this.scene.start('WorldMapScene');
+        if (route === 'slots') this.scene.start('SaveSlotsScene');
+        else if (route === 'map') this.scene.start('WorldMapScene');
         else if (route === 'trophies') this.scene.start('TrophyRoomScene');
         else if (route === 'cutscenes') this.scene.start('CinematicsScene');
         else this.scene.start('TitleScene');

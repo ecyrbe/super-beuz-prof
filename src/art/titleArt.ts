@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { createLogicalCanvasTexture } from './canvasHiDpi';
 import { VIEW_W } from '../config/constants';
+import { mulberry32, type Ctx } from './canvasPrimitives';
 
 export const TITLE_TEXTURES = {
   ground: 'title-ground',
@@ -22,19 +23,7 @@ const TAGLINE_PALETTES: readonly (readonly [string, string, string])[] = [
   ['#ffa3d1', '#ff5fa5', '#c92c7c'],
 ];
 
-type Ctx = CanvasRenderingContext2D;
 type Rgb = [number, number, number];
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function pixelEllipse(
   ctx: Ctx,

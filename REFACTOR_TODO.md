@@ -1,0 +1,77 @@
+# Refactor TODO
+
+Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `npm run build` after each batch.
+
+## Audit snapshot
+
+- 74 source files (~24.2k lines), 23 test files (182 tests).
+- Largest files: `LevelScene.ts` (~2.8k lines), `backdrops.ts` (~1.6k), `TitleScene.ts` (~1.4k),
+  `WorldMapScene.ts` (~0.8k), `levels/kinds.ts` (~1.1k).
+- Strict TypeScript is enabled (`strict`, `noUnusedLocals`, `noUnusedParameters`,
+  `noFallthroughCasesInSwitch`). No lint/format script exists.
+- Phaser interop casts are limited and reasonable. No correctness red flags found in the audit.
+
+## P1 — High value
+
+- [~] **1. Split `LevelScene.ts` into collaborators.** Keep `LevelScene` as orchestrator.
+  - [x] Extract top-bar HUD, boss HUD, prompt and toast into `src/ui/LevelHud.ts`.
+  - [x] Extract mechanisms/platform carrying into `src/levels/LevelMechanisms.ts`
+    (moving/elevator/rotating platforms, support/carry, platform textures, mechanism clock).
+  - [x] Extract vehicle mode into `src/levels/LevelVehicle.ts`
+    (traffic/rockets/turning/boost presentation, enter/exit transitions, vehicle prompt).
+  - [ ] Extract boss arena/combat/hazards.
+  - [ ] Extract blocks/collectibles/power-ups.
+  - [ ] Move level banner / new-record banner presentation into HUD or a banner view.
+- [x] **2. Extract WorldMap scene concerns.**
+  - [x] Extract pure route/walker path geometry into `src/worldmap/mapPaths.ts` (+ `tests/mapPaths.test.ts`).
+  - [x] Extract animated wave drawing into `src/worldmap/mapWaves.ts`.
+  - [x] Extract resting-spot collision placement into `src/worldmap/walkerPlacement.ts` (+ placement tests).
+  - [x] Extract stateful `MapWalker` sprite controller (`src/worldmap/MapWalker.ts`).
+  - [x] Extract map HUD/info panel into `src/worldmap/MapHud.ts`.
+  - [x] Extract marker view creation/refresh/hit zones into `src/worldmap/MapMarkers.ts`.
+  - [x] Share dotted-route curve data via `curveSegment` / `dottedCurvePoints` / `quadraticPoint`.
+- [x] **3. Boss strategy registry.**
+  - [x] Replace attack `if/else` dispatch in `Boss.ts` with an exhaustive `Record<BossId, …>`
+    behavior table and per-boss start helpers (`createAttackBehavior`, `startStandardAttack`,
+    `startYannickAttack`, `startBlondasseAttack`).
+  - [x] Move boss-specific visuals (attack tints, Alex shield flag) into the same behavior descriptors.
+- [ ] **4. Procedural art organization.**
+  - [x] Extract theme metadata and unified outdoor sky config into `src/art/backdropThemes.ts`.
+  - [x] Replace far/interior-wall dispatch switches in `backdrops.ts` with exhaustive draw maps.
+  - [ ] Split backdrop functions by theme/outdoor/interior.
+  - [x] Extract shared canvas primitives (`rect`, `pixelCircle`, `pixelText`, `mulberry32`) into
+    `src/art/canvasPrimitives.ts`; backdrops, cutscene and title art import them.
+  - [ ] Extract shared curve primitives where duplicated across art modules.
+- [ ] **5. Break up `TitleScene.ts`.** Extract options overlay, keyboard-binding overlay, credits
+  scroller, and decoration/lineup builders into view classes; share overlay teardown/arcade text.
+
+## P2 — Medium value
+
+- [ ] **6. Share one grid-building toolkit** between `levels/builder.ts` and `levels/kinds.ts`
+  (scratch grid, placement, platforms, enemies, collectibles).
+- [ ] **7. Centralize presentation constants**: shared `FONT_SANS` (currently duplicated in six
+  scenes + `mapArt.ts`), scene key constants, UI colors and depth constants.
+- [ ] **8. Centralize input helpers**: shared key-list helpers and `justPressedAny`; keep fixed
+  menu keys distinct from remappable gameplay keys.
+- [ ] **9. Formalize save schema/versioning** in `SaveSystem.ts`; add per-version migration tests.
+- [ ] **10. Extract Cinematics grid/scroll controller** from `CinematicsScene.ts` (mask, row-snapped
+  wheel scrolling, pulse tweens, layout).
+
+## Tests / CI
+
+- [ ] **11. Reduce duplicated expected data in tests.** Derive counts/order from
+  `CAMPAIGN_NODES`, `STAGE_CONFIGS`, and `listCinematicCards()` where possible instead of
+  repeating hardcoded act/boss/cutscene lists across six test files.
+- [ ] **12. Add integration tests for scene logic** where possible: map walker path/resting
+  placement pure parts now covered; still add boss schedules/HP transitions and cutscene step
+  interpreter runtime tests.
+- [ ] **13. Add lint/format tooling** (ESLint/Prettier/Biome) and a CI `lint` step.
+- [ ] **14. Clean Vite build warning** for the >500 kB Phaser chunk (manualChunks or threshold),
+  without changing runtime behavior.
+
+## Low-risk quick wins
+
+- [ ] Replace remaining inline colors/depths with theme tokens.
+- [ ] Replace hardcoded scene-name strings with constants.
+- [ ] Move remaining `WorldMapScene` helper types/modules out of the scene file.
+- [ ] Consolidate test fixture city/act lists with `CITIES` / `CITY_ORDER` / `CAMPAIGN_NODES`.
