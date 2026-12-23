@@ -47,6 +47,7 @@ interface SlotKeys {
   confirm: Phaser.Input.Keyboard.Key[];
   back: Phaser.Input.Keyboard.Key[];
   remove: Phaser.Input.Keyboard.Key[];
+  rename: Phaser.Input.Keyboard.Key[];
 }
 
 interface SlotCardView {
@@ -70,6 +71,8 @@ interface SlotCardView {
 interface NameEdit {
   index: number;
   value: string;
+  mode: 'new' | 'rename';
+  originalName: string;
 }
 
 export class SaveSlotsScene extends Phaser.Scene {
@@ -135,6 +138,10 @@ export class SaveSlotsScene extends Phaser.Scene {
     }
     if (pressed(this.keys.remove)) {
       this.requestDelete(this.selected);
+      return;
+    }
+    if (pressed(this.keys.rename)) {
+      if (this.store.slots[this.selected]) this.beginRename(this.selected);
       return;
     }
     const row = Math.floor(this.selected / COLS);
@@ -272,7 +279,32 @@ export class SaveSlotsScene extends Phaser.Scene {
         fontStyle: 'bold',
         color: '#fff6d8',
       })
-      .setOrigin(0.5, 0.5);
+      .setOrigin(0.5, 0.5)
+      .setInteractive({ useHandCursor: true });
+    name.on('pointerover', () => {
+      if (this.transitioning || this.nameEdit || this.deleteConfirm !== null) return;
+      if (!this.store.slots[index]) return;
+      this.select(index);
+      name.setColor('#ffd95e');
+    });
+    name.on('pointerout', () => {
+      if (this.store.slots[index]) name.setColor('#fff6d8');
+    });
+    name.on(
+      'pointerdown',
+      (
+        _pointer: Phaser.Input.Pointer,
+        _x: number,
+        _y: number,
+        event: Phaser.Types.Input.EventData,
+      ) => {
+        event.stopPropagation();
+        if (this.transitioning || this.nameEdit || this.deleteConfirm !== null) return;
+        if (!this.store.slots[index]) return;
+        this.select(index);
+        this.beginRename(index);
+      },
+    );
     const next = this.add
       .text(7, 66, '', {
         fontFamily: FONT_SANS,
@@ -289,14 +321,14 @@ export class SaveSlotsScene extends Phaser.Scene {
       })
       .setOrigin(0, 0.5);
     const footer = this.add
-      .text(7, 81, '', {
+      .text(7, 79.5, '', {
         fontFamily: FONT_SANS,
         fontSize: '5.4px',
         color: '#9aa3b8',
       })
       .setOrigin(0, 0.5);
     const remove = this.add
-      .text(CARD_W - 7, 81, fr.saveSlots.delete, {
+      .text(CARD_W - 7, 79.5, fr.saveSlots.delete, {
         fontFamily: FONT_SANS,
         fontSize: '5.4px',
         fontStyle: 'bold',
@@ -371,6 +403,7 @@ export class SaveSlotsScene extends Phaser.Scene {
       confirm: [add('ENTER'), add('SPACE')],
       back: [add('ESC')],
       remove: [add('DELETE')],
+      rename: [add('F2')],
     };
   }
 
@@ -461,6 +494,8 @@ export class SaveSlotsScene extends Phaser.Scene {
     card.container.setDepth(selected ? 30 : 5 + card.index);
     card.active.setVisible(!!slot && this.store.activeSlot === card.index);
 
+    if (card.name.input) card.name.input.enabled = !!slot;
+
     if (!slot) {
       card.tag.setVisible(false);
       card.name.setText(fr.saveSlots.empty).setColor(selected ? '#fff6d8' : '#aeb9d6');
@@ -525,9 +560,18 @@ export class SaveSlotsScene extends Phaser.Scene {
 
   private beginNameEdit(index: number): void {
     const defaultName = fr.saveSlots.namePlaceholder(index + 1);
-    this.nameEdit = { index, value: '' };
+    this.nameEdit = { index, value: '', mode: 'new', originalName: '' };
     this.buildModal(fr.saveSlots.nameTitle(index + 1), fr.saveSlots.nameHint);
     this.updateNameModal(defaultName);
+    this.attachNameListener();
+  }
+
+  private beginRename(index: number): void {
+    const slot = this.store.slots[index];
+    if (!slot || this.transitioning || this.nameEdit || this.deleteConfirm !== null) return;
+    this.nameEdit = { index, value: '', mode: 'rename', originalName: slot.name };
+    this.buildModal(fr.saveSlots.renameTitle(index + 1), fr.saveSlots.nameHint);
+    this.updateNameModal(slot.name);
     this.attachNameListener();
   }
 
@@ -559,8 +603,7 @@ export class SaveSlotsScene extends Phaser.Scene {
         event.preventDefault();
         event.stopImmediatePropagation();
         this.nameEdit.value = this.nameEdit.value.slice(0, -1);
-        const placeholder = fr.saveSlots.namePlaceholder(this.nameEdit.index + 1);
-        this.updateNameModal(placeholder);
+        this.updateNameModal(this.nameEditPlaceholder(this.nameEdit));
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -568,10 +611,15 @@ export class SaveSlotsScene extends Phaser.Scene {
       event.preventDefault();
       event.stopImmediatePropagation();
       this.nameEdit.value += event.key;
-      const placeholder = fr.saveSlots.namePlaceholder(this.nameEdit.index + 1);
-      this.updateNameModal(placeholder);
+      this.updateNameModal(this.nameEditPlaceholder(this.nameEdit));
     };
     window.addEventListener('keydown', this.nameKeyListener, true);
+  }
+
+  private nameEditPlaceholder(edit: NameEdit): string {
+    return edit.mode === 'rename'
+      ? edit.originalName
+      : fr.saveSlots.namePlaceholder(edit.index + 1);
   }
 
   private detachNameListener(): void {
@@ -591,12 +639,25 @@ export class SaveSlotsScene extends Phaser.Scene {
   private confirmNameEdit(): void {
     const edit = this.nameEdit;
     if (!edit) return;
-    const fallback = fr.saveSlots.namePlaceholder(edit.index + 1);
-    const name = edit.value.trim() || fallback;
+    const fallback =
+      edit.mode === 'rename'
+        ? edit.originalName
+        : fr.saveSlots.namePlaceholder(edit.index + 1);
+    const name = (edit.value.trim() || fallback).slice(0, 24);
     this.nameEdit = null;
     this.detachNameListener();
     this.closeModal();
     this.suppressInputUntil = this.time.now + 160;
+
+    if (edit.mode === 'rename') {
+      const slot = this.store.slots[edit.index];
+      if (slot) {
+        this.store.slots[edit.index] = { ...slot, name, updatedAt: Date.now() };
+        writeSlotStore(this.store);
+      }
+      this.refreshAll();
+      return;
+    }
 
     const base =
       this.store.activeSlot !== null && this.store.slots[this.store.activeSlot]
