@@ -22,8 +22,9 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
   - [ ] Split slot-card view rendering, rename/delete modal controller, and slot actions.
 - [ ] **7. CutsceneScene**
   - [ ] Separate cutscene script interpreter/dialogue UI from actor/presentation helpers.
-- [ ] **8. TrophyRoomScene**
-  - [ ] Extract trophy card view rendering and the cheat-sequence detector.
+- [x] **8. TrophyRoomScene**
+  - [x] Extract trophy card view rendering into `src/ui/TrophyCardView.ts` and the cheat detector into
+    `src/ui/CheatSequence.ts` (+ `tests/cheatSequence.test.ts`).
 - [ ] **9. Boss attack patterns**
   - [ ] Move per-boss attack implementations out of the monolithic `Boss.ts` into focused modules/descriptors.
 - [~] **10. WorldMapScene**
