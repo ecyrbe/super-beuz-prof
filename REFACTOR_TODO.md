@@ -16,8 +16,9 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
   - [ ] Add shared UI color/depth tokens and replace repeated literal colors/depths.
 - [x] **4. Save schema/versioning**
   - [x] Add explicit save/slot version migration entry points and version-handling tests while preserving v1 behavior.
-- [ ] **5. Cinematics scroll grid**
-  - [ ] Extract the gallery layout/mask/row-snapped wheel scroll/pulse/scrollbar controller.
+- [x] **5. Cinematics scroll grid**
+  - [x] Extract grid layout, clipping mask, row-snapped wheel scrolling, position application and
+    scrollbar rendering into `src/ui/CardGridScroller.ts`.
 - [ ] **6. SaveSlotsScene**
   - [ ] Split slot-card view rendering, rename/delete modal controller, and slot actions.
 - [ ] **7. CutsceneScene**
