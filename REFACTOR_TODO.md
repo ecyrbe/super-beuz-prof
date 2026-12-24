@@ -5,7 +5,7 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
 ## Audit snapshot
 
 - 74 source files (~24.2k lines), 23 test files (182 tests).
-- Largest files: `LevelScene.ts` (~1.4k lines), `backdrops.ts` (~1.6k), `TitleScene.ts` (~1.4k),
+- Largest files: `LevelScene.ts` (~1.4k lines), `backdrops.ts` (~0.15k) + outdoor/interior split modules, `TitleScene.ts` (~1.4k),
   `WorldMapScene.ts` (~0.8k), `levels/kinds.ts` (~1.1k).
 - Strict TypeScript is enabled (`strict`, `noUnusedLocals`, `noUnusedParameters`,
   `noFallthroughCasesInSwitch`). No lint/format script exists.
@@ -38,13 +38,14 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
     behavior table and per-boss start helpers (`createAttackBehavior`, `startStandardAttack`,
     `startYannickAttack`, `startBlondasseAttack`).
   - [x] Move boss-specific visuals (attack tints, Alex shield flag) into the same behavior descriptors.
-- [ ] **4. Procedural art organization.**
+- [x] **4. Procedural art organization.**
   - [x] Extract theme metadata and unified outdoor sky config into `src/art/backdropThemes.ts`.
   - [x] Replace far/interior-wall dispatch switches in `backdrops.ts` with exhaustive draw maps.
-  - [ ] Split backdrop functions by theme/outdoor/interior.
+  - [x] Split backdrop draw functions into `backdropsOutdoor.ts`, `backdropsInterior.ts`,
+    and shared `backdropDrawHelpers.ts`; `backdrops.ts` is now a thin registry/orchestrator.
   - [x] Extract shared canvas primitives (`rect`, `pixelCircle`, `pixelText`, `mulberry32`) into
     `src/art/canvasPrimitives.ts`; backdrops, cutscene and title art import them.
-  - [ ] Extract shared curve primitives where duplicated across art modules.
+  - [x] Share `roundedRectPath` via `canvasPrimitives.ts` (used by preview thumbnails).
 - [ ] **5. Break up `TitleScene.ts`.** Extract options overlay, keyboard-binding overlay, credits
   scroller, and decoration/lineup builders into view classes; share overlay teardown/arcade text.
 

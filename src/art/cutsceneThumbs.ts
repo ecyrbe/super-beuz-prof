@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { CUTSCENE_TEXTURES } from './cutsceneArt';
 import { createLogicalCanvasTexture } from './canvasHiDpi';
+import { roundedRectPath } from './canvasPrimitives';
 
 export const CUTSCENE_THUMB_W = 56;
 export const CUTSCENE_THUMB_H = 21;
@@ -63,28 +64,6 @@ export function ensureCutsceneThumbnail(scene: Phaser.Scene, backdrop: string): 
     { smoothing: true },
   );
   return key;
-}
-
-function roundedRectPath(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): void {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-  ctx.lineTo(x + radius, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
-  ctx.closePath();
 }
 
 export function ensureBackdropPreview(
