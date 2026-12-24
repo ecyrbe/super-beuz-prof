@@ -1,3 +1,5 @@
+import { justPressedAny } from '../ui/input';
+import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { ensureBackdropPreview } from '../art/cutsceneThumbs';
 import { OPENING_CUTSCENE_ID } from '../cutscenes';
@@ -21,7 +23,6 @@ import { drawPixelPanel } from '../ui/panels';
 import { setRoute } from '../ui/routes';
 import { TITLE_LOGO_FONT, TITLE_LOGO_OUTLINE } from '../ui/titleLogo';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 const CARD_W = 116;
 const CARD_H = 86;
 const CARD_GAP_X = 6;
@@ -119,8 +120,7 @@ export class SaveSlotsScene extends Phaser.Scene {
 
   update(): void {
     if (this.transitioning || this.nameEdit || this.time.now < this.suppressInputUntil) return;
-    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
-      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+    const pressed = justPressedAny;
 
     if (this.deleteConfirm !== null) {
       if (pressed(this.keys.confirm)) this.confirmDelete();

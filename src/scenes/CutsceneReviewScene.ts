@@ -1,3 +1,5 @@
+import { justPressedAny } from '../ui/input';
+import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { listReviewCutscenes, type ReviewCutscene } from '../cutscenes/review';
 import { VIEW_H, VIEW_W } from '../config/constants';
@@ -6,7 +8,6 @@ import { setupFixedHiDpiCamera } from '../ui/hiDpi';
 import { drawPixelPanel } from '../ui/panels';
 
 const FONT_SERIF = 'Georgia, "Times New Roman", serif';
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
 const COLUMNS = 2;
 const LIST_TOP = 40;
@@ -114,8 +115,7 @@ export class CutsceneReviewScene extends Phaser.Scene {
 
   update(): void {
     if (this.transitioning) return;
-    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
-      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+    const pressed = justPressedAny;
 
     if (pressed(this.keys.back)) {
       this.transitioning = true;

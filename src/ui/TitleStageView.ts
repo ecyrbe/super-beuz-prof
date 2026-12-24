@@ -1,3 +1,4 @@
+import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { FAR_LAYER_WIDTH } from '../art/backdrops';
 import { CHARACTERS } from '../art/sprites';
@@ -8,7 +9,6 @@ import { RENDER_SCALE } from './hiDpi';
 import { buildTitleLineup, estimateNameWidth } from './titleLayout';
 import { buildTitleLogo, TITLE_LOGO_SIZE } from './titleLogo';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 const LOGO_STROKE = 4;
 const GROUND_Y = 184;
 const BASELINE_Y = 187;

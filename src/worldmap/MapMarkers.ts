@@ -1,3 +1,4 @@
+import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { RENDER_SCALE } from '../ui/hiDpi';
 import { buildTitleLogo } from '../ui/titleLogo';
@@ -5,7 +6,6 @@ import { CAMPAIGN_NODES, nodeStatus, type NodeLabelSide } from './campaign';
 import { CITIES, cityActs, cityStatus } from './cities';
 import { cityText, nodeText } from './mapText';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
 function labelOffset(
   side: NodeLabelSide,

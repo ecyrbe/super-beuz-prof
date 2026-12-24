@@ -1,3 +1,4 @@
+import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { CHARACTERS } from '../art/sprites';
 import { TITLE_TEXTURES } from '../art/titleArt';
@@ -6,7 +7,6 @@ import { fr } from '../i18n/fr';
 import { buildCreditsCast } from './titleLayout';
 import { addArcadeText } from './titleViewHelpers';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 const CREDITS_VIEW_TOP = 28;
 const CREDITS_VIEW_BOTTOM = 195;
 const CREDITS_SPEED = 26;

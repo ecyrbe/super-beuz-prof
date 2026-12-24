@@ -1,3 +1,5 @@
+import { justPressedAny } from '../ui/input';
+import { hexColor } from '../ui/theme';
 import Phaser from 'phaser';
 import { ensureCutsceneThumbnail } from '../art/cutsceneThumbs';
 import { TILESET_PALETTES } from '../art/levelTiles';
@@ -63,10 +65,6 @@ interface CinematicKeys {
   back: Phaser.Input.Keyboard.Key[];
 }
 
-function hexColor(hex: string): number {
-  return parseInt(hex.replace('#', ''), 16);
-}
-
 function orderLabel(order: number): string {
   return `N°${String(order).padStart(2, '0')}`;
 }
@@ -130,8 +128,7 @@ export class CinematicsScene extends Phaser.Scene {
 
   update(): void {
     if (this.transitioning) return;
-    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
-      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+    const pressed = justPressedAny;
     const row = Math.floor(this.selected / COLS);
     const col = this.selected % COLS;
     const rowCount = Math.ceil(this.cards.length / COLS);

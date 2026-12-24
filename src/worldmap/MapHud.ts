@@ -1,9 +1,9 @@
+import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { VIEW_W } from '../config/constants';
 import { fr } from '../i18n/fr';
 import { drawPixelPanel } from '../ui/panels';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
 export const MAP_TOP_BAR_H = 18;
 export const MAP_PANEL_X = 244;

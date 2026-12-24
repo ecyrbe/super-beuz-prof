@@ -1,3 +1,4 @@
+import { FONT_SANS } from '../ui/theme';
 import type Phaser from 'phaser';
 import { patchFrameDensity } from './frameDensity';
 import { isHiDpiRenderer } from './canvasHiDpi';
@@ -59,7 +60,7 @@ function mapLabel(
   size: number,
   color: string,
   font = '600',
-  family = 'Verdana, Geneva, sans-serif',
+  family = FONT_SANS,
 ): void {
   ctx.font = `${font} ${size}px ${family}`;
   ctx.textAlign = 'center';

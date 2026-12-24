@@ -1,3 +1,5 @@
+import { justPressedAny } from '../ui/input';
+import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { CHARACTERS } from '../art/sprites';
 import { getCutscene } from '../cutscenes';
@@ -23,7 +25,6 @@ import { drawPixelPanel } from '../ui/panels';
 import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
 import { VIEW_H, VIEW_W } from '../config/constants';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
 interface CutsceneData {
   cutsceneId?: string;
@@ -137,8 +138,7 @@ export class CutsceneScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (this.finished || this.skipped || this.photoShowing) return;
 
-    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
-      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+    const pressed = justPressedAny;
 
     if (pressed(this.keys.skip)) {
       this.skipCutscene();

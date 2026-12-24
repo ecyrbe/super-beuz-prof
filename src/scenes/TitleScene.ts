@@ -1,3 +1,5 @@
+import { justPressedAny } from '../ui/input';
+import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { VIEW_H, VIEW_W } from '../config/constants';
 import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
@@ -11,7 +13,6 @@ import { TitleStageView } from '../ui/TitleStageView';
 import { parseRouteHash, previewUrl, setRoute } from '../ui/routes';
 import { TITLE_LOGO_FONT, TITLE_LOGO_OUTLINE } from '../ui/titleLogo';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 const NAME_COLOR_BY_GROUP: Record<'ally' | 'hero' | 'villain' | 'semi', string> = {
   ally: '#fff8e8',
   hero: '#ffd95e',
@@ -124,8 +125,7 @@ export class TitleScene extends Phaser.Scene {
     if (this.transitioning) return;
     if (this.panelMode === 'controls' && this.optionsView.isCapturing) return;
 
-    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
-      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+    const pressed = justPressedAny;
 
     if (this.panelMode === 'menu') {
       if (pressed(this.keys.up)) {

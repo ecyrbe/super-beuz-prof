@@ -1,3 +1,4 @@
+import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { RENDER_W, VIEW_H, VIEW_W } from '../config/constants';
 import { fr } from '../i18n/fr';
@@ -18,7 +19,6 @@ import {
 } from '../systems/SaveSystem';
 import { addArcadeText } from './titleViewHelpers';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 const OPTIONS_W = 324;
 const OPTIONS_H = 188;
 const OPTIONS_X = (VIEW_W - OPTIONS_W) / 2;

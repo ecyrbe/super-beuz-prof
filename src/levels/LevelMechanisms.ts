@@ -1,3 +1,4 @@
+import { hexColor } from '../ui/theme';
 import Phaser from 'phaser';
 import { TILESET_PALETTES } from '../art/levelTiles';
 import type { Player } from '../entities/Player';
@@ -27,10 +28,6 @@ interface RotatorView {
   image: Phaser.Physics.Arcade.Image;
   x: number;
   y: number;
-}
-
-function hexColor(hex: string): number {
-  return parseInt(hex.replace('#', ''), 16);
 }
 
 export class LevelMechanisms {

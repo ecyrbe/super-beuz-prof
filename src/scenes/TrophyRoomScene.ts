@@ -1,3 +1,5 @@
+import { justPressedAny } from '../ui/input';
+import { hexColor } from '../ui/theme';
 import Phaser from 'phaser';
 import { TILESET_PALETTES, type LevelTheme } from '../art/levelTiles';
 import { CHARACTERS, type CharacterDef } from '../art/sprites';
@@ -101,10 +103,6 @@ function characterDef(id: PlayableCharacterId): CharacterDef {
   return CHARACTERS.find((character) => character.id === id) ?? CHARACTERS[0];
 }
 
-function hexColor(hex: string): number {
-  return parseInt(hex.replace('#', ''), 16);
-}
-
 function nodeTitle(stageId: string): string {
   const nodes = fr.worldmap.nodes as Record<string, { title: string }>;
   return nodes[stageId]?.title ?? stageId;
@@ -159,8 +157,7 @@ export class TrophyRoomScene extends Phaser.Scene {
 
   update(): void {
     if (this.transitioning || this.time.now < this.suppressInputUntil) return;
-    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
-      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+    const pressed = justPressedAny;
     const count = PLAYABLE_CHARACTER_IDS.length;
 
     if (pressed(this.keys.back)) {

@@ -1,3 +1,4 @@
+import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { CHARACTERS } from '../art/sprites';
 import {
@@ -11,7 +12,6 @@ import type { Difficulty, PowerLoadout } from '../systems/difficulty';
 import type { PowerState } from '../systems/levelRules';
 import { drawPixelPanel } from './panels';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
 export interface LevelHudRun {
   copies: number;

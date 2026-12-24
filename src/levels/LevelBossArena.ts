@@ -1,3 +1,4 @@
+import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { TILE, VIEW_H, VIEW_W } from '../config/constants';
 import { Boss, type BossHost, type BossProjectileKind, type BossStrikeKind } from '../entities/Boss';
@@ -5,7 +6,6 @@ import { Enemy, type EnemyKind } from '../entities/Enemy';
 import type { Player } from '../entities/Player';
 import { fr } from '../i18n/fr';
 import type { LevelDefinition } from './types';
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 const BOSS_TRIGGER_OFFSET = 28;
 const BOSS_GATE_OFFSET = 10;
 const BOSS_GATE_WIDTH = 20;

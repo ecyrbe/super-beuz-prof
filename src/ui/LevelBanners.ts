@@ -1,3 +1,4 @@
+import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { CHARACTERS } from '../art/sprites';
 import { VIEW_H, VIEW_W } from '../config/constants';
@@ -9,7 +10,6 @@ import { drawPixelPanel } from './panels';
 import { CAMPAIGN_NODES } from '../worldmap/campaign';
 import { formatStageCopies, formatStageScore, formatStageTime } from '../worldmap/records';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
 export class LevelBanners {
   private recordBanner: Phaser.GameObjects.Container | null = null;

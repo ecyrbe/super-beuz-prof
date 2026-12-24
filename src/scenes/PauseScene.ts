@@ -1,3 +1,5 @@
+import { justPressedAny } from '../ui/input';
+import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { VIEW_H, VIEW_W } from '../config/constants';
 import { fr } from '../i18n/fr';
@@ -6,7 +8,6 @@ import { loadSave } from '../systems/SaveSystem';
 import { setupFixedHiDpiCamera } from '../ui/hiDpi';
 import { drawPixelPanel } from '../ui/panels';
 
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 const PANEL_X = 118;
 const PANEL_Y = 64;
 const PANEL_W = 148;
@@ -131,8 +132,7 @@ export class PauseScene extends Phaser.Scene {
       this.controlGuardMs = Math.max(0, this.controlGuardMs - delta);
       return;
     }
-    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
-      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+    const pressed = justPressedAny;
 
     if (pressed(this.keys.resume)) {
       this.resumeGame();

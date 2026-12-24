@@ -1,3 +1,4 @@
+import { justPressedAny } from '../ui/input';
 import Phaser from 'phaser';
 import { MAP_BG_TEXTURE, MAP_WAVE_MARKS } from '../art/mapArt';
 import { CHARACTERS } from '../art/sprites';
@@ -212,8 +213,7 @@ export class WorldMapScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     void delta;
     this.updateWaves(time);
-    const pressed = (list: readonly Phaser.Input.Keyboard.Key[]): boolean =>
-      list.some((key) => Phaser.Input.Keyboard.JustDown(key));
+    const pressed = justPressedAny;
 
     if (this.endingOpen) {
       if (pressed(this.keys.confirm) || pressed(this.keys.back)) {
