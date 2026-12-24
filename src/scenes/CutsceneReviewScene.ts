@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
@@ -43,7 +44,7 @@ export class CutsceneReviewScene extends Phaser.Scene {
 
   create(data: ReviewData = {}): void {
     setupFixedHiDpiCamera(this);
-    this.cameras.main.setBackgroundColor('#0d1119');
+    this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.inkSoft);
     this.entries = listReviewCutscenes();
     this.rows = Math.ceil(this.entries.length / COLUMNS);
     this.labels = [];
@@ -61,20 +62,20 @@ export class CutsceneReviewScene extends Phaser.Scene {
         fontFamily: FONT_SERIF,
         fontSize: '13px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
       })
       .setOrigin(0.5);
-    this.add.rectangle(VIEW_W / 2, 28, VIEW_W - 36, 1, 0xffd95e, 0.4).setOrigin(0.5);
+    this.add.rectangle(VIEW_W / 2, 28, VIEW_W - 36, 1, UI_COLORS.gold, 0.4).setOrigin(0.5);
     this.add
       .text(VIEW_W / 2, VIEW_H - 15, fr.cutsceneReview.hint, {
         fontFamily: FONT_SANS,
         fontSize: '6px',
-        color: '#8b93a8',
+        color: UI_TEXT_COLORS.subtleMuted,
       })
       .setOrigin(0.5);
 
     this.highlight = this.add
-      .rectangle(0, 0, 168, 15, 0xffd95e)
+      .rectangle(0, 0, 168, 15, UI_COLORS.gold)
       .setOrigin(0.5)
       .setDepth(1);
 
@@ -87,7 +88,7 @@ export class CutsceneReviewScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: entry.kind === 'outro' ? '#ff9ab5' : entry.kind === 'intro' ? '#fff6d8' : '#ffd95e',
+        color: entry.kind === 'outro' ? UI_TEXT_COLORS.danger : entry.kind === 'intro' ? UI_TEXT_COLORS.cream : UI_TEXT_COLORS.gold,
       };
       const label = this.add
         .text(x + 6, y, entry.label, style)
@@ -170,11 +171,11 @@ export class CutsceneReviewScene extends Phaser.Scene {
     const y = LIST_TOP + row * ROW_STEP;
     this.highlight.setPosition(x + 82, y);
     this.labels.forEach((label, i) => {
-      if (i === this.index) label.setColor('#2b2140');
+      if (i === this.index) label.setColor(UI_TEXT_COLORS.outline);
       else {
         const entry = this.entries[i];
         label.setColor(
-          entry.kind === 'outro' ? '#ff9ab5' : entry.kind === 'intro' ? '#fff6d8' : '#ffd95e',
+          entry.kind === 'outro' ? UI_TEXT_COLORS.danger : entry.kind === 'intro' ? UI_TEXT_COLORS.cream : UI_TEXT_COLORS.gold,
         );
       }
     });

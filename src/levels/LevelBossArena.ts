@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { TILE, VIEW_H, VIEW_W } from '../config/constants';
@@ -118,7 +119,7 @@ export class LevelBossArena {
       this.host.worldH() / 2,
       8,
       this.host.worldH(),
-      0x000000,
+      UI_COLORS.black,
       0,
     );
     this.scene.physics.add.existing(wall, true);
@@ -162,23 +163,23 @@ export class LevelBossArena {
       .setDepth(8)
       .setVisible(false);
     const g = this.scene.add.graphics();
-    g.fillStyle(0x0d111a, 0.3);
+    g.fillStyle(UI_COLORS.ink, 0.3);
     g.fillRect(-BOSS_GATE_WIDTH / 2, -BOSS_GATE_HEIGHT, BOSS_GATE_WIDTH, BOSS_GATE_HEIGHT);
     for (let y = -12; y >= -BOSS_GATE_HEIGHT + 8; y -= 30) {
-      g.fillStyle(0x151221, 1);
+      g.fillStyle(UI_COLORS.gateDark, 1);
       g.fillRect(-BOSS_GATE_WIDTH / 2, y - 2, BOSS_GATE_WIDTH, 4);
-      g.fillStyle(0x4a3f6b, 1);
+      g.fillStyle(UI_COLORS.gateMid, 1);
       g.fillRect(-BOSS_GATE_WIDTH / 2, y - 1, BOSS_GATE_WIDTH, 2);
     }
     for (const x of [-8, -4, 0, 4, 8]) {
-      g.fillStyle(0x151221, 1);
+      g.fillStyle(UI_COLORS.gateDark, 1);
       g.fillRect(x - 1, -BOSS_GATE_HEIGHT, 2, BOSS_GATE_HEIGHT);
-      g.fillStyle(0x6b5b9b, 1);
+      g.fillStyle(UI_COLORS.gateLight, 1);
       g.fillRect(x - 1, -BOSS_GATE_HEIGHT, 1, BOSS_GATE_HEIGHT);
-      g.fillStyle(0xffd95e, 1);
+      g.fillStyle(UI_COLORS.gold, 1);
       g.fillTriangle(x - 2, -BOSS_GATE_HEIGHT, x + 2, -BOSS_GATE_HEIGHT, x, -BOSS_GATE_HEIGHT - 5);
     }
-    g.fillStyle(0xffd95e, 0.85);
+    g.fillStyle(UI_COLORS.gold, 0.85);
     g.fillRect(-BOSS_GATE_WIDTH / 2, -5, BOSS_GATE_WIDTH, 2);
     gate.add(g);
     return gate;
@@ -251,14 +252,14 @@ export class LevelBossArena {
       .setAlpha(0)
       .setScale(0.97);
     const band = this.scene.add.graphics();
-    band.fillStyle(0x0d111a, 0.24);
+    band.fillStyle(UI_COLORS.ink, 0.24);
     band.fillRect(0, 0, VIEW_W, VIEW_H);
-    band.fillStyle(0x0d111a, 0.9);
+    band.fillStyle(UI_COLORS.ink, 0.9);
     band.fillRect(0, 64, VIEW_W, 88);
-    band.fillStyle(0xffd95e, 0.9);
+    band.fillStyle(UI_COLORS.gold, 0.9);
     band.fillRect(0, 64, VIEW_W, 1);
     band.fillRect(0, 151, VIEW_W, 1);
-    band.fillStyle(0xffd95e, 0.3);
+    band.fillStyle(UI_COLORS.gold, 0.3);
     band.fillRect(0, 67, VIEW_W, 1);
     band.fillRect(0, 148, VIEW_W, 1);
     const kicker = this.scene.add
@@ -266,7 +267,7 @@ export class LevelBossArena {
         fontFamily: FONT_SANS,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
       })
       .setOrigin(0.5, 0);
     const name = this.scene.add
@@ -274,8 +275,8 @@ export class LevelBossArena {
         fontFamily: FONT_SANS,
         fontSize: '20px',
         fontStyle: 'bold',
-        color: '#ffd95e',
-        stroke: '#2b2140',
+        color: UI_TEXT_COLORS.gold,
+        stroke: UI_TEXT_COLORS.outline,
         strokeThickness: 3,
       })
       .setOrigin(0.5, 0);
@@ -284,7 +285,7 @@ export class LevelBossArena {
         fontFamily: FONT_SANS,
         fontSize: '8px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         align: 'center',
         wordWrap: { width: 290 },
       })
@@ -294,7 +295,7 @@ export class LevelBossArena {
         fontFamily: FONT_SANS,
         fontSize: '6px',
         fontStyle: 'bold',
-        color: '#ff8fb0',
+        color: UI_TEXT_COLORS.pinkSoft,
       })
       .setOrigin(0.5, 0);
     container.add([band, kicker, name, power, crown]);
@@ -527,7 +528,7 @@ export class LevelBossArena {
     const top = Math.max(0, this.host.worldH() - VIEW_H);
     const groundY = this.arenaGroundY;
     const h = Math.max(24, groundY - top);
-    const color = kind === 'deadline' ? 0xff5c7a : 0xb48cff;
+    const color = kind === 'deadline' ? UI_COLORS.danger : UI_COLORS.violet;
     const width = kind === 'deadline' ? 18 : 12;
     const marker = this.scene.add.rectangle(cx, top + h / 2, width, h, color, 0.22).setDepth(3);
     this.scene.tweens.add({
@@ -600,7 +601,7 @@ export class LevelBossArena {
           this.burst(
             img.x,
             Math.min(img.y, this.arenaGroundY - 8),
-            0xffd95e,
+            UI_COLORS.gold,
             9,
           );
           img.destroy();
@@ -626,8 +627,8 @@ export class LevelBossArena {
   }
 
   private spawnBubblePop(x: number, y: number): void {
-    this.burst(x, y, 0x47e58f, 16);
-    this.burst(x, y, 0x7fb7ee, 11);
+    this.burst(x, y, UI_COLORS.bubbleGreen, 16);
+    this.burst(x, y, UI_COLORS.skyBlue, 11);
     for (let i = 0; i < 6; i++) {
       const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
       const distance = 12 + Math.random() * 10;

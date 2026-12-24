@@ -1,3 +1,4 @@
+import { UI_COLORS } from './theme';
 import Phaser from 'phaser';
 import { VIEW_W } from '../config/constants';
 
@@ -69,7 +70,7 @@ export class CardGridScroller {
     this.minScroll = -Math.max(0, rows - this.visibleRows) * this.rowStep;
 
     const maskShape = scene.make.graphics({}, false);
-    maskShape.fillStyle(0xffffff, 1);
+    maskShape.fillStyle(UI_COLORS.white, 1);
     maskShape.fillRect(0, config.gridTop, VIEW_W, config.gridBottom - config.gridTop);
     this.maskShape = maskShape;
     this.mask = maskShape.createGeometryMask();
@@ -142,9 +143,9 @@ export class CardGridScroller {
     const thumbH = Math.max(16, (trackH * trackH) / contentH);
     const progress = -this.scrollY / -this.minScroll;
     const thumbY = trackY + (trackH - thumbH) * Phaser.Math.Clamp(progress, 0, 1);
-    g.fillStyle(0x0f1422, 0.72);
+    g.fillStyle(UI_COLORS.panel, 0.72);
     g.fillRoundedRect(trackX, trackY, 3, trackH, 1.5);
-    g.fillStyle(0xffd95e, 0.9);
+    g.fillStyle(UI_COLORS.gold, 0.9);
     g.fillRoundedRect(trackX, thumbY, 3, thumbH, 1.5);
   }
 

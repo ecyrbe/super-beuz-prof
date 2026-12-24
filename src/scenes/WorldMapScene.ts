@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { fadeToScene } from '../ui/sceneTransition';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
@@ -93,9 +94,9 @@ function cityStatusWord(status: CityStatus): string {
 }
 
 function cityStatusColor(status: CityStatus): string {
-  if (status === 'completed') return '#3ddc84';
-  if (status === 'locked') return '#9aa3b8';
-  return '#ffd95e';
+  if (status === 'completed') return UI_TEXT_COLORS.success;
+  if (status === 'locked') return UI_TEXT_COLORS.muted;
+  return UI_TEXT_COLORS.gold;
 }
 
 interface MapKeys {
@@ -154,7 +155,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.selectedActIndex = 0;
 
     setupFixedHiDpiCamera(this);
-    this.cameras.main.setBackgroundColor('#83bdd5');
+    this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.skyBackground);
     this.background = new MapBackground(this);
 
     this.pathG = this.add.graphics().setDepth(2);
@@ -355,13 +356,13 @@ export class WorldMapScene extends Phaser.Scene {
     arrow.clear();
     arrow.setVisible(this.mode !== 'france');
     if (this.mode !== 'france') {
-      ring.lineStyle(2.2, 0x2b2140, 0.75);
+      ring.lineStyle(2.2, UI_COLORS.outline, 0.75);
       ring.strokeCircle(0, 0, 13);
-      ring.lineStyle(1.4, 0xffd95e, 1);
+      ring.lineStyle(1.4, UI_COLORS.gold, 1);
       ring.strokeCircle(0, 0, 11);
-      arrow.fillStyle(0x2b2140, 1);
+      arrow.fillStyle(UI_COLORS.outline, 1);
       arrow.fillTriangle(-5, -40, 5, -40, 0, -31);
-      arrow.fillStyle(0xffd95e, 1);
+      arrow.fillStyle(UI_COLORS.gold, 1);
       arrow.fillTriangle(-3, -38, 3, -38, 0, -32);
     }
   }
@@ -433,7 +434,7 @@ export class WorldMapScene extends Phaser.Scene {
   ): void {
     const g = this.pathG;
     for (const point of dottedCurvePoints(segment)) {
-      g.fillStyle(0x1f1830, 0.5);
+      g.fillStyle(UI_COLORS.deepPurple, 0.5);
       g.fillCircle(point.x + 0.6, point.y + 0.7, radius + 0.7);
       g.fillStyle(color, alpha);
       g.fillCircle(point.x, point.y, radius);
@@ -445,15 +446,15 @@ export class WorldMapScene extends Phaser.Scene {
       const a = cityById(CITY_ROUTE[i]);
       const b = cityById(CITY_ROUTE[i + 1]);
       const state = routeSegmentState(CITY_ROUTE[i + 1], this.save.completedStages);
-      let color = 0xb48cff;
+      let color: number = UI_COLORS.violet;
       let alpha = 0.9;
       let radius = 1.4;
       if (state.done) {
-        color = 0xff9a2e;
+        color = UI_COLORS.orange;
         alpha = 1;
         radius = 2.1;
       } else if (state.open) {
-        color = 0xffe45c;
+        color = UI_COLORS.yellowBright;
         alpha = 1;
         radius = 1.8;
       }
@@ -474,15 +475,15 @@ export class WorldMapScene extends Phaser.Scene {
       const b = acts[i + 1].node;
       const aDone = isNodeCompleted(a, this.save.completedStages);
       const bDone = isNodeCompleted(b, this.save.completedStages);
-      let color = 0xb48cff;
+      let color: number = UI_COLORS.violet;
       let alpha = 0.9;
       let radius = 1.4;
       if (bDone) {
-        color = 0xff9a2e;
+        color = UI_COLORS.orange;
         alpha = 1;
         radius = 2.1;
       } else if (aDone) {
-        color = 0xffe45c;
+        color = UI_COLORS.yellowBright;
         alpha = 1;
         radius = 1.8;
       }
@@ -529,13 +530,13 @@ export class WorldMapScene extends Phaser.Scene {
       const info = cityText(city.id);
       const status = cityStatus(city, completed);
       this.clearCityTitleLogo();
-      this.hud.setTitle(fr.worldmap.title, '#ffd95e', 8);
+      this.hud.setTitle(fr.worldmap.title, UI_TEXT_COLORS.gold, 8);
       this.hud.setHint(fr.worldmap.navHintOverview);
       this.hud.setRecordsVisible(false);
       this.hud.setRecords('');
       this.hud.setBadge(fr.worldmap.cityBadge);
       this.hud.setStatus(cityStatusWord(status), cityStatusColor(status));
-      this.hud.setInfo(info.name, info.desc, '#fff6d8');
+      this.hud.setInfo(info.name, info.desc, UI_TEXT_COLORS.cream);
       const lines = cityActs(city).map(({ node, globalIndex }) => {
         const st = nodeStatus(globalIndex, CAMPAIGN_NODES, completed);
         const label = nodeText(node.id).label;
@@ -553,7 +554,7 @@ export class WorldMapScene extends Phaser.Scene {
     const city = CITIES[this.selectedCityIndex];
     const cityInfo = cityText(city.id);
     this.showCityTitleLogo(city.id, cityInfo.name);
-    this.hud.setTitle(`— ${fr.worldmap.cityZoomLabel}`, '#fff6d8');
+    this.hud.setTitle(`— ${fr.worldmap.cityZoomLabel}`, UI_TEXT_COLORS.cream);
     this.hud.setHint(fr.worldmap.navHintCity);
     this.hud.setInfoActs(null);
 
@@ -599,22 +600,22 @@ ${fr.worldmap.bestScoreLabel} : ${formatStageScore(record?.bestScore)}`,
     this.hud.setBadge(badgeText);
 
     if (node.kind === 'start') {
-      this.hud.setStatus(fr.worldmap.statusStart, '#ffd95e');
+      this.hud.setStatus(fr.worldmap.statusStart, UI_TEXT_COLORS.gold);
     } else if (status === 'completed') {
-      this.hud.setStatus(fr.worldmap.statusCompleted, '#3ddc84');
+      this.hud.setStatus(fr.worldmap.statusCompleted, UI_TEXT_COLORS.success);
     } else if (status === 'available') {
-      this.hud.setStatus(fr.worldmap.statusAvailable, '#ffd95e');
+      this.hud.setStatus(fr.worldmap.statusAvailable, UI_TEXT_COLORS.gold);
     } else {
-      this.hud.setStatus(fr.worldmap.statusLocked, '#9aa3b8');
+      this.hud.setStatus(fr.worldmap.statusLocked, UI_TEXT_COLORS.muted);
     }
 
     if (status === 'locked') {
       const prevInfo = nodeText(CAMPAIGN_NODES[act.globalIndex - 1].id);
-      this.hud.setInfo(info.title, `${fr.worldmap.lockedHint}${prevInfo.title}`, '#9aa3b8');
+      this.hud.setInfo(info.title, `${fr.worldmap.lockedHint}${prevInfo.title}`, UI_TEXT_COLORS.muted);
     } else if (node.kind === 'boss' && status !== 'completed') {
-      this.hud.setInfo(info.title, fr.worldmap.bossMysteryDesc, '#fff6d8');
+      this.hud.setInfo(info.title, fr.worldmap.bossMysteryDesc, UI_TEXT_COLORS.cream);
     } else {
-      this.hud.setInfo(info.title, info.desc, '#fff6d8');
+      this.hud.setInfo(info.title, info.desc, UI_TEXT_COLORS.cream);
     }
   }
 

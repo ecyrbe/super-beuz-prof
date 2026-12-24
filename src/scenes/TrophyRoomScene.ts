@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { fadeToScene } from '../ui/sceneTransition';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
@@ -88,7 +89,7 @@ export class TrophyRoomScene extends Phaser.Scene {
     );
 
     setupFixedHiDpiCamera(this);
-    this.cameras.main.setBackgroundColor('#151a26');
+    this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.background);
     this.buildBackdrop();
     this.buildHeader();
     this.buildCards();
@@ -138,7 +139,7 @@ export class TrophyRoomScene extends Phaser.Scene {
     this.add.image(0, 0, 'bg-campus-sky').setOrigin(0, 0).setDepth(-20);
     this.add.image(0, 0, 'bg-campus-far').setOrigin(0, 0).setDepth(-15);
     this.add
-      .rectangle(0, 0, VIEW_W, VIEW_H, 0x0d111a, 0.72)
+      .rectangle(0, 0, VIEW_W, VIEW_H, UI_COLORS.ink, 0.72)
       .setOrigin(0, 0)
       .setDepth(-5);
   }
@@ -149,13 +150,13 @@ export class TrophyRoomScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '11px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 2.2,
         padding: { x: 3, y: 2 },
       })
       .setOrigin(0, 0.5)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(51);
 
     this.cheatBadge = this.add
@@ -163,13 +164,13 @@ export class TrophyRoomScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '5.5px',
         fontStyle: 'bold',
-        color: '#aeb9d6',
+        color: UI_TEXT_COLORS.mutedLight,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.4,
         padding: { x: 2, y: 1 },
       })
       .setOrigin(0.5, 0.5)
-      .setShadow(1, 1, '#05070d', 0, true, true)
+      .setShadow(1, 1, UI_TEXT_COLORS.dark, 0, true, true)
       .setDepth(51);
 
     this.progressText = this.add
@@ -177,17 +178,17 @@ export class TrophyRoomScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.8,
         padding: { x: 2, y: 1 },
       })
       .setOrigin(1, 0.5)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(51);
 
     this.add
-      .rectangle(VIEW_W / 2, 22, VIEW_W - 16, 1, 0xffd95e, 0.35)
+      .rectangle(VIEW_W / 2, 22, VIEW_W - 16, 1, UI_COLORS.gold, 0.35)
       .setOrigin(0.5)
       .setDepth(50);
   }
@@ -224,7 +225,7 @@ export class TrophyRoomScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.8,
         padding: { x: 2, y: 1 },
@@ -233,7 +234,7 @@ export class TrophyRoomScene extends Phaser.Scene {
         lineSpacing: 2,
       })
       .setOrigin(0.5, 0)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(50);
 
     this.add
@@ -241,13 +242,13 @@ export class TrophyRoomScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '6px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.5,
         padding: { x: 2, y: 1 },
       })
       .setOrigin(0.5)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(50);
   }
 
@@ -291,8 +292,8 @@ export class TrophyRoomScene extends Phaser.Scene {
           fontFamily: TITLE_LOGO_FONT,
           fontSize: '6.5px',
           fontStyle: 'bold',
-          color: wasActive ? '#1f1830' : '#2b2140',
-          backgroundColor: wasActive ? '#c5ecff' : '#ffd95e',
+          color: wasActive ? UI_TEXT_COLORS.deepPurple : UI_TEXT_COLORS.outline,
+          backgroundColor: wasActive ? UI_TEXT_COLORS.info : UI_TEXT_COLORS.gold,
           padding: { x: 5, y: 3 },
         },
       )
@@ -381,7 +382,7 @@ export class TrophyRoomScene extends Phaser.Scene {
     this.cheatBadge.setText(
       this.save.cheatUnlockedAll ? fr.trophyRoom.cheatActive : fr.trophyRoom.cheatInactive,
     );
-    this.cheatBadge.setColor(this.save.cheatUnlockedAll ? '#ffd95e' : '#aeb9d6');
+    this.cheatBadge.setColor(this.save.cheatUnlockedAll ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.mutedLight);
     this.cheatBadge.setAlpha(this.save.cheatUnlockedAll ? 1 : 0.85);
     this.views.forEach((view, index) => {
       const isUnlocked = isCharacterUnlocked(
@@ -408,18 +409,18 @@ export class TrophyRoomScene extends Phaser.Scene {
         ? fr.trophyRoom.lockedBoss(nodeTitle(bossStage))
         : fr.trophyRoom.lockedFinish;
       this.detailText
-        .setColor('#c5ecff')
+        .setColor(UI_TEXT_COLORS.info)
         .setText(`${fr.trophyRoom.lockedBadge} · ${hint}`);
       return;
     }
     if (this.save.selectedCharacter === id) {
       this.detailText
-        .setColor('#3ddc84')
+        .setColor(UI_TEXT_COLORS.success)
         .setText(`${def.name} — ${fr.trophyRoom.equipped}`);
       return;
     }
     this.detailText
-      .setColor('#fff6d8')
+      .setColor(UI_TEXT_COLORS.cream)
       .setText(`${def.name} — ${fr.trophyRoom.equipHint}`);
   }
 

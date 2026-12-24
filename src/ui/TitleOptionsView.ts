@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from './theme';
 import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { RENDER_W, VIEW_H, VIEW_W } from '../config/constants';
@@ -122,7 +123,7 @@ export class TitleOptionsView {
     ): Phaser.GameObjects.Text =>
       addArcadeText(this.scene, overlay, text, tx, ty, size, color, { originX });
 
-    arcade(fr.options.title, VIEW_W / 2, y + 14, 15, '#ffd95e');
+    arcade(fr.options.title, VIEW_W / 2, y + 14, 15, UI_TEXT_COLORS.gold);
 
     const defs: ReadonlyArray<{ id: OptionId; label: string }> = [
       { id: 'difficulty', label: fr.options.difficulty },
@@ -134,8 +135,8 @@ export class TitleOptionsView {
     ];
     defs.forEach((def, index) => {
       const rowY = OPTIONS_ROW_FIRST + index * OPTIONS_ROW_STEP;
-      const indicator = arcade('>', x + 11, rowY, 10, '#ffd95e', 0).setVisible(false);
-      const label = arcade(def.label, x + 22, rowY, 10, '#fff6d8', 0);
+      const indicator = arcade('>', x + 11, rowY, 10, UI_TEXT_COLORS.gold, 0).setVisible(false);
+      const label = arcade(def.label, x + 22, rowY, 10, UI_TEXT_COLORS.cream, 0);
       const view: OptionRowView = {
         id: def.id,
         baseLabel: def.label,
@@ -144,11 +145,11 @@ export class TitleOptionsView {
         y: rowY,
       };
       if (def.id === 'controls') {
-        view.value = arcade(fr.options.controlsOpen, x + w - 16, rowY, 9, '#c5ecff', 1);
+        view.value = arcade(fr.options.controlsOpen, x + w - 16, rowY, 9, UI_TEXT_COLORS.info, 1);
       } else if (def.id !== 'back') {
-        const leftArrow = arcade('<', x + w - 110, rowY, 10, '#fff6d8');
-        const value = arcade('', x + w - 60, rowY, 9, '#fff6d8');
-        const rightArrow = arcade('>', x + w - 16, rowY, 10, '#fff6d8');
+        const leftArrow = arcade('<', x + w - 110, rowY, 10, UI_TEXT_COLORS.cream);
+        const value = arcade('', x + w - 60, rowY, 9, UI_TEXT_COLORS.cream);
+        const rightArrow = arcade('>', x + w - 16, rowY, 10, UI_TEXT_COLORS.cream);
         view.leftArrow = leftArrow;
         view.value = value;
         view.rightArrow = rightArrow;
@@ -177,8 +178,8 @@ export class TitleOptionsView {
       .text(VIEW_W / 2, y + h - 38, '', {
         fontFamily: FONT_SANS,
         fontSize: '6px',
-        color: '#fff6d8',
-        stroke: '#0d111a',
+        color: UI_TEXT_COLORS.cream,
+        stroke: UI_TEXT_COLORS.ink,
         strokeThickness: 1.5,
         align: 'center',
         wordWrap: { width: w - 24 },
@@ -193,8 +194,8 @@ export class TitleOptionsView {
           fontFamily: FONT_SANS,
           fontSize: '7px',
           fontStyle: 'bold',
-          color: '#fff6d8',
-          stroke: '#0d111a',
+          color: UI_TEXT_COLORS.cream,
+          stroke: UI_TEXT_COLORS.ink,
           strokeThickness: 1.5,
         })
         .setOrigin(0.5),
@@ -218,13 +219,13 @@ export class TitleOptionsView {
     ): Phaser.GameObjects.Text =>
       addArcadeText(this.scene, overlay, text, tx, ty, size, color, { originX, compact: true });
 
-    addText(fr.options.keyBindingsTitle, VIEW_W / 2, 15, 14, '#ffd95e');
+    addText(fr.options.keyBindingsTitle, VIEW_W / 2, 15, 14, UI_TEXT_COLORS.gold);
     overlay.add(
       this.scene.add
         .text(VIEW_W / 2, 26, fr.options.keyBindingsNote, {
           fontFamily: FONT_SANS,
           fontSize: '5.8px',
-          color: '#c5ecff',
+          color: UI_TEXT_COLORS.info,
           align: 'center',
           wordWrap: { width: CONTROLS_W - 18 },
           lineSpacing: 1,
@@ -246,8 +247,8 @@ export class TitleOptionsView {
       const rowY = isAction
         ? CONTROLS_ROW_FIRST + index * CONTROLS_ROW_STEP
         : 158 + (index - KEY_ACTIONS.length) * 15;
-      const indicator = addText('>', CONTROLS_X + 8, rowY, 8, '#ffd95e', 0).setVisible(false);
-      const label = addText(def.label, CONTROLS_X + 18, rowY, 8, '#fff6d8', 0);
+      const indicator = addText('>', CONTROLS_X + 8, rowY, 8, UI_TEXT_COLORS.gold, 0).setVisible(false);
+      const label = addText(def.label, CONTROLS_X + 18, rowY, 8, UI_TEXT_COLORS.cream, 0);
       const view: ControlRowView = {
         id: def.id,
         baseLabel: def.label,
@@ -256,7 +257,7 @@ export class TitleOptionsView {
         y: rowY,
       };
       if (isAction) {
-        view.value = addText('', CONTROLS_X + CONTROLS_W - 18, rowY, 7.8, '#fff6d8', 1);
+        view.value = addText('', CONTROLS_X + CONTROLS_W - 18, rowY, 7.8, UI_TEXT_COLORS.cream, 1);
       }
       this.controlRows.push(view);
 
@@ -278,7 +279,7 @@ export class TitleOptionsView {
 
     overlay.add(
       this.scene.add
-        .rectangle(VIEW_W / 2, 151, CONTROLS_W - 20, 1, 0xffd95e, 0.35)
+        .rectangle(VIEW_W / 2, 151, CONTROLS_W - 20, 1, UI_COLORS.gold, 0.35)
         .setOrigin(0.5)
         .setDepth(1),
     );
@@ -288,7 +289,7 @@ export class TitleOptionsView {
         fontFamily: FONT_SANS,
         fontSize: '6px',
         fontStyle: 'bold',
-        color: '#9aa3b8',
+        color: UI_TEXT_COLORS.muted,
         align: 'center',
         wordWrap: { width: CONTROLS_W - 16 },
         lineSpacing: 1,
@@ -302,8 +303,8 @@ export class TitleOptionsView {
           fontFamily: FONT_SANS,
           fontSize: '6px',
           fontStyle: 'bold',
-          color: '#fff6d8',
-          stroke: '#0d111a',
+          color: UI_TEXT_COLORS.cream,
+          stroke: UI_TEXT_COLORS.ink,
           strokeThickness: 1.5,
         })
         .setOrigin(0.5),
@@ -339,7 +340,7 @@ export class TitleOptionsView {
     this.optionsIndex = index;
     this.optionRows.forEach((row, i) => {
       const selected = i === index;
-      const color = selected ? '#ffd95e' : '#fff6d8';
+      const color = selected ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.cream;
       row.label.setText(row.baseLabel).setColor(color);
       row.indicator.setVisible(selected).setColor(color);
       row.leftArrow?.setColor(color);
@@ -412,23 +413,23 @@ export class TitleOptionsView {
     const bindings = this.host.save().settings.keyBindings;
     this.controlRows.forEach((row, index) => {
       const selected = index === this.controlsIndex;
-      const color = selected ? '#ffd95e' : '#fff6d8';
+      const color = selected ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.cream;
       row.label.setText(row.baseLabel).setColor(color);
       row.indicator.setVisible(selected).setColor(color);
       if (!row.value) return;
       if (row.id === 'reset' || row.id === 'back') return;
       if (this.capturingAction === row.id) {
-        row.value.setText(fr.options.keyBindingListening).setColor('#ffd95e');
+        row.value.setText(fr.options.keyBindingListening).setColor(UI_TEXT_COLORS.gold);
       } else {
         const custom = bindings[row.id];
         row.value
           .setText(bindingDisplayLabel(row.id, bindings))
-          .setColor(selected ? '#ffd95e' : custom ? '#9be8ff' : '#fff6d8');
+          .setColor(selected ? UI_TEXT_COLORS.gold : custom ? UI_TEXT_COLORS.sky : UI_TEXT_COLORS.cream);
       }
     });
   }
 
-  private setControlStatus(text: string, color = '#9aa3b8'): void {
+  private setControlStatus(text: string, color: string = UI_TEXT_COLORS.muted): void {
     this.controlStatus?.setText(text).setColor(color);
   }
 
@@ -452,7 +453,7 @@ export class TitleOptionsView {
       this.host.setSave(updateSettings(this.host.save(), { keyBindings: {} }));
       writeSave(this.host.save());
       this.refreshControlRows();
-      this.setControlStatus(fr.options.keyBindingsResetDone, '#9be8ff');
+      this.setControlStatus(fr.options.keyBindingsResetDone, UI_TEXT_COLORS.sky);
       return;
     }
     if (action === 'confirm') this.beginKeyCapture(row.id);
@@ -461,7 +462,7 @@ export class TitleOptionsView {
   private beginKeyCapture(action: KeyAction): void {
     if (this.capturingAction) return;
     this.capturingAction = action;
-    this.setControlStatus(fr.options.keyBindingPrompt(fr.options.keyActions[action]), '#ffd95e');
+    this.setControlStatus(fr.options.keyBindingPrompt(fr.options.keyActions[action]), UI_TEXT_COLORS.gold);
     const onKeyDown = (event: KeyboardEvent): void => {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -470,7 +471,7 @@ export class TitleOptionsView {
       if (event.key === 'Escape' || keyCode === 27) {
         this.stopKeyCapture();
         this.refreshControlRows();
-        this.setControlStatus(fr.options.keyBindingCancelled, '#9aa3b8');
+        this.setControlStatus(fr.options.keyBindingCancelled, UI_TEXT_COLORS.muted);
         return;
       }
       if (!keyCode) return;
@@ -481,7 +482,7 @@ export class TitleOptionsView {
         this.refreshControlRows();
         this.setControlStatus(
           fr.options.keyBindingConflict(fr.options.keyActions[conflict]),
-          '#ff8fb0',
+          UI_TEXT_COLORS.pinkSoft,
         );
         return;
       }
@@ -494,7 +495,7 @@ export class TitleOptionsView {
       this.refreshControlRows();
       this.setControlStatus(
         fr.options.keyBindingSaved(fr.options.keyActions[action], label),
-        '#9be8ff',
+        UI_TEXT_COLORS.sky,
       );
     };
     this.keyCaptureListener = onKeyDown;

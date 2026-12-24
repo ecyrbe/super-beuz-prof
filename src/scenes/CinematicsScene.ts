@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { fadeToScene } from '../ui/sceneTransition';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
@@ -77,9 +78,9 @@ function badgeWidth(kind: CinematicKind): number {
 }
 
 function badgeColor(kind: CinematicKind): string {
-  if (kind === 'intro') return '#7ef0e4';
-  if (kind === 'outro') return '#ff9ab8';
-  return '#ffd95e';
+  if (kind === 'intro') return UI_TEXT_COLORS.aqua;
+  if (kind === 'outro') return UI_TEXT_COLORS.pinkOutro;
+  return UI_TEXT_COLORS.gold;
 }
 
 export class CinematicsScene extends Phaser.Scene {
@@ -110,7 +111,7 @@ export class CinematicsScene extends Phaser.Scene {
     this.selected = this.initialSelection(data.focusId);
 
     setupFixedHiDpiCamera(this);
-    this.cameras.main.setBackgroundColor('#151a26');
+    this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.background);
     this.buildBackdrop();
     this.buildHeader();
     this.grid = new CardGridScroller(
@@ -207,7 +208,7 @@ export class CinematicsScene extends Phaser.Scene {
     this.add.image(0, 0, 'bg-campus-sky').setOrigin(0, 0).setDepth(-20);
     this.add.image(0, 0, 'bg-campus-far').setOrigin(0, 0).setDepth(-15);
     this.add
-      .rectangle(0, 0, VIEW_W, VIEW_H, 0x0d111a, 0.72)
+      .rectangle(0, 0, VIEW_W, VIEW_H, UI_COLORS.ink, 0.72)
       .setOrigin(0, 0)
       .setDepth(-5);
   }
@@ -218,13 +219,13 @@ export class CinematicsScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '11px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 2.2,
         padding: { x: 3, y: 2 },
       })
       .setOrigin(0, 0.5)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(51);
 
     this.filmButton = this.add
@@ -232,18 +233,18 @@ export class CinematicsScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '6.2px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.6,
         padding: { x: 2, y: 1 },
       })
       .setOrigin(0.5, 0.5)
-      .setShadow(1, 1, '#05070d', 0, true, true)
+      .setShadow(1, 1, UI_TEXT_COLORS.dark, 0, true, true)
       .setDepth(52)
       .setInteractive({ useHandCursor: true });
     this.filmButton.on('pointerover', () => {
       if (this.transitioning) return;
-      if (this.unlockedIds().length > 0) this.filmButton.setColor('#fff6d8');
+      if (this.unlockedIds().length > 0) this.filmButton.setColor(UI_TEXT_COLORS.cream);
     });
     this.filmButton.on('pointerout', () => this.refreshFilmButton());
     this.filmButton.on('pointerdown', () => this.startFilm());
@@ -253,17 +254,17 @@ export class CinematicsScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.8,
         padding: { x: 2, y: 1 },
       })
       .setOrigin(1, 0.5)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(51);
 
     this.add
-      .rectangle(VIEW_W / 2, 21, VIEW_W - 16, 1, 0xffd95e, 0.35)
+      .rectangle(VIEW_W / 2, 21, VIEW_W - 16, 1, UI_COLORS.gold, 0.35)
       .setOrigin(0.5)
       .setDepth(50);
   }
@@ -287,7 +288,7 @@ export class CinematicsScene extends Phaser.Scene {
     const container = this.add.container(x, y).setDepth(5 + index);
 
     const glow = this.add.graphics();
-    glow.fillStyle(0xffd95e, 1);
+    glow.fillStyle(UI_COLORS.gold, 1);
     glow.fillRoundedRect(-3, -3, CARD_W + 6, CARD_H + 6, 5.5);
     glow.setVisible(false);
     this.tweens.add({
@@ -307,7 +308,7 @@ export class CinematicsScene extends Phaser.Scene {
       .setDisplaySize(WIN_W, WIN_H);
 
     const sheen = this.add.graphics();
-    sheen.fillStyle(0xffffff, 1);
+    sheen.fillStyle(UI_COLORS.white, 1);
     sheen.fillTriangle(24, WIN_Y + 1, 38, WIN_Y + 1, 12, WIN_Y + WIN_H - 1);
     sheen.fillTriangle(48, WIN_Y + 1, 56, WIN_Y + 1, 32, WIN_Y + WIN_H - 1);
     sheen.setAlpha(0.12).setVisible(false);
@@ -331,13 +332,13 @@ export class CinematicsScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '6.2px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.3,
         padding: { x: 1, y: 0 },
       })
       .setOrigin(0, 0.5)
-      .setShadow(1, 1, '#05070d', 0, true, true);
+      .setShadow(1, 1, UI_TEXT_COLORS.dark, 0, true, true);
 
     const badge = this.add
       .text(PLATE_RIGHT - badgeWidth(entry.kind) / 2, PLATE_Y + PLATE_H / 2, entry.badge, {
@@ -356,13 +357,13 @@ export class CinematicsScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '6.8px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.4,
         padding: { x: 1, y: 0 },
       })
       .setOrigin(0.5, 0.5)
-      .setShadow(1, 1, '#05070d', 0, true, true);
+      .setShadow(1, 1, UI_TEXT_COLORS.dark, 0, true, true);
 
     const zone = this.add
       .zone(CARD_W / 2, CARD_H / 2, CARD_W, CARD_H)
@@ -409,14 +410,14 @@ export class CinematicsScene extends Phaser.Scene {
     const cx = CARD_W / 2;
     const cy = WIN_Y + WIN_H / 2;
     lock.clear();
-    lock.fillStyle(0x0f1422, 0.8);
+    lock.fillStyle(UI_COLORS.panel, 0.8);
     lock.fillCircle(cx, cy, 9.5);
-    lock.fillStyle(0xffd95e, 1);
+    lock.fillStyle(UI_COLORS.gold, 1);
     lock.fillRoundedRect(cx - 5.8, cy - 0.9, 11.6, 9.2, 2.2);
     lock.fillRect(cx - 4.4, cy - 7.8, 2.4, 7.5);
     lock.fillRect(cx + 2, cy - 7.8, 2.4, 7.5);
     lock.fillRect(cx - 2, cy - 9.9, 4, 2.5);
-    lock.fillStyle(0x1f1830, 1);
+    lock.fillStyle(UI_COLORS.deepPurple, 1);
     lock.fillCircle(cx, cy + 2.4, 1.6);
     lock.fillRect(cx - 0.9, cy + 3, 1.8, 3.2);
   }
@@ -427,14 +428,14 @@ export class CinematicsScene extends Phaser.Scene {
     const accentTop = hexColor(palette.platformTop);
     const edge = hexColor(palette.platformEdge);
     const g = view.frame;
-    const border = selected ? 0xffd95e : unlocked ? accent : 0x3d4966;
+    const border = selected ? UI_COLORS.gold : unlocked ? accent : UI_COLORS.slateDeep;
 
     g.clear();
-    g.fillStyle(0x05070d, 0.42);
+    g.fillStyle(UI_COLORS.shadow, 0.42);
     g.fillRoundedRect(1.5, 2, CARD_W, CARD_H, 5.5);
-    g.fillStyle(0x0f1320, 1);
+    g.fillStyle(UI_COLORS.panelDark, 1);
     g.fillRoundedRect(0, 0, CARD_W, CARD_H, 5.5);
-    g.fillStyle(unlocked ? 0x1a2236 : 0x151b29, 1);
+    g.fillStyle(unlocked ? UI_COLORS.panelBlue : UI_COLORS.panelSlate, 1);
     g.fillRoundedRect(3, 3, CARD_W - 6, CARD_H - 6, 4);
 
     if (unlocked) {
@@ -446,16 +447,16 @@ export class CinematicsScene extends Phaser.Scene {
         br: 0,
       });
     } else {
-      g.fillStyle(0x222b42, 1);
+      g.fillStyle(UI_COLORS.slateDark, 1);
       g.fillRoundedRect(WIN_X, WIN_Y, WIN_W, WIN_H, {
         tl: 3.2,
         tr: 3.2,
         bl: 0,
         br: 0,
       });
-      g.fillStyle(0x2c3853, 0.8);
+      g.fillStyle(UI_COLORS.slateMid, 0.8);
       g.fillCircle(CARD_W / 2, WIN_Y + WIN_H / 2, 14.5);
-      g.fillStyle(0x3a4765, 0.7);
+      g.fillStyle(UI_COLORS.slateLockedLight, 0.7);
       for (let yy = WIN_Y + 3; yy <= WIN_Y + WIN_H - 3; yy += 5.5) {
         for (let xx = WIN_X + 4; xx <= WIN_X + WIN_W - 4; xx += 9) {
           g.fillRect(xx, yy, 1.8, 1.8);
@@ -463,14 +464,14 @@ export class CinematicsScene extends Phaser.Scene {
       }
     }
 
-    g.fillStyle(0x0f1422, 1);
+    g.fillStyle(UI_COLORS.panel, 1);
     g.fillRoundedRect(3, WIN_Y + WIN_H, CARD_W - 6, CARD_H - 3 - (WIN_Y + WIN_H), {
       tl: 0,
       tr: 0,
       bl: 4,
       br: 4,
     });
-    g.fillStyle(unlocked ? accent : 0x34405a, 1);
+    g.fillStyle(unlocked ? accent : UI_COLORS.slateMuted, 1);
     g.fillRect(5, WIN_Y + WIN_H, CARD_W - 10, 1.2);
 
     const o = view.overlay;
@@ -482,14 +483,14 @@ export class CinematicsScene extends Phaser.Scene {
       o.strokeRoundedRect(WIN_X + 0.45, WIN_Y + 0.45, WIN_W - 0.9, WIN_H - 0.9, 2.8);
     }
     if (selected) {
-      o.lineStyle(1, 0xfff6d8, 0.58);
+      o.lineStyle(1, UI_COLORS.cream, 0.58);
       o.strokeRoundedRect(4.5, 4.5, CARD_W - 9, CARD_H - 9, 2.8);
     }
-    o.fillStyle(0x0f1422, 0.86);
+    o.fillStyle(UI_COLORS.panel, 0.86);
     o.fillRoundedRect(7, PLATE_Y, NUMBER_PLATE_W, PLATE_H, 2.2);
     if (unlocked) {
       const bw = badgeWidth(view.entry.kind);
-      o.fillStyle(0x0f1422, 0.86);
+      o.fillStyle(UI_COLORS.panel, 0.86);
       o.fillRoundedRect(PLATE_RIGHT - bw, PLATE_Y, bw, PLATE_H, 2.2);
     }
   }
@@ -497,11 +498,11 @@ export class CinematicsScene extends Phaser.Scene {
   private buildFooter(): void {
     const panelY = 185;
     this.add
-      .rectangle(0, panelY, VIEW_W, VIEW_H - panelY, 0x0d111a, 0.92)
+      .rectangle(0, panelY, VIEW_W, VIEW_H - panelY, UI_COLORS.ink, 0.92)
       .setOrigin(0, 0)
       .setDepth(44);
     this.add
-      .rectangle(VIEW_W / 2, panelY, VIEW_W - 16, 1, 0xffd95e, 0.45)
+      .rectangle(VIEW_W / 2, panelY, VIEW_W - 16, 1, UI_COLORS.gold, 0.45)
       .setOrigin(0.5, 0)
       .setDepth(46);
 
@@ -510,7 +511,7 @@ export class CinematicsScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '6px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.4,
         padding: { x: 1, y: 0 },
@@ -518,7 +519,7 @@ export class CinematicsScene extends Phaser.Scene {
         wordWrap: { width: VIEW_W - 16 },
       })
       .setOrigin(0.5, 0)
-      .setShadow(1, 1, '#170d28', 0, true, true)
+      .setShadow(1, 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(50);
 
     this.detailInfo = this.add
@@ -526,7 +527,7 @@ export class CinematicsScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '5.4px',
         fontStyle: 'bold',
-        color: '#c5ecff',
+        color: UI_TEXT_COLORS.info,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.2,
         padding: { x: 1, y: 0 },
@@ -535,7 +536,7 @@ export class CinematicsScene extends Phaser.Scene {
         wordWrap: { width: VIEW_W - 14 },
       })
       .setOrigin(0.5, 0)
-      .setShadow(1, 1, '#170d28', 0, true, true)
+      .setShadow(1, 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(50);
 
     this.add
@@ -543,13 +544,13 @@ export class CinematicsScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '5.4px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.2,
         padding: { x: 1, y: 0 },
       })
       .setOrigin(0.5, 0.5)
-      .setShadow(1, 1, '#170d28', 0, true, true)
+      .setShadow(1, 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(50);
   }
 
@@ -575,7 +576,7 @@ export class CinematicsScene extends Phaser.Scene {
   private refreshFilmButton(): void {
     const count = this.unlockedIds().length;
     this.filmButton.setText(fr.cinematics.filmButton(count));
-    this.filmButton.setColor(count > 0 ? '#ffd95e' : '#8b86a8');
+    this.filmButton.setColor(count > 0 ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.disabled);
   }
 
   private startFilm(): void {
@@ -587,8 +588,8 @@ export class CinematicsScene extends Phaser.Scene {
           fontFamily: TITLE_LOGO_FONT,
           fontSize: '6.5px',
           fontStyle: 'bold',
-          color: '#2b2140',
-          backgroundColor: '#ffd95e',
+          color: UI_TEXT_COLORS.outline,
+          backgroundColor: UI_TEXT_COLORS.gold,
           padding: { x: 5, y: 3 },
         })
         .setOrigin(0.5)
@@ -674,10 +675,10 @@ export class CinematicsScene extends Phaser.Scene {
     view.thumb.setVisible(isUnlocked);
     view.lock.setVisible(!isUnlocked);
     view.badge.setVisible(isUnlocked);
-    view.number.setColor(isUnlocked ? '#fff6d8' : '#cfd6e8');
+    view.number.setColor(isUnlocked ? UI_TEXT_COLORS.cream : UI_TEXT_COLORS.lockedText);
     view.name.setText(isUnlocked ? view.entry.cardTitle : '???');
     view.name.setColor(
-      isSelected ? '#ffd95e' : isUnlocked ? '#fff6d8' : '#8f9ab5',
+      isSelected ? UI_TEXT_COLORS.gold : isUnlocked ? UI_TEXT_COLORS.cream : UI_TEXT_COLORS.lockedMuted,
     );
 
     const targetY = view.baseY + this.grid.scrollOffset - (isSelected ? 2 : 0);
@@ -698,15 +699,15 @@ export class CinematicsScene extends Phaser.Scene {
     if (!card) return;
     if (!this.seen.has(card.id)) {
       this.detailTitle
-        .setColor('#9aa3b8')
+        .setColor(UI_TEXT_COLORS.muted)
         .setText(`${orderLabel(card.order)} · ${fr.cinematics.lockedTitle}`);
       this.detailInfo
-        .setColor('#c5ecff')
+        .setColor(UI_TEXT_COLORS.info)
         .setText(`${fr.cinematics.lockedHint} : ${card.actLabel} · ${card.location}`);
       return;
     }
-    this.detailTitle.setColor('#ffd95e').setText(`${orderLabel(card.order)} · ${card.label}`);
-    this.detailInfo.setColor('#c5ecff').setText(card.info);
+    this.detailTitle.setColor(UI_TEXT_COLORS.gold).setText(`${orderLabel(card.order)} · ${card.label}`);
+    this.detailInfo.setColor(UI_TEXT_COLORS.info).setText(card.info);
   }
 
   private backToTitle(): void {

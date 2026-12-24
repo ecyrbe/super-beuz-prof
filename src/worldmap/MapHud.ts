@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { VIEW_W } from '../config/constants';
@@ -26,9 +27,9 @@ export class MapHud {
 
   constructor(scene: Phaser.Scene) {
     const top = scene.add.graphics().setDepth(100);
-    top.fillStyle(0x241b4d, 0.95);
+    top.fillStyle(UI_COLORS.mapTopBar, 0.95);
     top.fillRect(0, 0, VIEW_W, MAP_TOP_BAR_H);
-    const rainbow = [0xff5a5a, 0xffd95e, 0x4fd67f, 0x58a6ff, 0xff8a3d, 0xff6fb0, 0x45d9c8];
+    const rainbow = [UI_COLORS.coralRed, UI_COLORS.gold, UI_COLORS.green, UI_COLORS.blue, UI_COLORS.orangeDeep, UI_COLORS.pink, UI_COLORS.teal];
     const stripW = VIEW_W / rainbow.length;
     rainbow.forEach((color, index) => {
       top.fillStyle(color, 0.95);
@@ -40,7 +41,7 @@ export class MapHud {
         fontFamily: FONT_SANS,
         fontSize: '9px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
       })
       .setOrigin(0, 0.5)
       .setDepth(101);
@@ -50,7 +51,7 @@ export class MapHud {
         fontFamily: FONT_SANS,
         fontSize: '8px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
       })
       .setOrigin(1, 0.5)
       .setDepth(101);
@@ -63,7 +64,7 @@ export class MapHud {
         fontFamily: FONT_SANS,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#ff9ab5',
+        color: UI_TEXT_COLORS.danger,
       })
       .setOrigin(0, 0.5)
       .setDepth(101);
@@ -73,13 +74,13 @@ export class MapHud {
         fontFamily: FONT_SANS,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
       })
       .setOrigin(1, 0.5)
       .setDepth(101);
 
     scene.add
-      .rectangle(PANEL_CENTER, PANEL_Y + 21, PANEL_W - 16, 1, 0xffd95e, 0.4)
+      .rectangle(PANEL_CENTER, PANEL_Y + 21, PANEL_W - 16, 1, UI_COLORS.gold, 0.4)
       .setOrigin(0.5)
       .setDepth(101);
 
@@ -88,7 +89,7 @@ export class MapHud {
         fontFamily: FONT_SANS,
         fontSize: '9px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         wordWrap: { width: PANEL_W - 16 },
         lineSpacing: 2,
       })
@@ -99,7 +100,7 @@ export class MapHud {
       .text(MAP_PANEL_X + 8, PANEL_Y + 52, '', {
         fontFamily: FONT_SANS,
         fontSize: '7px',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         wordWrap: { width: PANEL_W - 16 },
         lineSpacing: 2,
       })
@@ -110,7 +111,7 @@ export class MapHud {
       .text(MAP_PANEL_X + 8, PANEL_Y + 100, '', {
         fontFamily: FONT_SANS,
         fontSize: '6px',
-        color: '#c5ecff',
+        color: UI_TEXT_COLORS.info,
         wordWrap: { width: PANEL_W - 16 },
         lineSpacing: 2,
       })
@@ -118,7 +119,7 @@ export class MapHud {
       .setDepth(101);
 
     this.infoRecordsRule = scene.add
-      .rectangle(PANEL_CENTER, PANEL_Y + 120, PANEL_W - 16, 1, 0xffd95e, 0.35)
+      .rectangle(PANEL_CENTER, PANEL_Y + 120, PANEL_W - 16, 1, UI_COLORS.gold, 0.35)
       .setOrigin(0.5)
       .setDepth(101)
       .setVisible(false);
@@ -128,7 +129,7 @@ export class MapHud {
         fontFamily: FONT_SANS,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
         wordWrap: { width: PANEL_W - 16 },
         lineSpacing: 2,
       })
@@ -140,7 +141,7 @@ export class MapHud {
       .text(PANEL_CENTER, PANEL_Y + PANEL_H - 8, fr.worldmap.navHintOverview, {
         fontFamily: FONT_SANS,
         fontSize: '6px',
-        color: '#c3cde8',
+        color: UI_TEXT_COLORS.hint,
         align: 'center',
         wordWrap: { width: PANEL_W - 16 },
         lineSpacing: 1,

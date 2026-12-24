@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from './theme';
 import Phaser from 'phaser';
 import { TILESET_PALETTES, type LevelTheme } from '../art/levelTiles';
 import { CHARACTERS, type CharacterDef } from '../art/sprites';
@@ -87,7 +88,7 @@ export class TrophyCardView {
     const container = this.scene.add.container(x, y).setDepth(5 + index);
 
     const glow = this.scene.add.graphics();
-    glow.fillStyle(0xffd95e, 1);
+    glow.fillStyle(UI_COLORS.gold, 1);
     glow.fillRoundedRect(-4, -4, CARD_W + 8, CARD_H + 8, 8);
     glow.setVisible(false);
     this.scene.tweens.add({
@@ -102,7 +103,7 @@ export class TrophyCardView {
     const frame = this.scene.add.graphics();
 
     const sheen = this.scene.add.graphics();
-    sheen.fillStyle(0xffffff, 1);
+    sheen.fillStyle(UI_COLORS.white, 1);
     sheen.fillTriangle(
       WINDOW_X + 7,
       WINDOW_Y + 0.5,
@@ -147,26 +148,26 @@ export class TrophyCardView {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '5px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.2,
         padding: { x: 1, y: 1 },
       })
       .setOrigin(0, 0.5)
-      .setShadow(1, 1, '#05070d', 0, true, true);
+      .setShadow(1, 1, UI_TEXT_COLORS.dark, 0, true, true);
 
     const name = this.scene.add
       .text(CARD_W / 2, CARD_H - 8.7, def.shortName, {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '6px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.4,
         padding: { x: 1, y: 1 },
       })
       .setOrigin(0.5, 0.5)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#05070d', 0, true, true);
+      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.dark, 0, true, true);
 
     const zone = this.scene.add
       .zone(CARD_W / 2, CARD_H / 2, CARD_W, CARD_H)
@@ -211,16 +212,16 @@ export class TrophyCardView {
     }
 
     this.badge.setVisible(equipped);
-    this.number.setColor(unlocked ? '#fff6d8' : '#cfd6e8');
+    this.number.setColor(unlocked ? UI_TEXT_COLORS.cream : UI_TEXT_COLORS.lockedText);
     this.name.setText(unlocked ? characterDef(this.id).shortName : '???');
     this.name.setColor(
       selected
-        ? '#ffd95e'
+        ? UI_TEXT_COLORS.gold
         : equipped
-          ? '#3ddc84'
+          ? UI_TEXT_COLORS.success
           : unlocked
-            ? '#fff6d8'
-            : '#8f9ab5',
+            ? UI_TEXT_COLORS.cream
+            : UI_TEXT_COLORS.lockedMuted,
     );
 
     const targetY = selected ? this.baseY - 3 : this.baseY;
@@ -241,14 +242,14 @@ export class TrophyCardView {
     const cx = CARD_W / 2;
     const cy = 31.5;
     lock.clear();
-    lock.fillStyle(0x0f1422, 0.78);
+    lock.fillStyle(UI_COLORS.panel, 0.78);
     lock.fillCircle(cx, cy, 9);
-    lock.fillStyle(0xffd95e, 1);
+    lock.fillStyle(UI_COLORS.gold, 1);
     lock.fillRoundedRect(cx - 5.5, cy - 1, 11, 9, 2);
     lock.fillRect(cx - 4.2, cy - 8, 2.2, 8);
     lock.fillRect(cx + 2, cy - 8, 2.2, 8);
     lock.fillRect(cx - 2, cy - 10, 4, 2.4);
-    lock.fillStyle(0x1f1830, 1);
+    lock.fillStyle(UI_COLORS.deepPurple, 1);
     lock.fillCircle(cx, cy + 2.5, 1.6);
     lock.fillRect(cx - 0.9, cy + 3, 1.8, 3.2);
   }
@@ -257,11 +258,11 @@ export class TrophyCardView {
     const cx = 40.6;
     const cy = 16.4;
     badge.clear();
-    badge.fillStyle(0x0f1422, 1);
+    badge.fillStyle(UI_COLORS.panel, 1);
     badge.fillCircle(cx, cy, 6.2);
-    badge.fillStyle(0x2fd47a, 1);
+    badge.fillStyle(UI_COLORS.greenBright, 1);
     badge.fillCircle(cx, cy, 5);
-    badge.lineStyle(1.6, 0xffffff, 1);
+    badge.lineStyle(1.6, UI_COLORS.white, 1);
     badge.beginPath();
     badge.moveTo(cx - 2.4, cy + 0.2);
     badge.lineTo(cx - 0.6, cy + 1.9);
@@ -275,27 +276,27 @@ export class TrophyCardView {
     const accentTop = hexColor(palette.platformTop);
     const edge = hexColor(palette.platformEdge);
     const g = this.frame;
-    const border = selected ? 0xffd95e : unlocked ? accent : 0x3d4966;
+    const border = selected ? UI_COLORS.gold : unlocked ? accent : UI_COLORS.slateDeep;
 
     g.clear();
-    g.fillStyle(0x05070d, 0.42);
+    g.fillStyle(UI_COLORS.shadow, 0.42);
     g.fillRoundedRect(1.5, 2, CARD_W, CARD_H, 5);
-    g.fillStyle(0x0f1320, 1);
+    g.fillStyle(UI_COLORS.panelDark, 1);
     g.fillRoundedRect(0, 0, CARD_W, CARD_H, 5);
     g.lineStyle(2, border, 1);
     g.strokeRoundedRect(1.5, 1.5, CARD_W - 3, CARD_H - 3, 4);
-    g.fillStyle(unlocked ? 0x1a2236 : 0x151b29, 1);
+    g.fillStyle(unlocked ? UI_COLORS.panelBlue : UI_COLORS.panelSlate, 1);
     g.fillRoundedRect(3, 3, CARD_W - 6, CARD_H - 6, 3);
 
-    g.fillStyle(unlocked ? accent : 0x34405a, 1);
+    g.fillStyle(unlocked ? accent : UI_COLORS.slateMuted, 1);
     g.fillRoundedRect(3, 3, CARD_W - 6, 10.5, { tl: 3, tr: 3, bl: 0, br: 0 });
-    g.fillStyle(0xffffff, unlocked ? 0.2 : 0.08);
+    g.fillStyle(UI_COLORS.white, unlocked ? 0.2 : 0.08);
     g.fillRect(4.5, 4.2, CARD_W - 9, 1.2);
 
     if (unlocked) {
       g.fillStyle(accentTop, 1);
       g.fillRoundedRect(WINDOW_X, WINDOW_Y, WINDOW_W, WINDOW_H, 2);
-      g.fillStyle(0xffffff, 0.28);
+      g.fillStyle(UI_COLORS.white, 0.28);
       g.fillCircle(CARD_W / 2, 34, 15.5);
       g.fillStyle(edge, 0.18);
       g.fillRoundedRect(WINDOW_X, WINDOW_Y + WINDOW_H - 7, WINDOW_W, 7, {
@@ -307,20 +308,20 @@ export class TrophyCardView {
       g.lineStyle(1, edge, 0.65);
       g.strokeRoundedRect(WINDOW_X + 0.5, WINDOW_Y + 0.5, WINDOW_W - 1, WINDOW_H - 1, 2);
     } else {
-      g.fillStyle(0x222b42, 1);
+      g.fillStyle(UI_COLORS.slateDark, 1);
       g.fillRoundedRect(WINDOW_X, WINDOW_Y, WINDOW_W, WINDOW_H, 2);
-      g.fillStyle(0x2c3853, 0.75);
+      g.fillStyle(UI_COLORS.slateMid, 0.75);
       g.fillCircle(CARD_W / 2, 34, 15);
-      g.lineStyle(1, 0x3d4966, 0.8);
+      g.lineStyle(1, UI_COLORS.slateDeep, 0.8);
       g.strokeRoundedRect(WINDOW_X + 0.5, WINDOW_Y + 0.5, WINDOW_W - 1, WINDOW_H - 1, 2);
     }
 
-    g.fillStyle(0x0f1422, 1);
+    g.fillStyle(UI_COLORS.panel, 1);
     g.fillRoundedRect(3, 52.5, CARD_W - 6, 12.5, { tl: 0, tr: 0, bl: 3, br: 3 });
-    g.fillStyle(unlocked ? accent : 0x34405a, 1);
+    g.fillStyle(unlocked ? accent : UI_COLORS.slateMuted, 1);
     g.fillRect(4.5, 52.8, CARD_W - 9, 1);
 
-    const pipColor = unlocked ? 0xfff6d8 : 0x5b6888;
+    const pipColor = unlocked ? UI_COLORS.cream : UI_COLORS.slateLocked;
     const cy = 8.2;
     for (let i = 0; i < CARD_RARITY[this.id]; i++) {
       const cx = CARD_W - 7 - i * 4;
@@ -330,7 +331,7 @@ export class TrophyCardView {
     }
 
     if (selected) {
-      g.lineStyle(1, 0xfff6d8, 0.55);
+      g.lineStyle(1, UI_COLORS.cream, 0.55);
       g.strokeRoundedRect(4.4, 4.4, CARD_W - 8.8, CARD_H - 8.8, 2.2);
     }
   }

@@ -1,3 +1,4 @@
+import { UI_COLORS } from '../ui/theme';
 import Phaser from 'phaser';
 import {
   pointSegmentDistance,
@@ -31,7 +32,7 @@ export class MapWalker {
     const character = host.character();
     const container = scene.add.container(0, 0).setDepth(30).setVisible(false);
     const shadowW = Math.max(8, character.size[0] * 0.45);
-    const shadow = scene.add.ellipse(0, 0.8, shadowW, 2.6, 0x1f1830, 0.22);
+    const shadow = scene.add.ellipse(0, 0.8, shadowW, 2.6, UI_COLORS.deepPurple, 0.22);
     const sprite = scene.add
       .sprite(0, 0, `${character.id}-side-walk-0`)
       .setOrigin(0.5, 1)

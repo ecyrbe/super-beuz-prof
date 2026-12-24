@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from './theme';
 import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { FAR_LAYER_WIDTH } from '../art/backdrops';
@@ -85,7 +86,7 @@ export class TitleStageView {
 
   private createPetals(): void {
 
-    const colors = [0xfbf8f0, 0xffd95e, 0xfbf8f0, 0xe02358, 0x36c2b8, 0xffd95e];
+    const colors = [UI_COLORS.paper, UI_COLORS.gold, UI_COLORS.paper, UI_COLORS.crimson, UI_COLORS.tealBright, UI_COLORS.gold];
     for (let i = 0; i < 16; i++) {
       const baseScale = i % 5 === 0 ? 2 : 1;
       const image = this.scene.add
@@ -163,7 +164,7 @@ export class TitleStageView {
         color: this.nameColors.semi,
       })
       .setOrigin(0.5)
-      .setShadow(RENDER_SCALE, RENDER_SCALE, '#231437', 0, true, true)
+      .setShadow(RENDER_SCALE, RENDER_SCALE, UI_TEXT_COLORS.plumInk, 0, true, true)
       .setDepth(7)
       .setAlpha(0);
     this.scene.tweens.add({ targets: [sprite, label], alpha: 1, duration: 400, delay: 650 });
@@ -207,7 +208,7 @@ export class TitleStageView {
 
     for (const slot of slots) {
       const shadow = this.scene.add
-        .ellipse(slot.x, BASELINE_Y - 1, Math.round(slot.width * 0.72), 4, 0x1f1830, 0.22)
+        .ellipse(slot.x, BASELINE_Y - 1, Math.round(slot.width * 0.72), 4, UI_COLORS.deepPurple, 0.22)
         .setDepth(9)
         .setAlpha(0);
       const sprite = this.scene.add
@@ -224,7 +225,7 @@ export class TitleStageView {
           color: this.nameColors[slot.group],
         })
         .setOrigin(0.5)
-        .setShadow(RENDER_SCALE, RENDER_SCALE, '#231437', 0, true, true)
+        .setShadow(RENDER_SCALE, RENDER_SCALE, UI_TEXT_COLORS.plumInk, 0, true, true)
         .setDepth(12)
         .setAlpha(0);
       this.lineupActors.push({

@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from './theme';
 import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { CHARACTERS } from '../art/sprites';
@@ -58,9 +59,9 @@ export class LevelHud {
       .setScrollFactor(0)
       .setPosition(UI_OFFSET_X, UI_OFFSET_Y)
       .setDepth(200);
-    bar.fillStyle(0x0d111a, 0.84);
+    bar.fillStyle(UI_COLORS.ink, 0.84);
     bar.fillRect(0, 0, VIEW_W, 22);
-    bar.fillStyle(0xffd95e, 0.45);
+    bar.fillStyle(UI_COLORS.gold, 0.45);
     bar.fillRect(0, 22, VIEW_W, 1);
 
     const iconY = 11;
@@ -81,7 +82,7 @@ export class LevelHud {
       fontFamily: FONT_SANS,
       fontSize: '7px',
       fontStyle: 'bold',
-      color: '#fff6d8',
+      color: UI_TEXT_COLORS.cream,
     };
     const label = (x: number, text: string): Phaser.GameObjects.Text =>
       scene.add
@@ -116,7 +117,7 @@ export class LevelHud {
         fontFamily: FONT_SANS,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
@@ -128,7 +129,7 @@ export class LevelHud {
         fontFamily: FONT_SANS,
         fontSize: '6px',
         fontStyle: 'bold',
-        color: '#9be8ff',
+        color: UI_TEXT_COLORS.sky,
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
@@ -140,8 +141,8 @@ export class LevelHud {
         fontFamily: FONT_SANS,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#ffd95e',
-        backgroundColor: '#0d111ad8',
+        color: UI_TEXT_COLORS.gold,
+        backgroundColor: UI_TEXT_COLORS.inkD8,
         padding: { x: 5, y: 3 },
       })
       .setOrigin(0.5)
@@ -154,8 +155,8 @@ export class LevelHud {
         fontFamily: FONT_SANS,
         fontSize: '8px',
         fontStyle: 'bold',
-        color: '#ffd95e',
-        backgroundColor: '#0d111ae0',
+        color: UI_TEXT_COLORS.gold,
+        backgroundColor: UI_TEXT_COLORS.inkE0,
         padding: { x: 6, y: 4 },
       })
       .setOrigin(0.5)
@@ -197,7 +198,7 @@ export class LevelHud {
     this.lecturesText.setText(`x${run.lectures}`);
     this.keysText
       .setText(`x${run.usbKeys}`)
-      .setColor(run.usbKeys > 0 ? '#ffd95e' : '#6f7890');
+      .setColor(run.usbKeys > 0 ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.markerGrey);
     this.scoreText.setText(`${fr.levels.hud.score} ${String(run.score).padStart(6, '0')}`);
     this.livesText.setText(`${fr.levels.hud.lives} x${run.lives}`);
     const shortName =
@@ -221,11 +222,11 @@ export class LevelHud {
     }
     this.powerText
       .setText(powerLabel)
-      .setColor(power === 'normal' ? '#fff6d8' : power === 'super' ? '#ffd95e' : '#ff8fd0');
+      .setColor(power === 'normal' ? UI_TEXT_COLORS.cream : power === 'super' ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.pinkPower);
     const secs = Math.max(0, Math.ceil(timeLeftMs / 1000));
     this.timerText
       .setText(`${fr.levels.hud.time} ${String(secs).padStart(3, '0')}`)
-      .setColor(secs <= 20 ? '#ff5c7a' : '#fff6d8');
+      .setColor(secs <= 20 ? UI_TEXT_COLORS.dangerBright : UI_TEXT_COLORS.cream);
     this.updateBossHud(boss);
   }
 
@@ -240,7 +241,7 @@ export class LevelHud {
     this.bossNameText.setText(`${boss.def.name} · ${boss.def.power}`);
     this.bossStatusText
       .setText(boss.status)
-      .setColor(boss.vulnerable ? '#9be8ff' : '#ffd95e');
+      .setColor(boss.vulnerable ? UI_TEXT_COLORS.sky : UI_TEXT_COLORS.gold);
     const g = this.bossHudPips;
     g.clear();
     const pipW = 12;
@@ -251,9 +252,9 @@ export class LevelHud {
     let x = Math.round(VIEW_W / 2 - total / 2);
     const y = 42;
     for (let i = 0; i < count; i++) {
-      g.fillStyle(0x1f1830, 1);
+      g.fillStyle(UI_COLORS.deepPurple, 1);
       g.fillRect(x - 1, y - 1, pipW + 2, pipH + 2);
-      g.fillStyle(i < boss.hp ? (boss.hp <= 2 ? 0xff5c7a : 0xffd95e) : 0x39324f, 1);
+      g.fillStyle(i < boss.hp ? (boss.hp <= 2 ? UI_COLORS.danger : UI_COLORS.gold) : UI_COLORS.purpleDark, 1);
       g.fillRect(x, y, pipW, pipH);
       x += pipW + gap;
     }

@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from './theme';
 import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { CHARACTERS } from '../art/sprites';
@@ -49,7 +50,7 @@ export class LevelBanners {
         fontFamily: FONT_SANS,
         fontSize: '8px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
         align: 'center',
         wordWrap: { width: 250 },
       })
@@ -71,7 +72,7 @@ export class LevelBanners {
         {
         fontFamily: FONT_SANS,
         fontSize: '6px',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         align: 'center',
         wordWrap: { width: 254 },
         lineSpacing: 1,
@@ -109,8 +110,8 @@ export class LevelBanners {
         fontFamily: FONT_SANS,
         fontSize: '14px',
         fontStyle: 'bold',
-        color: '#ffd95e',
-        stroke: '#2b2140',
+        color: UI_TEXT_COLORS.gold,
+        stroke: UI_TEXT_COLORS.outline,
         strokeThickness: 2,
       })
       .setOrigin(0.5);
@@ -123,7 +124,7 @@ export class LevelBanners {
           fontFamily: FONT_SANS,
           fontSize: '8px',
           fontStyle: 'bold',
-          color: '#fff6d8',
+          color: UI_TEXT_COLORS.cream,
         },
       )
       .setOrigin(0.5);
@@ -136,7 +137,7 @@ export class LevelBanners {
           fontFamily: FONT_SANS,
           fontSize: '8px',
           fontStyle: 'bold',
-          color: '#fff6d8',
+          color: UI_TEXT_COLORS.cream,
         },
       )
       .setOrigin(0.5);
@@ -154,7 +155,7 @@ export class LevelBanners {
   }
 
   private spawnConfetti(): void {
-    const colors = [0xffd95e, 0xff8fb0, 0x3ddc84, 0x7fb7ee, 0xe02358, 0xfff6d8, 0xc79cff];
+    const colors = [UI_COLORS.gold, UI_COLORS.pinkSoft, UI_COLORS.success, UI_COLORS.skyBlue, UI_COLORS.crimson, UI_COLORS.cream, UI_COLORS.lilac];
     const spawn = (
       x: number,
       y: number,

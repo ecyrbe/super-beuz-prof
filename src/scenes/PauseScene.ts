@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
@@ -54,10 +55,10 @@ export class PauseScene extends Phaser.Scene {
     this.controlGuardMs = 180;
 
     setupFixedHiDpiCamera(this);
-    this.cameras.main.setBackgroundColor('rgba(0, 0, 0, 0)');
+    this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.transparent);
 
     this.add
-      .rectangle(0, 0, VIEW_W, VIEW_H, 0x070a12, 0.14)
+      .rectangle(0, 0, VIEW_W, VIEW_H, UI_COLORS.nightOverlay, 0.14)
       .setOrigin(0, 0)
       .setDepth(0);
 
@@ -69,13 +70,13 @@ export class PauseScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '11px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
       })
       .setOrigin(0.5)
       .setDepth(3);
 
     this.highlight = this.add
-      .rectangle(VIEW_W / 2, ROW_Y[0], ROW_W, 16, 0xffd95e)
+      .rectangle(VIEW_W / 2, ROW_Y[0], ROW_W, 16, UI_COLORS.gold)
       .setDepth(2);
 
     const options = [fr.pause.resume, fr.pause.quit];
@@ -86,7 +87,7 @@ export class PauseScene extends Phaser.Scene {
           fontFamily: FONT_SANS,
           fontSize: '8px',
           fontStyle: 'bold',
-          color: '#fff6d8',
+          color: UI_TEXT_COLORS.cream,
         })
         .setOrigin(0, 0.5)
         .setDepth(3);
@@ -110,7 +111,7 @@ export class PauseScene extends Phaser.Scene {
       .text(VIEW_W / 2, 132, fr.pause.hint, {
         fontFamily: FONT_SANS,
         fontSize: '5px',
-        color: '#9aa3b8',
+        color: UI_TEXT_COLORS.muted,
       })
       .setOrigin(0.5)
       .setDepth(3);
@@ -119,7 +120,7 @@ export class PauseScene extends Phaser.Scene {
       .text(VIEW_W / 2, 142, fr.pause.resumeHint, {
         fontFamily: FONT_SANS,
         fontSize: '5px',
-        color: '#9aa3b8',
+        color: UI_TEXT_COLORS.muted,
       })
       .setOrigin(0.5)
       .setDepth(3);
@@ -164,7 +165,7 @@ export class PauseScene extends Phaser.Scene {
     this.selected = index;
     this.highlight.setY(ROW_Y[index]);
     this.labels.forEach((label, i) => {
-      label.setColor(i === index ? '#2b2140' : '#fff6d8');
+      label.setColor(i === index ? UI_TEXT_COLORS.outline : UI_TEXT_COLORS.cream);
     });
   }
 

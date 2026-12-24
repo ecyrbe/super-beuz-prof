@@ -1,3 +1,4 @@
+import { UI_COLORS } from '../ui/theme';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import Phaser from 'phaser';
 import { SHARED_TILES, levelTileKey } from '../art/levelTiles';
@@ -548,23 +549,23 @@ export class LevelScene extends Phaser.Scene {
 
   private ensureShooterTextures(): void {
     this.mechanisms.ensureTexture('mech-shooter', 16, 14, (g) => {
-      g.fillStyle(0x1f1830, 1);
+      g.fillStyle(UI_COLORS.deepPurple, 1);
       g.fillRoundedRect(1, 3, 13, 10, 2);
-      g.fillStyle(0x4b3d9e, 1);
+      g.fillStyle(UI_COLORS.indigo, 1);
       g.fillRect(3, 5, 9, 5);
-      g.fillStyle(0x3f7cc9, 1);
+      g.fillStyle(UI_COLORS.blueMid, 1);
       g.fillRect(9, 1, 6, 4);
-      g.fillStyle(0xff5c7a, 1);
+      g.fillStyle(UI_COLORS.danger, 1);
       g.fillCircle(9, 8, 2);
-      g.fillStyle(0xd6d1c3, 1);
+      g.fillStyle(UI_COLORS.parchment, 1);
       g.fillRect(1, 12, 13, 2);
     });
     this.mechanisms.ensureTexture('mech-projectile', 10, 6, (g) => {
-      g.fillStyle(0x1f1830, 1);
+      g.fillStyle(UI_COLORS.deepPurple, 1);
       g.fillRoundedRect(0, 0, 10, 6, 2);
-      g.fillStyle(0xff5c7a, 1);
+      g.fillStyle(UI_COLORS.danger, 1);
       g.fillRoundedRect(1, 1, 8, 4, 2);
-      g.fillStyle(0xfff0c8, 1);
+      g.fillStyle(UI_COLORS.creamWarm, 1);
       g.fillRect(3, 2, 4, 2);
     });
   }
@@ -603,7 +604,7 @@ export class LevelScene extends Phaser.Scene {
       if (this.mechanisms.clock >= runtime.nextShotAt) {
         if (this.isPlayerNearShooter(runtime.def)) {
           runtime.flashMs = 260;
-          runtime.sprite.setTint(0xff5c7a);
+          runtime.sprite.setTint(UI_COLORS.danger);
           runtime.nextShotAt = this.mechanisms.clock + runtime.def.intervalMs;
         } else {
           runtime.nextShotAt = this.mechanisms.clock + 300;
@@ -751,14 +752,14 @@ export class LevelScene extends Phaser.Scene {
       { x: w / 2, y: h },
       { x: w / 2, y: 0 },
     ];
-    g.fillStyle(0x070a12, 0.35);
+    g.fillStyle(UI_COLORS.nightOverlay, 0.35);
     g.fillPoints(
       outer.map((point) => ({ x: point.x, y: point.y + 2 })),
       true,
     );
-    g.fillStyle(0x1f1830, 1);
+    g.fillStyle(UI_COLORS.deepPurple, 1);
     g.fillPoints(outer, true);
-    g.fillStyle(0xffd95e, 1);
+    g.fillStyle(UI_COLORS.gold, 1);
     g.fillPoints(
       [
         { x: -w / 2 + 4, y: 3 },
@@ -769,7 +770,7 @@ export class LevelScene extends Phaser.Scene {
       ],
       true,
     );
-    g.fillStyle(0x4f8fd8, 1);
+    g.fillStyle(UI_COLORS.blueSoft, 1);
     g.fillPoints(
       [
         { x: -w / 2 + 7, y: 6 },
@@ -780,7 +781,7 @@ export class LevelScene extends Phaser.Scene {
       ],
       true,
     );
-    g.fillStyle(0x7fc7ee, 0.45);
+    g.fillStyle(UI_COLORS.cyanSoft, 0.45);
     g.fillPoints(
       [
         { x: -w / 2 + 10, y: 8 },
@@ -792,9 +793,9 @@ export class LevelScene extends Phaser.Scene {
       true,
     );
     for (const ry of [8, h - 8]) {
-      g.fillStyle(0x1f1830, 1);
+      g.fillStyle(UI_COLORS.deepPurple, 1);
       g.fillCircle(w / 2 + 1, ry, 2.4);
-      g.fillStyle(0xc2c8d6, 1);
+      g.fillStyle(UI_COLORS.grayBlueLight, 1);
       g.fillCircle(w / 2 + 1, ry, 1.2);
     }
     container.add(g);
@@ -1023,7 +1024,7 @@ export class LevelScene extends Phaser.Scene {
       const progress = anim.t;
       if (progress > 0) {
         const steps = Math.max(1, Math.ceil(progress * segments));
-        g.lineStyle(1.5, 0xffd95e, 0.95);
+        g.lineStyle(1.5, UI_COLORS.gold, 0.95);
         for (const offset of offsets) {
           g.beginPath();
           for (let i = 0; i <= steps; i++) {
@@ -1425,7 +1426,7 @@ export class LevelScene extends Phaser.Scene {
     this.bossArena.burst(
       this.bossArena.arenaLeft + 180,
       this.bossArena.arenaGroundY - 36,
-      0xffd95e,
+      UI_COLORS.gold,
       34,
     );
     this.hud.showToast(fr.bosses.victory(BOSS_DEFS[bossId].name), 1800);

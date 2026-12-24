@@ -1,3 +1,4 @@
+import { UI_TEXT_COLORS } from './theme';
 import Phaser from 'phaser';
 import { RENDER_SCALE } from './hiDpi';
 import { TITLE_LOGO_FONT, TITLE_LOGO_OUTLINE } from './titleLogo';
@@ -30,7 +31,7 @@ export function addArcadeText(
       padding: compact ? { x: 2, y: 0 } : { x: 3, y: 2 },
     })
     .setOrigin(options.originX ?? 0.5, options.originY ?? 0.5)
-    .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true);
+    .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true);
   parent.add(item);
   return item;
 }

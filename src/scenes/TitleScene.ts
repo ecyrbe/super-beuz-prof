@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { fadeToScene } from '../ui/sceneTransition';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
@@ -16,10 +17,10 @@ import { parseRouteHash, previewUrl, setRoute } from '../ui/routes';
 import { TITLE_LOGO_FONT, TITLE_LOGO_OUTLINE } from '../ui/titleLogo';
 
 const NAME_COLOR_BY_GROUP: Record<'ally' | 'hero' | 'villain' | 'semi', string> = {
-  ally: '#fff8e8',
-  hero: '#ffd95e',
-  villain: '#ff9ab5',
-  semi: '#4da6ff',
+  ally: UI_TEXT_COLORS.allyCream,
+  hero: UI_TEXT_COLORS.gold,
+  villain: UI_TEXT_COLORS.danger,
+  semi: UI_TEXT_COLORS.blueLight,
 };
 const FOOTER_H = 12;
 const FOOTER_Y = VIEW_H - FOOTER_H;
@@ -84,7 +85,7 @@ export class TitleScene extends Phaser.Scene {
     this.rowZones = [];
     this.creditsView = null;
     setupFixedHiDpiCamera(this);
-    this.cameras.main.setBackgroundColor('#151a26');
+    this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.background);
     this.stage = new TitleStageView(this, NAME_COLOR_BY_GROUP);
     this.optionsView = new TitleOptionsView(this, {
       save: () => this.save,
@@ -212,25 +213,25 @@ export class TitleScene extends Phaser.Scene {
           fontFamily: TITLE_LOGO_FONT,
           fontSize: '11px',
           fontStyle: 'bold',
-          color: item.enabled ? '#fff6d8' : '#8b86a8',
+          color: item.enabled ? UI_TEXT_COLORS.cream : UI_TEXT_COLORS.disabled,
           stroke: TITLE_LOGO_OUTLINE,
           strokeThickness: 2.4,
           padding: { x: 4, y: 2 },
         })
         .setOrigin(0.5)
-        .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true);
+        .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true);
       const indicator = this.add
         .text(Math.round(VIEW_W / 2 - label.displayWidth / 2 - 8), item.y, '>', {
           fontFamily: TITLE_LOGO_FONT,
           fontSize: '11px',
           fontStyle: 'bold',
-          color: '#ffd95e',
+          color: UI_TEXT_COLORS.gold,
           stroke: TITLE_LOGO_OUTLINE,
           strokeThickness: 2.4,
           padding: { x: 2, y: 2 },
         })
         .setOrigin(0.5)
-        .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+        .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true)
         .setVisible(false);
       menuContainer.add([label, indicator]);
       this.rowIndicators.push(indicator);
@@ -257,9 +258,9 @@ export class TitleScene extends Phaser.Scene {
 
   private buildFooter(): void {
     const g = this.add.graphics().setDepth(25);
-    g.fillStyle(0x0d111a, 0.88);
+    g.fillStyle(UI_COLORS.ink, 0.88);
     g.fillRect(0, FOOTER_Y, VIEW_W, FOOTER_H);
-    g.fillStyle(0xffd95e, 0.35);
+    g.fillStyle(UI_COLORS.gold, 0.35);
     g.fillRect(0, FOOTER_Y, VIEW_W, 1);
 
     this.add
@@ -267,7 +268,7 @@ export class TitleScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '7px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
       })
       .setOrigin(0.5)
       .setDepth(26);
@@ -276,7 +277,7 @@ export class TitleScene extends Phaser.Scene {
       .text(VIEW_W - 6, FOOTER_Y + FOOTER_H / 2, fr.titleVersionNote, {
         fontFamily: FONT_SANS,
         fontSize: '7px',
-        color: '#9aa3b8',
+        color: UI_TEXT_COLORS.muted,
       })
       .setOrigin(1, 0.5)
       .setDepth(26);
@@ -285,13 +286,13 @@ export class TitleScene extends Phaser.Scene {
       .text(6, FOOTER_Y + FOOTER_H / 2, fr.titlePreviewHint, {
         fontFamily: FONT_SANS,
         fontSize: '7px',
-        color: '#9aa3b8',
+        color: UI_TEXT_COLORS.muted,
       })
       .setOrigin(0, 0.5)
       .setDepth(26)
       .setInteractive({ useHandCursor: true });
-    preview.on('pointerover', () => preview.setColor('#ffd95e'));
-    preview.on('pointerout', () => preview.setColor('#9aa3b8'));
+    preview.on('pointerover', () => preview.setColor(UI_TEXT_COLORS.gold));
+    preview.on('pointerout', () => preview.setColor(UI_TEXT_COLORS.muted));
     preview.on('pointerdown', () => {
       window.location.href = previewUrl();
     });
@@ -333,7 +334,7 @@ export class TitleScene extends Phaser.Scene {
       const item = this.mainItems[i];
       const selected = i === index && item.enabled;
       label.setText(item.label);
-      label.setColor(selected ? '#ffd95e' : item.enabled ? '#fff6d8' : '#8b86a8');
+      label.setColor(selected ? UI_TEXT_COLORS.gold : item.enabled ? UI_TEXT_COLORS.cream : UI_TEXT_COLORS.disabled);
       const indicator = this.rowIndicators[i];
       indicator?.setVisible(selected);
       const targetScale = selected ? baseScale * 1.08 : baseScale;
@@ -397,7 +398,7 @@ export class TitleScene extends Phaser.Scene {
     this.rowZones.forEach((zone) => zone.disableInteractive());
     const overlay = this.add.container(0, 0).setDepth(30);
     const dim = this.add
-      .rectangle(0, 0, VIEW_W, VIEW_H, 0x0d111a, dimAlpha)
+      .rectangle(0, 0, VIEW_W, VIEW_H, UI_COLORS.ink, dimAlpha)
       .setOrigin(0, 0)
       .setInteractive();
     overlay.add(dim);

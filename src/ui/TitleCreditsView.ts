@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from './theme';
 import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { CHARACTERS } from '../art/sprites';
@@ -38,15 +39,15 @@ export class TitleCreditsView {
     const viewTop = CREDITS_VIEW_TOP;
     const viewBottom = CREDITS_VIEW_BOTTOM;
 
-    addArcadeText(this.scene, overlay, fr.credits.title, VIEW_W / 2, 16, 15, '#ffd95e');
+    addArcadeText(this.scene, overlay, fr.credits.title, VIEW_W / 2, 16, 15, UI_TEXT_COLORS.gold);
     overlay.add(
       this.scene.add
         .text(VIEW_W / 2, VIEW_H - 9, fr.credits.hint, {
           fontFamily: FONT_SANS,
           fontSize: '7px',
           fontStyle: 'bold',
-          color: '#fff6d8',
-          stroke: '#0d111a',
+          color: UI_TEXT_COLORS.cream,
+          stroke: UI_TEXT_COLORS.ink,
           strokeThickness: 1.5,
         })
         .setOrigin(0.5),
@@ -90,25 +91,25 @@ export class TitleCreditsView {
       return label;
     };
 
-    arcadeText(fr.gameTitle, 18, '#ffd95e', 0, 5);
+    arcadeText(fr.gameTitle, 18, UI_TEXT_COLORS.gold, 0, 5);
     const tagline = this.scene.add.image(VIEW_W / 2, cursorY + 17, TITLE_TEXTURES.tagline);
     content.add(tagline);
     cursorY += 34 + 12;
 
     fr.credits.roles.forEach((role, index) => {
-      arcadeText(role.title, 11, '#ffd95e', 0, 2);
+      arcadeText(role.title, 11, UI_TEXT_COLORS.gold, 0, 2);
       centerText(
         role.name,
-        { fontFamily: FONT_SANS, fontSize: '8px', color: '#fff6d8' },
+        { fontFamily: FONT_SANS, fontSize: '8px', color: UI_TEXT_COLORS.cream },
         0,
         index === fr.credits.roles.length - 1 ? 12 : 7,
       );
     });
 
     const heading = (text: string): void => {
-      arcadeText(text, 11, '#ffd95e', 2, 5);
+      arcadeText(text, 11, UI_TEXT_COLORS.gold, 2, 5);
     };
-    const line = (text: string, color = '#fff6d8'): void => {
+    const line = (text: string, color: string = UI_TEXT_COLORS.cream): void => {
       centerText(text, { fontFamily: FONT_SANS, fontSize: '8px', color }, 0, 2);
     };
 
@@ -137,7 +138,7 @@ export class TitleCreditsView {
         .text(128, 0, character.role, {
           fontFamily: FONT_SANS,
           fontSize: '7px',
-          color: '#c5ecff',
+          color: UI_TEXT_COLORS.info,
           wordWrap: { width: 190 },
           lineSpacing: 2,
         })
@@ -158,16 +159,16 @@ export class TitleCreditsView {
     for (const text of fr.credits.engineLines) line(text);
     cursorY += 10;
     heading(fr.credits.thanksHeading);
-    for (const text of fr.credits.thanksLines) arcadeText(text, 10, '#ffd95e', 0, 3);
+    for (const text of fr.credits.thanksLines) arcadeText(text, 10, UI_TEXT_COLORS.gold, 0, 3);
     centerText(
       fr.credits.footer,
-      { fontFamily: FONT_SANS, fontSize: '7px', color: '#c5ecff' },
+      { fontFamily: FONT_SANS, fontSize: '7px', color: UI_TEXT_COLORS.info },
       12,
       14,
     );
 
     const maskShape = this.scene.make.graphics({}, false);
-    maskShape.fillStyle(0xffffff, 1);
+    maskShape.fillStyle(UI_COLORS.white, 1);
     maskShape.fillRect(4, viewTop, VIEW_W - 8, viewBottom - viewTop);
     const mask = maskShape.createGeometryMask();
     content.setMask(mask);

@@ -1,22 +1,23 @@
+import { UI_TEXT_COLORS } from './theme';
 import type Phaser from 'phaser';
 
 export const TITLE_LOGO_FONT = '"Arial Black", "Segoe UI", Verdana, sans-serif';
 export const TITLE_LOGO_SIZE = 27;
-export const TITLE_LOGO_OUTLINE = '#1f1830';
+export const TITLE_LOGO_OUTLINE = UI_TEXT_COLORS.deepPurple;
 export const TITLE_LOGO_COLORS: readonly string[] = [
-  '#ff5a5a',
-  '#ffd95e',
-  '#4fd67f',
-  '#58a6ff',
-  '#ff9a3d',
-  '#ff6fb0',
-  '#45d9c8',
-  '#b48cff',
-  '#ffd95e',
-  '#ff5a5a',
-  '#8be05a',
-  '#ff9a3d',
-  '#58a6ff',
+  UI_TEXT_COLORS.coralRed,
+  UI_TEXT_COLORS.gold,
+  UI_TEXT_COLORS.green,
+  UI_TEXT_COLORS.blue,
+  UI_TEXT_COLORS.orangeBright,
+  UI_TEXT_COLORS.pink,
+  UI_TEXT_COLORS.teal,
+  UI_TEXT_COLORS.violet,
+  UI_TEXT_COLORS.gold,
+  UI_TEXT_COLORS.coralRed,
+  UI_TEXT_COLORS.lime,
+  UI_TEXT_COLORS.orangeBright,
+  UI_TEXT_COLORS.blue,
 ];
 
 export interface TitleLogoOptions {

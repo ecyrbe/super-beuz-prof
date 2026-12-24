@@ -1,3 +1,4 @@
+import { UI_COLORS } from '../ui/theme';
 import Phaser from 'phaser';
 import { CHARACTERS } from '../art/sprites';
 import { fr } from '../i18n/fr';
@@ -75,13 +76,13 @@ export class LevelVehicle {
 
   private ensureHighwayTextures(): void {
     this.host.ensureTexture('mech-rocket', 14, 6, (g) => {
-      g.fillStyle(0x1f1830, 1);
+      g.fillStyle(UI_COLORS.deepPurple, 1);
       g.fillRoundedRect(2, 0, 12, 6, 2);
-      g.fillStyle(0xfff6d8, 1);
+      g.fillStyle(UI_COLORS.cream, 1);
       g.fillRoundedRect(3, 1, 9, 4, 2);
-      g.fillStyle(0xe02358, 1);
+      g.fillStyle(UI_COLORS.crimson, 1);
       g.fillRect(4, 1, 3, 4);
-      g.fillStyle(0xffd95e, 1);
+      g.fillStyle(UI_COLORS.gold, 1);
       g.fillTriangle(0, 1, 4, 3, 0, 5);
     });
   }
@@ -149,7 +150,7 @@ export class LevelVehicle {
   private spawnVehicleExplosion(x: number, y: number, big: boolean): void {
     const cy = y - (big ? 12 : 9);
     const depth = 9;
-    const flash = this.scene.add.circle(x, cy, big ? 10 : 7, 0xfff6d8, 0.95).setDepth(depth);
+    const flash = this.scene.add.circle(x, cy, big ? 10 : 7, UI_COLORS.cream, 0.95).setDepth(depth);
     this.scene.tweens.add({
       targets: flash,
       scale: big ? 3 : 2,
@@ -159,8 +160,8 @@ export class LevelVehicle {
       onComplete: () => flash.destroy(),
     });
     const ring = this.scene.add
-      .circle(x, cy, big ? 9 : 6, 0xffd95e, 0)
-      .setStrokeStyle(big ? 2.5 : 1.5, 0xffd95e, 0.9)
+      .circle(x, cy, big ? 9 : 6, UI_COLORS.gold, 0)
+      .setStrokeStyle(big ? 2.5 : 1.5, UI_COLORS.gold, 0.9)
       .setDepth(depth);
     this.scene.tweens.add({
       targets: ring,
@@ -170,7 +171,7 @@ export class LevelVehicle {
       ease: 'Cubic.out',
       onComplete: () => ring.destroy(),
     });
-    const colors = [0xffd95e, 0xff9a3d, 0xff5c7a, 0xfff6d8];
+    const colors = [UI_COLORS.gold, UI_COLORS.orangeBright, UI_COLORS.danger, UI_COLORS.cream];
     const count = big ? 9 : 5;
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + (i % 2 ? 0.3 : 0);
@@ -195,7 +196,7 @@ export class LevelVehicle {
         .image(x + (i % 2 ? 8 : -8), cy - 4, 'fx-dust')
         .setOrigin(0.5, 1)
         .setDepth(depth)
-        .setTint(i % 2 ? 0x39324f : 0x8f96a8)
+        .setTint(i % 2 ? UI_COLORS.purpleDark : UI_COLORS.smoke)
         .setScale(big ? 1.8 : 1.2)
         .setAlpha(0.85);
       this.scene.tweens.add({
@@ -213,7 +214,7 @@ export class LevelVehicle {
       for (let i = 0; i < 8; i++) {
         const angle = Math.PI + (Math.PI * i) / 7;
         const piece = this.scene.add
-          .rectangle(x, cy, 3 + (i % 3), 2 + (i % 2), i % 2 ? 0x1f1830 : 0xe02358)
+          .rectangle(x, cy, 3 + (i % 3), 2 + (i % 2), i % 2 ? UI_COLORS.deepPurple : UI_COLORS.crimson)
           .setDepth(depth);
         this.scene.tweens.add({
           targets: piece,
@@ -588,7 +589,7 @@ export class LevelVehicle {
               onComplete: () => sprite.destroy(),
             });
           } else {
-            traffic.sprite.setTint(0xffd95e);
+            traffic.sprite.setTint(UI_COLORS.gold);
             this.scene.time.delayedCall(90, () => {
               if (traffic.sprite.active) traffic.sprite.clearTint();
             });

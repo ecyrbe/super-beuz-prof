@@ -1,3 +1,4 @@
+import { UI_TEXT_COLORS } from '../ui/theme';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import Phaser from 'phaser';
 import { BACKDROP_THEMES, type BackdropTheme } from '../art/backdrops';
@@ -195,7 +196,7 @@ export class TestRoomScene extends Phaser.Scene {
       fontFamily: 'Verdana, sans-serif',
       fontSize: '9px',
       color: COLORS.text,
-      backgroundColor: '#0d111acc',
+      backgroundColor: UI_TEXT_COLORS.inkCC,
       padding: { x: 4, y: 3 },
     };
     const lines: string[] = [];
@@ -228,7 +229,7 @@ export class TestRoomScene extends Phaser.Scene {
         fontFamily: 'monospace',
         fontSize: '9px',
         color: COLORS.debug,
-        backgroundColor: '#0d111aee',
+        backgroundColor: UI_TEXT_COLORS.inkEE,
         padding: { x: 4, y: 3 },
         lineSpacing: 2,
       })

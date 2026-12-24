@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
@@ -118,7 +119,7 @@ export class CutsceneScene extends Phaser.Scene {
     this.dialogue = null;
 
     setupFixedHiDpiCamera(this);
-    this.cameras.main.setBackgroundColor('#0d111a');
+    this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.ink);
     this.buildDialogueBox();
     this.setupKeys();
 
@@ -186,8 +187,8 @@ export class CutsceneScene extends Phaser.Scene {
 
     const well = this.add.graphics();
     drawPixelPanel(well, 10, 138, 68, 76, {
-      fill: 0x1b152e,
-      border: 0x6b6388,
+      fill: UI_COLORS.plumShadow,
+      border: UI_COLORS.purpleMuted,
       shadow: false,
     });
     container.add(well);
@@ -201,7 +202,7 @@ export class CutsceneScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '10px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
       })
       .setOrigin(0, 0);
     container.add(this.nameText);
@@ -210,7 +211,7 @@ export class CutsceneScene extends Phaser.Scene {
       .text(88, 161, '', {
         fontFamily: FONT_SANS,
         fontSize: '8px',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         lineSpacing: 2,
         wordWrap: { width: 280 },
       })
@@ -226,7 +227,7 @@ export class CutsceneScene extends Phaser.Scene {
         .text(372, 142, controlsHint, {
           fontFamily: FONT_SANS,
           fontSize: '6px',
-          color: '#8b93a8',
+          color: UI_TEXT_COLORS.subtleMuted,
         })
         .setOrigin(1, 0),
     );
@@ -348,7 +349,7 @@ export class CutsceneScene extends Phaser.Scene {
     const scale = step.scale ?? 2;
     const container = this.add.container(step.x, step.y).setDepth(step.depth ?? 10);
     if (step.shadow !== false) {
-      const shadow = this.add.ellipse(0, -1, 30 * scale, 4, 0x1f1830, 0.22);
+      const shadow = this.add.ellipse(0, -1, 30 * scale, 4, UI_COLORS.deepPurple, 0.22);
       container.add(shadow);
     }
     const sprite = this.add.sprite(0, 0, step.sprite).setOrigin(0.5, 1).setScale(scale);
@@ -491,8 +492,8 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   private speakerColor(speaker: CutsceneSpeakerId): string {
-    if (speaker === 'narrator') return '#9aa3b8';
-    if (speaker === 'beuz' || speaker === 'camille') return '#ffd95e';
+    if (speaker === 'narrator') return UI_TEXT_COLORS.muted;
+    if (speaker === 'beuz' || speaker === 'camille') return UI_TEXT_COLORS.gold;
     if (
       speaker === 'alex' ||
       speaker === 'ana' ||
@@ -500,9 +501,9 @@ export class CutsceneScene extends Phaser.Scene {
       speaker === 'yannick' ||
       speaker === 'gri'
     ) {
-      return '#ff9ab5';
+      return UI_TEXT_COLORS.danger;
     }
-    return '#fff8e8';
+    return UI_TEXT_COLORS.allyCream;
   }
 
   private wait(ms: number): Promise<void> {
@@ -551,7 +552,7 @@ export class CutsceneScene extends Phaser.Scene {
 
   private async flash(duration = 420): Promise<void> {
     const overlay = this.add
-      .rectangle(0, 0, VIEW_W, VIEW_H, 0xfffdf2, 1)
+      .rectangle(0, 0, VIEW_W, VIEW_H, UI_COLORS.creamWhite, 1)
       .setOrigin(0, 0)
       .setDepth(130)
       .setAlpha(0);
@@ -592,10 +593,10 @@ export class CutsceneScene extends Phaser.Scene {
     const top = -cardH / 2;
     const captionY = top + border + photoH;
 
-    const shadow = this.add.rectangle(3, 5, cardW, cardH, 0x0d111a, 0.55);
+    const shadow = this.add.rectangle(3, 5, cardW, cardH, UI_COLORS.ink, 0.55);
     const frame = this.add
-      .rectangle(0, 0, cardW, cardH, 0xfffdf8, 1)
-      .setStrokeStyle(1, 0xd6cbb4, 1);
+      .rectangle(0, 0, cardW, cardH, UI_COLORS.creamPure, 1)
+      .setStrokeStyle(1, UI_COLORS.sand, 1);
     const photo = this.add
       .image(-cardW / 2 + border, top + border, step.texture)
       .setOrigin(0, 0)
@@ -606,7 +607,7 @@ export class CutsceneScene extends Phaser.Scene {
             fontFamily: FONT_SANS,
             fontSize: '11px',
             fontStyle: 'bold',
-            color: '#2b2140',
+            color: UI_TEXT_COLORS.outline,
           })
           .setOrigin(0.5, 0)
           .setAlpha(0)
@@ -617,7 +618,7 @@ export class CutsceneScene extends Phaser.Scene {
             fontFamily: FONT_SANS,
             fontSize: '7px',
             fontStyle: 'bold',
-            color: '#6b6388',
+            color: UI_TEXT_COLORS.purpleMuted,
           })
           .setOrigin(0.5, 0)
           .setAlpha(0)
@@ -631,7 +632,7 @@ export class CutsceneScene extends Phaser.Scene {
     card.add([shadow, frame, photo, ...(title ? [title] : []), ...(subtitle ? [subtitle] : [])]);
 
     const dim = this.add
-      .rectangle(0, 0, VIEW_W, VIEW_H, 0x0d111a, 1)
+      .rectangle(0, 0, VIEW_W, VIEW_H, UI_COLORS.ink, 1)
       .setOrigin(0, 0)
       .setDepth(100)
       .setAlpha(0);

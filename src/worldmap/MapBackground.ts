@@ -1,3 +1,4 @@
+import { UI_COLORS } from '../ui/theme';
 import Phaser from 'phaser';
 import { MAP_BG_TEXTURE, MAP_WAVE_MARKS } from '../art/mapArt';
 import { VIEW_H, VIEW_W } from '../config/constants';
@@ -25,7 +26,7 @@ export class MapBackground {
       .setDepth(-10);
     this.overviewScale = this.bg.scaleX;
     this.bgDim = scene.add.graphics().setDepth(-9).setAlpha(0);
-    this.bgDim.fillStyle(0x1b1440, 0.14);
+    this.bgDim.fillStyle(UI_COLORS.mapDim, 0.14);
     this.bgDim.fillRect(0, 0, VIEW_W, VIEW_H);
     this.waves = scene.add.graphics().setDepth(-9.5);
   }

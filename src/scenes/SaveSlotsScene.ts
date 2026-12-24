@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { fadeToScene } from '../ui/sceneTransition';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
@@ -108,7 +109,7 @@ export class SaveSlotsScene extends Phaser.Scene {
     this.selected = this.store.activeSlot ?? 0;
 
     setupFixedHiDpiCamera(this);
-    this.cameras.main.setBackgroundColor('#151a26');
+    this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.background);
     this.buildBackdrop();
     this.buildHeader();
     this.buildCards();
@@ -169,7 +170,7 @@ export class SaveSlotsScene extends Phaser.Scene {
     this.add.image(0, 0, 'bg-campus-sky').setOrigin(0, 0).setDepth(-20);
     this.add.image(0, 0, 'bg-campus-far').setOrigin(0, 0).setDepth(-15);
     this.add
-      .rectangle(0, 0, VIEW_W, VIEW_H, 0x0d111a, 0.78)
+      .rectangle(0, 0, VIEW_W, VIEW_H, UI_COLORS.ink, 0.78)
       .setOrigin(0, 0)
       .setDepth(-5);
   }
@@ -180,13 +181,13 @@ export class SaveSlotsScene extends Phaser.Scene {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '11px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 2.2,
         padding: { x: 3, y: 2 },
       })
       .setOrigin(0, 0.5)
-      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, '#170d28', 0, true, true)
+      .setShadow(RENDER_SCALE, RENDER_SCALE + 1, UI_TEXT_COLORS.shadow, 0, true, true)
       .setDepth(51);
 
     this.add
@@ -194,13 +195,13 @@ export class SaveSlotsScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '6.5px',
         fontStyle: 'bold',
-        color: '#c3cde8',
+        color: UI_TEXT_COLORS.hint,
       })
       .setOrigin(1, 0.5)
       .setDepth(51);
 
     this.add
-      .rectangle(VIEW_W / 2, 21, VIEW_W - 24, 1, 0xffd95e, 0.35)
+      .rectangle(VIEW_W / 2, 21, VIEW_W - 24, 1, UI_COLORS.gold, 0.35)
       .setOrigin(0.5)
       .setDepth(50);
   }
@@ -218,7 +219,7 @@ export class SaveSlotsScene extends Phaser.Scene {
   private createCard(index: number, x: number, y: number): SlotCardView {
     const container = this.add.container(x, y).setDepth(5 + index);
     const glow = this.add.graphics();
-    glow.fillStyle(0xffd95e, 1);
+    glow.fillStyle(UI_COLORS.gold, 1);
     glow.fillRoundedRect(-3, -3, CARD_W + 6, CARD_H + 6, 7);
     glow.setVisible(false);
     this.tweens.add({
@@ -244,7 +245,7 @@ export class SaveSlotsScene extends Phaser.Scene {
     container.add(overlays);
 
     const zone = this.add
-      .rectangle(0, 0, CARD_W, CARD_H, 0x000000, 0)
+      .rectangle(0, 0, CARD_W, CARD_H, UI_COLORS.black, 0)
       .setOrigin(0, 0)
       .setInteractive({ useHandCursor: true });
     zone.on('pointerover', () => {
@@ -263,7 +264,7 @@ export class SaveSlotsScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '6px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
       })
       .setOrigin(0, 0.5);
     const active = this.add
@@ -271,7 +272,7 @@ export class SaveSlotsScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '5.2px',
         fontStyle: 'bold',
-        color: '#3ddc84',
+        color: UI_TEXT_COLORS.success,
       })
       .setOrigin(1, 0.5);
     const name = this.add
@@ -279,7 +280,7 @@ export class SaveSlotsScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '8px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
       })
       .setOrigin(0.5, 0.5)
       .setInteractive({ useHandCursor: true });
@@ -287,10 +288,10 @@ export class SaveSlotsScene extends Phaser.Scene {
       if (this.transitioning || this.nameEdit || this.deleteConfirm !== null) return;
       if (!this.store.slots[index]) return;
       this.select(index);
-      name.setColor('#ffd95e');
+      name.setColor(UI_TEXT_COLORS.gold);
     });
     name.on('pointerout', () => {
-      if (this.store.slots[index]) name.setColor('#fff6d8');
+      if (this.store.slots[index]) name.setColor(UI_TEXT_COLORS.cream);
     });
     name.on(
       'pointerdown',
@@ -312,21 +313,21 @@ export class SaveSlotsScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '5.8px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
       })
       .setOrigin(0, 0.5);
     const progress = this.add
       .text(7, 67.5, '', {
         fontFamily: FONT_SANS,
         fontSize: '6px',
-        color: '#c5ecff',
+        color: UI_TEXT_COLORS.info,
       })
       .setOrigin(0, 0.5);
     const footer = this.add
       .text(7, 79.5, '', {
         fontFamily: FONT_SANS,
         fontSize: '5.4px',
-        color: '#9aa3b8',
+        color: UI_TEXT_COLORS.muted,
       })
       .setOrigin(0, 0.5);
     const remove = this.add
@@ -334,12 +335,12 @@ export class SaveSlotsScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '5.4px',
         fontStyle: 'bold',
-        color: '#ff9ab5',
+        color: UI_TEXT_COLORS.danger,
       })
       .setOrigin(1, 0.5)
       .setInteractive({ useHandCursor: true });
-    remove.on('pointerover', () => remove.setColor('#ffd95e'));
-    remove.on('pointerout', () => remove.setColor('#ff9ab5'));
+    remove.on('pointerover', () => remove.setColor(UI_TEXT_COLORS.gold));
+    remove.on('pointerout', () => remove.setColor(UI_TEXT_COLORS.danger));
     remove.on(
       'pointerdown',
       (
@@ -378,16 +379,16 @@ export class SaveSlotsScene extends Phaser.Scene {
   private buildFooter(): void {
     const y = VIEW_H - FOOTER_H;
     const g = this.add.graphics().setDepth(40);
-    g.fillStyle(0x0d111a, 0.9);
+    g.fillStyle(UI_COLORS.ink, 0.9);
     g.fillRect(0, y, VIEW_W, FOOTER_H);
-    g.fillStyle(0xffd95e, 0.35);
+    g.fillStyle(UI_COLORS.gold, 0.35);
     g.fillRect(0, y, VIEW_W, 1);
     this.add
       .text(VIEW_W / 2, y + FOOTER_H / 2, fr.saveSlots.navHint, {
         fontFamily: FONT_SANS,
         fontSize: '6px',
         fontStyle: 'bold',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
       })
       .setOrigin(0.5)
       .setDepth(41);
@@ -438,14 +439,14 @@ export class SaveSlotsScene extends Phaser.Scene {
 
     const g = card.frame;
     g.clear();
-    g.fillStyle(0x05070d, 0.5);
+    g.fillStyle(UI_COLORS.shadow, 0.5);
     g.fillRoundedRect(1.5, 2.5, CARD_W, CARD_H, 6);
-    g.fillStyle(0x111827, 1);
+    g.fillStyle(UI_COLORS.cardBackground, 1);
     g.fillRoundedRect(0, 0, CARD_W, CARD_H, 6);
-    g.fillStyle(0x0a0f1a, 1);
+    g.fillStyle(UI_COLORS.panelDeep, 1);
     g.fillRoundedRect(WIN_X - 1, WIN_Y - 1, WIN_W + 2, WIN_H + 2, 3);
     if (!slot) {
-      g.fillStyle(0x17233a, 0.9);
+      g.fillStyle(UI_COLORS.cardPattern, 0.9);
       for (let yy = WIN_Y + 5; yy < WIN_Y + WIN_H - 3; yy += 5.5) {
         for (let xx = WIN_X + 5; xx < WIN_X + WIN_W - 4; xx += 7.5) {
           g.fillRect(xx, yy, 1.4, 1.4);
@@ -456,25 +457,25 @@ export class SaveSlotsScene extends Phaser.Scene {
     const o = card.overlays;
     o.clear();
     if (slot) {
-      o.fillStyle(0x0a0f1a, 0.88);
+      o.fillStyle(UI_COLORS.panelDeep, 0.88);
       o.fillRoundedRect(WIN_X + 2, WIN_Y + 2, 27, 11, 2.5);
     }
     if (slot && this.store.activeSlot === card.index) {
       const badgeW = card.active.displayWidth + 6;
-      o.fillStyle(0x0a0f1a, 0.88);
+      o.fillStyle(UI_COLORS.panelDeep, 0.88);
       o.fillRoundedRect(WIN_X + WIN_W - 3 - badgeW, WIN_Y + 2, badgeW, 11, 2.5);
     }
-    o.lineStyle(1, selected ? 0xffd95e : 0x44557a, selected ? 1 : 0.9);
+    o.lineStyle(1, selected ? UI_COLORS.gold : UI_COLORS.cardBorder, selected ? 1 : 0.9);
     o.strokeRoundedRect(0.9, 0.9, CARD_W - 1.8, CARD_H - 1.8, 6);
     if (slot) {
-      o.lineStyle(1, selected ? 0xffd95e : 0x33425f, 0.75);
+      o.lineStyle(1, selected ? UI_COLORS.gold : UI_COLORS.previewBorder, 0.75);
       o.strokeRoundedRect(WIN_X, WIN_Y, WIN_W, WIN_H, 2.5);
     } else {
-      o.lineStyle(1.2, selected ? 0xffd95e : 0x5d7198, selected ? 0.95 : 0.8);
+      o.lineStyle(1.2, selected ? UI_COLORS.gold : UI_COLORS.previewBorderMuted, selected ? 0.95 : 0.8);
       o.strokeRoundedRect(WIN_X, WIN_Y, WIN_W, WIN_H, 2.5);
       const cx = WIN_X + WIN_W / 2;
       const cy = WIN_Y + WIN_H / 2;
-      const emptyAccent = selected ? 0xffd95e : 0x8fa4c8;
+      const emptyAccent = selected ? UI_COLORS.gold : UI_COLORS.mutedBlue;
       o.lineStyle(1.6, emptyAccent, 0.95);
       o.strokeCircle(cx, cy, 8);
       o.fillStyle(emptyAccent, 0.95);
@@ -500,12 +501,12 @@ export class SaveSlotsScene extends Phaser.Scene {
 
     if (!slot) {
       card.tag.setVisible(false);
-      card.name.setText(fr.saveSlots.empty).setColor(selected ? '#fff6d8' : '#aeb9d6');
+      card.name.setText(fr.saveSlots.empty).setColor(selected ? UI_TEXT_COLORS.cream : UI_TEXT_COLORS.mutedLight);
       card.next.setVisible(false);
       card.progress
         .setVisible(true)
         .setText(fr.saveSlots.emptyHint)
-        .setColor('#ffe9a8');
+        .setColor(UI_TEXT_COLORS.yellowPastel);
       card.footer.setVisible(false);
       card.remove.setVisible(false);
       return;
@@ -515,8 +516,8 @@ export class SaveSlotsScene extends Phaser.Scene {
     card.tag
       .setVisible(true)
       .setText(fr.saveSlots.progress(done, stageCount()))
-      .setColor(selected ? '#ffd95e' : '#fff6d8');
-    card.name.setText(this.truncate(slot.name, 18)).setColor('#fff6d8');
+      .setColor(selected ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.cream);
+    card.name.setText(this.truncate(slot.name, 18)).setColor(UI_TEXT_COLORS.cream);
     card.next
       .setVisible(true)
       .setText(
@@ -524,7 +525,7 @@ export class SaveSlotsScene extends Phaser.Scene {
           ? fr.saveSlots.endingLevel(previewInfo.name)
           : fr.saveSlots.nextLevel(previewInfo.name),
       )
-      .setColor('#ffe9a8');
+      .setColor(UI_TEXT_COLORS.yellowPastel);
     card.progress.setVisible(false);
     card.footer.setText(fr.saveSlots.playHint).setVisible(true);
     card.remove.setVisible(true);
@@ -582,7 +583,7 @@ export class SaveSlotsScene extends Phaser.Scene {
     const hasValue = this.nameEdit.value.length > 0;
     this.modalBody
       .setText(`${hasValue ? this.nameEdit.value : placeholder}▌`)
-      .setColor(hasValue ? '#ffd95e' : '#9aa3b8');
+      .setColor(hasValue ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.muted);
   }
 
   private attachNameListener(): void {
@@ -718,7 +719,7 @@ export class SaveSlotsScene extends Phaser.Scene {
     const y = (VIEW_H - MODAL_H) / 2;
     const container = this.add.container(0, 0).setDepth(60);
     const dim = this.add
-      .rectangle(0, 0, VIEW_W, VIEW_H, 0x05070d, 0.62)
+      .rectangle(0, 0, VIEW_W, VIEW_H, UI_COLORS.shadow, 0.62)
       .setOrigin(0, 0);
     const panel = this.add.graphics();
     drawPixelPanel(panel, x, y, MODAL_W, MODAL_H);
@@ -727,7 +728,7 @@ export class SaveSlotsScene extends Phaser.Scene {
         fontFamily: FONT_SANS,
         fontSize: '8px',
         fontStyle: 'bold',
-        color: '#ffd95e',
+        color: UI_TEXT_COLORS.gold,
         align: 'center',
       })
       .setOrigin(0.5);
@@ -735,7 +736,7 @@ export class SaveSlotsScene extends Phaser.Scene {
       .text(VIEW_W / 2, y + 39, body, {
         fontFamily: FONT_SANS,
         fontSize: '6.5px',
-        color: '#fff6d8',
+        color: UI_TEXT_COLORS.cream,
         align: 'center',
         wordWrap: { width: MODAL_W - 20 },
         lineSpacing: 3,

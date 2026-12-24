@@ -1,3 +1,4 @@
+import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { RENDER_SCALE } from '../ui/hiDpi';
@@ -79,8 +80,8 @@ export class MapMarkers {
     const container = scene.add.container(item.x, item.y).setDepth(10);
     const shadow =
       item.kind === 'city'
-        ? scene.add.ellipse(0, 4, 13, 3, 0x2b2140, 0.22)
-        : scene.add.ellipse(0, 9, 22, 6, 0x2b2140, 0.22);
+        ? scene.add.ellipse(0, 4, 13, 3, UI_COLORS.outline, 0.22)
+        : scene.add.ellipse(0, 9, 22, 6, UI_COLORS.outline, 0.22);
     const badge = scene.add.graphics();
     const pulse = item.kind === 'city' ? scene.add.graphics() : undefined;
     const text = scene.add
@@ -88,7 +89,7 @@ export class MapMarkers {
         fontFamily: FONT_SANS,
         fontSize: '8px',
         fontStyle: 'bold',
-        color: '#2b2140',
+        color: UI_TEXT_COLORS.outline,
       })
       .setOrigin(0.5);
     container.add(pulse ? [shadow, pulse, badge, text] : [shadow, badge, text]);
@@ -128,8 +129,8 @@ export class MapMarkers {
           fontFamily: FONT_SANS,
           fontSize: '6px',
           fontStyle: 'bold',
-          color: '#2b2140',
-          stroke: '#fbf8f0',
+          color: UI_TEXT_COLORS.outline,
+          stroke: UI_TEXT_COLORS.paper,
           strokeThickness: 2,
         })
         .setOrigin(offset.ox, offset.oy);
@@ -177,14 +178,14 @@ export class MapMarkers {
       const status = cityStatus(city, completed);
       const selected =
         this.host.mode() === 'france' && view.index === this.host.selectedCityIndex();
-      g.fillStyle(selected ? 0xffe9a8 : 0xfff6d8, 1);
+      g.fillStyle(selected ? UI_COLORS.yellowPastel : UI_COLORS.cream, 1);
       g.fillCircle(0, 0, 2.5);
       if (view.pulse) {
         view.pulse.clear();
-        view.pulse.fillStyle(selected ? 0xe63946 : 0x6f7890, 1);
+        view.pulse.fillStyle(selected ? UI_COLORS.markerRed : UI_COLORS.markerGrey, 1);
         view.pulse.fillCircle(0, 0, 4.0);
         if (selected) {
-          view.pulse.lineStyle(0.8, 0x1f1830, 0.85);
+          view.pulse.lineStyle(0.8, UI_COLORS.deepPurple, 0.85);
           view.pulse.strokeCircle(0, 0, 4.0);
           if (!view.pulseTween) {
             view.pulse.setScale(1);
@@ -219,20 +220,20 @@ export class MapMarkers {
     const selected =
       this.host.mode() === 'city' && view.index === this.host.selectedActIndex();
 
-    const stageRings = [0x58a6ff, 0xff8a3d, 0x45d9c8, 0x4fd67f, 0xff6fb0, 0xb48cff];
+    const stageRings = [UI_COLORS.blue, UI_COLORS.orangeDeep, UI_COLORS.teal, UI_COLORS.green, UI_COLORS.pink, UI_COLORS.violet];
     const ring =
       node.kind === 'boss'
-        ? 0xe02358
+        ? UI_COLORS.crimson
         : node.kind === 'start' || node.kind === 'ending'
-          ? 0xffd95e
+          ? UI_COLORS.gold
           : stageRings[(node.stageNumber ?? 1) % stageRings.length];
     const fill =
       status === 'completed'
-        ? 0xffd95e
+        ? UI_COLORS.gold
         : status === 'available'
-          ? 0xe6fbff
-          : 0x8b86a8;
-    g.fillStyle(0x1f1830, 0.34);
+          ? UI_COLORS.ice
+          : UI_COLORS.greyPurple;
+    g.fillStyle(UI_COLORS.deepPurple, 0.34);
     g.fillCircle(0.9, 1.7, 10);
     g.fillStyle(ring, 1);
     g.fillCircle(0, 0, 9.4);
@@ -240,52 +241,52 @@ export class MapMarkers {
     g.fillCircle(0, 0, 7.2);
 
     if (node.kind === 'boss') {
-      g.fillStyle(0x5b1638, 1);
+      g.fillStyle(UI_COLORS.wineDark, 1);
       g.fillRect(-6, -12, 12, 4);
       g.fillRect(-7, -16, 3, 4);
       g.fillRect(-2, -18, 4, 6);
       g.fillRect(4, -16, 3, 4);
-      g.fillStyle(0xffd95e, 1);
+      g.fillStyle(UI_COLORS.gold, 1);
       g.fillRect(-5, -11, 10, 2);
       g.fillRect(-6, -15, 2, 3);
       g.fillRect(-1, -17, 2, 5);
       g.fillRect(5, -15, 2, 3);
-      g.fillStyle(0x45d9c8, 1);
+      g.fillStyle(UI_COLORS.teal, 1);
       g.fillRect(-1, -10, 2, 2);
     }
 
     if (selected) {
-      g.lineStyle(1.4, 0xfff27a, 1);
+      g.lineStyle(1.4, UI_COLORS.highlightYellow, 1);
       g.strokeCircle(0, 0, 10.6);
     }
 
     if (status === 'locked') {
       view.text.setText('');
-      g.fillStyle(0x39324f, 1);
+      g.fillStyle(UI_COLORS.purpleDark, 1);
       g.fillRect(-4, -1, 8, 6);
       g.fillRect(-3, -4, 2, 3);
       g.fillRect(1, -4, 2, 3);
       g.fillRect(-1, -5, 2, 1);
-      g.fillStyle(0xd6d1c3, 1);
+      g.fillStyle(UI_COLORS.parchment, 1);
       g.fillRect(-1, 1, 2, 2);
     } else if (node.kind === 'start' || node.kind === 'ending') {
-      view.text.setFontSize(9 * RENDER_SCALE).setText('♥').setColor('#a21440');
+      view.text.setFontSize(9 * RENDER_SCALE).setText('♥').setColor(UI_TEXT_COLORS.heartRed);
     } else {
-      view.text.setFontSize(8 * RENDER_SCALE).setText(String(node.stageNumber ?? '')).setColor('#1f1830');
+      view.text.setFontSize(8 * RENDER_SCALE).setText(String(node.stageNumber ?? '')).setColor(UI_TEXT_COLORS.deepPurple);
     }
 
     if (view.label) {
       if (selected) {
-        view.label.setColor('#ffe45c').setStroke('#2b2140', 2.5);
+        view.label.setColor(UI_TEXT_COLORS.yellowBright).setStroke(UI_TEXT_COLORS.outline, 2.5);
       } else if (status === 'locked') {
-        view.label.setColor('#6f7890').setStroke('#fbf8f0', 2);
+        view.label.setColor(UI_TEXT_COLORS.markerGrey).setStroke(UI_TEXT_COLORS.paper, 2);
       } else {
-        view.label.setColor('#2b2140').setStroke('#fbf8f0', 2);
+        view.label.setColor(UI_TEXT_COLORS.outline).setStroke(UI_TEXT_COLORS.paper, 2);
       }
     }
 
     if (status === 'available' && !selected) {
-      g.lineStyle(1.2, 0x45d9c8, 0.9);
+      g.lineStyle(1.2, UI_COLORS.teal, 0.9);
       g.strokeCircle(0, 0, 10.2);
     }
   }
