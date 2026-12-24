@@ -35,7 +35,6 @@ import {
   cityById,
   cityOfAct,
   cityStatus,
-  defaultActIndex,
   routeSegmentState,
   type CityDef,
   type CityId,
@@ -54,7 +53,8 @@ import { MapBackground } from '../worldmap/MapBackground';
 import { MapMarkers } from '../worldmap/MapMarkers';
 import { MapWalker } from '../worldmap/MapWalker';
 import { cityText, nodeText } from '../worldmap/mapText';
-import { buildSymmetricNavigation, type SpatialDirection } from '../worldmap/navigation';
+import { WorldMapNavigation } from '../worldmap/WorldMapNavigation';
+import type { SpatialDirection } from '../worldmap/navigation';
 import { precomputeRestingSpots } from '../worldmap/walkerPlacement';
 import { buildTitleLogo } from '../ui/titleLogo';
 import { setRoute } from '../ui/routes';
@@ -63,13 +63,6 @@ const CITY_ROUTE_POINTS = CITY_ROUTE.slice(0, -1).map((id) => {
   const city = cityById(id);
   return { id: city.id, x: city.x, y: city.y };
 });
-const CITY_NAVIGATION = buildSymmetricNavigation(
-  CITIES.map((city) => ({ id: city.id, x: city.x, y: city.y })),
-  {
-    leftToRight: ['chateaubriant', 'nantes', 'paris', 'lyon', 'bourg'],
-  },
-);
-
 
 
 const CITY_SEGMENT_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
@@ -114,10 +107,32 @@ interface MapData {
 
 export class WorldMapScene extends Phaser.Scene {
   private save!: SaveData;
-  private mode: 'france' | 'city' = 'france';
-  private selectedCityIndex = 0;
-  private selectedActIndex = 0;
+  private navigation!: WorldMapNavigation;
   private markers!: MapMarkers;
+
+  private get mode(): 'france' | 'city' {
+    return this.navigation.mode;
+  }
+
+  private set mode(value: 'france' | 'city') {
+    this.navigation.mode = value;
+  }
+
+  private get selectedCityIndex(): number {
+    return this.navigation.selectedCityIndex;
+  }
+
+  private set selectedCityIndex(value: number) {
+    this.navigation.selectedCityIndex = value;
+  }
+
+  private get selectedActIndex(): number {
+    return this.navigation.selectedActIndex;
+  }
+
+  private set selectedActIndex(value: number) {
+    this.navigation.selectedActIndex = value;
+  }
   private keys!: MapKeys;
   private pathG!: Phaser.GameObjects.Graphics;
   private marker!: Phaser.GameObjects.Container;
@@ -150,9 +165,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.cityTitleTweens = [];
     this.cityTitleId = null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.clearCityTitleLogo());
-    this.mode = 'france';
-    this.selectedCityIndex = 0;
-    this.selectedActIndex = 0;
+    this.navigation = new WorldMapNavigation();
 
     setupFixedHiDpiCamera(this);
     this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.skyBackground);
@@ -252,12 +265,8 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   private navigateCities(direction: SpatialDirection): void {
-    const current = CITIES[this.selectedCityIndex];
-    if (!current) return;
-    const nextId = CITY_NAVIGATION[current.id]?.[direction];
-    if (!nextId || nextId === current.id) return;
-    const nextIndex = CITIES.findIndex((city) => city.id === nextId);
-    if (nextIndex < 0) return;
+    const nextIndex = this.navigation.adjacentCity(direction);
+    if (nextIndex === null) return;
     this.selectItem('city', nextIndex);
   }
 
@@ -624,11 +633,10 @@ ${fr.worldmap.bestScoreLabel} : ${formatStageScore(record?.bestScore)}`,
     const previousAct = this.selectedActIndex;
     if (this.mode === 'france') {
       if (kind !== 'city') return;
-      this.selectedCityIndex = Phaser.Math.Clamp(index, 0, CITIES.length - 1);
+      this.navigation.selectCity(index);
     } else {
       if (kind !== 'act') return;
-      const count = CITIES[this.selectedCityIndex].acts.length;
-      this.selectedActIndex = Phaser.Math.Clamp(index, 0, count - 1);
+      this.navigation.selectAct(index);
     }
     const changed =
       kind === 'city'
@@ -657,17 +665,15 @@ ${fr.worldmap.bestScoreLabel} : ${formatStageScore(record?.bestScore)}`,
 
   private enterCity(cityIndex: number): void {
     if (this.mode !== 'france' || this.endingOpen || this.transitioning) return;
-    this.mode = 'city';
-    this.selectedCityIndex = Phaser.Math.Clamp(cityIndex, 0, CITIES.length - 1);
+    this.navigation.enterCity(cityIndex, this.save.completedStages);
     const city = CITIES[this.selectedCityIndex];
-    this.selectedActIndex = defaultActIndex(city, this.save.completedStages);
     this.rebuildForMode();
     this.background.animate(city);
   }
 
   private exitCity(): void {
     if (this.mode !== 'city') return;
-    this.mode = 'france';
+    this.navigation.exitCity();
     this.rebuildForMode();
     this.background.animate(null);
   }

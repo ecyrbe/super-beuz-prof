@@ -23,13 +23,15 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
     scrollbar rendering into `src/ui/CardGridScroller.ts`.
 - [ ] **6. SaveSlotsScene**
   - [ ] Split slot-card view rendering, rename/delete modal controller, and slot actions.
-- [ ] **7. CutsceneScene**
-  - [ ] Separate cutscene script interpreter/dialogue UI from actor/presentation helpers.
+- [~] **7. CutsceneScene**
+  - [x] Extract dialogue box, speaker portrait/name, typewriter, auto-hold and dialogue cancellation
+    into `src/ui/CutsceneDialogueView.ts`.
+  - [ ] Separate the remaining actor/photo presentation helpers from script execution.
 - [x] **8. TrophyRoomScene**
   - [x] Extract trophy card view rendering into `src/ui/TrophyCardView.ts` and the cheat detector into
     `src/ui/CheatSequence.ts` (+ `tests/cheatSequence.test.ts`).
 - [ ] **9. Boss attack patterns**
   - [ ] Move per-boss attack implementations out of the monolithic `Boss.ts` into focused modules/descriptors.
-- [~] **10. WorldMapScene**
+- [x] **10. WorldMapScene**
   - [x] Extract background/waves/city zoom animation into `src/worldmap/MapBackground.ts`.
-  - [ ] Extract city/act navigation controller.
+  - [x] Extract selection/mode/navigation state and city adjacency into `src/worldmap/WorldMapNavigation.ts`.

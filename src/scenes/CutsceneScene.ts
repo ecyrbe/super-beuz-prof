@@ -1,11 +1,10 @@
 import { UI_COLORS, UI_TEXT_COLORS } from '../ui/theme';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
+import { CutsceneDialogueView } from '../ui/CutsceneDialogueView';
 import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
-import { CHARACTERS } from '../art/sprites';
 import { getCutscene } from '../cutscenes';
-import { CUTSCENE_TYPE_SPEED, cutsceneReadingHoldMs } from '../cutscenes/timing';
 import type {
   CutsceneScript,
   CutsceneSpeakerId,
@@ -21,10 +20,8 @@ import type {
   ShowStep,
   SwapSpriteStep,
 } from '../cutscenes/types';
-import { fr } from '../i18n/fr';
 import { loadSave, markCutsceneSeen, writeSave } from '../systems/SaveSystem';
-import { drawPixelPanel } from '../ui/panels';
-import { RENDER_SCALE, setupFixedHiDpiCamera } from '../ui/hiDpi';
+import { setupFixedHiDpiCamera } from '../ui/hiDpi';
 import { VIEW_H, VIEW_W } from '../config/constants';
 
 
@@ -39,16 +36,6 @@ interface CutsceneData {
 interface Actor {
   container: Phaser.GameObjects.Container;
   sprite: Phaser.GameObjects.Sprite;
-}
-
-interface DialogueState {
-  fullText: string;
-  shown: number;
-  done: boolean;
-  holdMs: number;
-  holdTargetMs: number;
-  textObj: Phaser.GameObjects.Text;
-  finish: () => void;
 }
 
 interface CutsceneKeys {
@@ -70,13 +57,8 @@ export class CutsceneScene extends Phaser.Scene {
   private skipped = false;
   private finished = false;
   private photoShowing = false;
-  private dialogue: DialogueState | null = null;
   private keys!: CutsceneKeys;
-  private dialogueContainer!: Phaser.GameObjects.Container;
-  private portrait!: Phaser.GameObjects.Sprite;
-  private portraitWell!: Phaser.GameObjects.Graphics;
-  private nameText!: Phaser.GameObjects.Text;
-  private dialogueText!: Phaser.GameObjects.Text;
+  private dialogueView!: CutsceneDialogueView;
 
   constructor() {
     super(SCENE_KEYS.cutscene);
@@ -116,18 +98,26 @@ export class CutsceneScene extends Phaser.Scene {
     this.skipped = false;
     this.finished = false;
     this.photoShowing = false;
-    this.dialogue = null;
 
     setupFixedHiDpiCamera(this);
     this.cameras.main.setBackgroundColor(UI_TEXT_COLORS.ink);
-    this.buildDialogueBox();
+    this.dialogueView = new CutsceneDialogueView(
+      {
+        scene: this,
+        addCanceller: (cancel) => this.cancellers.push(cancel),
+        removeCanceller: (cancel) => {
+          this.cancellers = this.cancellers.filter((entry) => entry !== cancel);
+        },
+        isSkipped: () => this.skipped,
+      },
+      { filmIndex: this.filmIndex, filmPlaylistLength: this.filmPlaylist.length },
+    );
     this.setupKeys();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       const cancels = this.cancellers.slice();
       this.cancellers = [];
       cancels.forEach((cancel) => cancel());
-      this.dialogue = null;
     });
 
     if (!this.script) {
@@ -147,92 +137,7 @@ export class CutsceneScene extends Phaser.Scene {
       return;
     }
 
-    const dialogue = this.dialogue;
-    if (!dialogue) return;
-
-    if (!dialogue.done) {
-      dialogue.shown = Math.min(
-        dialogue.fullText.length,
-        dialogue.shown + (delta / 1000) * CUTSCENE_TYPE_SPEED,
-      );
-      if (dialogue.shown >= dialogue.fullText.length) {
-        dialogue.done = true;
-        dialogue.shown = dialogue.fullText.length;
-        dialogue.holdMs = 0;
-      }
-      dialogue.textObj.setText(dialogue.fullText.slice(0, Math.floor(dialogue.shown)));
-    } else {
-      dialogue.holdMs += delta;
-    }
-
-    if (pressed(this.keys.confirm)) {
-      if (!dialogue.done) {
-        dialogue.done = true;
-        dialogue.shown = dialogue.fullText.length;
-        dialogue.holdMs = 0;
-        dialogue.textObj.setText(dialogue.fullText);
-      } else {
-        dialogue.finish();
-      }
-    } else if (dialogue.done && dialogue.holdMs >= dialogue.holdTargetMs) {
-      dialogue.finish();
-    }
-  }
-
-  private buildDialogueBox(): void {
-    const container = this.add.container(0, 0).setDepth(60).setVisible(false);
-    const frame = this.add.graphics();
-    drawPixelPanel(frame, 6, 136, 372, 78);
-    container.add(frame);
-
-    const well = this.add.graphics();
-    drawPixelPanel(well, 10, 138, 68, 76, {
-      fill: UI_COLORS.plumShadow,
-      border: UI_COLORS.purpleMuted,
-      shadow: false,
-    });
-    container.add(well);
-    this.portraitWell = well;
-
-    this.portrait = this.add.sprite(44, 212, 'beuz-idle-0').setOrigin(0.5, 1).setScale(2);
-    container.add(this.portrait);
-
-    this.nameText = this.add
-      .text(88, 146, '', {
-        fontFamily: FONT_SANS,
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: UI_TEXT_COLORS.gold,
-      })
-      .setOrigin(0, 0);
-    container.add(this.nameText);
-
-    this.dialogueText = this.add
-      .text(88, 161, '', {
-        fontFamily: FONT_SANS,
-        fontSize: '8px',
-        color: UI_TEXT_COLORS.cream,
-        lineSpacing: 2,
-        wordWrap: { width: 280 },
-      })
-      .setOrigin(0, 0);
-    container.add(this.dialogueText);
-
-    const controlsHint =
-      this.filmPlaylist.length > 0
-        ? fr.cutscene.filmControlsHint(this.filmIndex + 1, this.filmPlaylist.length)
-        : fr.cutscene.controlsHint;
-    container.add(
-      this.add
-        .text(372, 142, controlsHint, {
-          fontFamily: FONT_SANS,
-          fontSize: '6px',
-          color: UI_TEXT_COLORS.subtleMuted,
-        })
-        .setOrigin(1, 0),
-    );
-
-    this.dialogueContainer = container;
+    this.dialogueView.update(delta, pressed(this.keys.confirm));
   }
 
   private setupKeys(): void {
@@ -307,7 +212,7 @@ export class CutsceneScene extends Phaser.Scene {
         await this.shake(step.duration ?? 250, step.intensity ?? 0.008);
         break;
       case 'hideDialogue':
-        this.dialogueContainer.setVisible(false);
+        this.dialogueView.hide();
         break;
       case 'flash':
         await this.flash(step.duration ?? 420);
@@ -433,77 +338,7 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   private say(speaker: CutsceneSpeakerId, text: string): Promise<void> {
-    return new Promise((resolve) => {
-      if (this.skipped) {
-        resolve();
-        return;
-      }
-      this.dialogueContainer.setVisible(true);
-      if (speaker === 'narrator') {
-        this.portraitWell.setVisible(false);
-        this.portrait.setVisible(false);
-        this.portrait.anims.stop();
-        this.nameText.setVisible(false);
-        this.nameText.setText('');
-        this.dialogueText.setPosition(20, 155);
-        this.dialogueText.setWordWrapWidth(344 * RENDER_SCALE);
-      } else {
-        this.portraitWell.setVisible(true);
-        const character = CHARACTERS.find((c) => c.id === speaker);
-        const wedding = speaker === 'camille' && this.script?.camilleWedding === true;
-        const portraitKey = wedding ? 'camille-wedding-idle-0' : `${speaker}-idle-0`;
-        const animKey = wedding ? 'camille-wedding-idle' : `${speaker}-idle`;
-        this.portrait.setVisible(true).setTexture(portraitKey);
-        this.portrait.setPosition(44, 212);
-        if (this.anims.exists(animKey)) this.portrait.play(animKey, true);
-        else this.portrait.anims.stop();
-        this.nameText
-          .setVisible(true)
-          .setText(character?.shortName ?? speaker)
-          .setColor(this.speakerColor(speaker));
-        this.nameText.setPosition(88, 146);
-        this.dialogueText.setPosition(88, 161);
-        this.dialogueText.setWordWrapWidth(280 * RENDER_SCALE);
-      }
-      this.dialogueText.setText('');
-
-      let finished = false;
-      const finish = (): void => {
-        if (finished) return;
-        finished = true;
-        this.cancellers = this.cancellers.filter((c) => c !== cancel);
-        this.dialogue = null;
-        resolve();
-      };
-      const cancel = (): void => {
-        finish();
-      };
-      this.dialogue = {
-        fullText: text,
-        shown: 0,
-        done: false,
-        holdMs: 0,
-        holdTargetMs: cutsceneReadingHoldMs(text),
-        textObj: this.dialogueText,
-        finish,
-      };
-      this.cancellers.push(cancel);
-    });
-  }
-
-  private speakerColor(speaker: CutsceneSpeakerId): string {
-    if (speaker === 'narrator') return UI_TEXT_COLORS.muted;
-    if (speaker === 'beuz' || speaker === 'camille') return UI_TEXT_COLORS.gold;
-    if (
-      speaker === 'alex' ||
-      speaker === 'ana' ||
-      speaker === 'blondasse' ||
-      speaker === 'yannick' ||
-      speaker === 'gri'
-    ) {
-      return UI_TEXT_COLORS.danger;
-    }
-    return UI_TEXT_COLORS.allyCream;
+    return this.dialogueView.say(speaker, text, this.script?.camilleWedding === true);
   }
 
   private wait(ms: number): Promise<void> {
@@ -577,7 +412,7 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   private async showPhoto(step: PhotoStep): Promise<void> {
-    this.dialogueContainer.setVisible(false);
+    this.dialogueView.hide();
     if (!this.textures.exists(step.texture)) {
       await this.wait(step.holdMs ?? 3600);
       return;
@@ -700,11 +535,10 @@ export class CutsceneScene extends Phaser.Scene {
   private skipCutscene(): void {
     if (this.skipped || this.finished) return;
     this.skipped = true;
-    this.dialogueContainer.setVisible(false);
+    this.dialogueView.hide();
     const cancels = this.cancellers.slice();
     this.cancellers = [];
     cancels.forEach((cancel) => cancel());
-    this.dialogue = null;
     if (this.finished) return;
     this.finished = true;
     this.cameras.main.fadeOut(260, 13, 17, 26);
@@ -727,7 +561,6 @@ export class CutsceneScene extends Phaser.Scene {
     const cancels = this.cancellers.slice();
     this.cancellers = [];
     cancels.forEach((cancel) => cancel());
-    this.dialogue = null;
     if (this.filmPlaylist.length > 0 && this.filmIndex + 1 < this.filmPlaylist.length) {
       const nextIndex = this.filmIndex + 1;
       this.scene.start(SCENE_KEYS.cutscene, {
