@@ -35,3 +35,26 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
 - [x] **10. WorldMapScene**
   - [x] Extract background/waves/city zoom animation into `src/worldmap/MapBackground.ts`.
   - [x] Extract selection/mode/navigation state and city adjacency into `src/worldmap/WorldMapNavigation.ts`.
+
+## Map-driven dispatch opportunities
+
+- [x] **11. WorldMap labels/status maps** — replace city/node status → word/color and
+  node-kind → badge branches in `WorldMapScene.ts` with exhaustive lookup tables.
+- [x] **12. Route/boot dispatch maps** — replace the route `if/else` chain in `BootScene.ts`
+  and simple route-to-mode branches in `TitleScene.ts` with `Record<route, handler>` tables.
+- [x] **13. Options/control action tables** — in `TitleOptionsView.ts`, move option value
+  formatters, option actions and control-row actions into keyed tables instead of `switch/if`
+  chains.
+- [x] **14. Marker presentation tables** — in `MapMarkers.ts`, map label-side offsets and
+  node-kind/status styling branches into lookup tables.
+- [x] **15. Cinematics badge metadata maps** — replace `badgeWidth(kind)` / `badgeColor(kind)`
+  conditionals in `CinematicsScene.ts` with one kind-keyed metadata map.
+- [x] **16. Pickup/HUD lookup tables** — replace collectible-char ternaries in `LevelPickups.ts`
+  and power-label ternaries in `LevelHud.ts` with keyed tables.
+- [x] **17. Boss arena configuration tables** — in `LevelBossArena.ts`, key projectile/strike
+  textures, gravity, bounce and sizes by kind, and replace the `blondasse` setup branch with
+  an arena-config map.
+- [x] **18. Level character dispatch tables** — in `LevelScene.ts`, key `buildRoom` tile/entity
+  branches and computer prompt/action branches by character where behavior is pure selection.
+- [x] **19. Banner/badge lookup** — replace node-kind badge branches in `LevelBanners.ts` with a
+  node-kind metadata table.

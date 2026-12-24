@@ -8,9 +8,22 @@ import { loadSave } from '../systems/SaveSystem';
 import { bindingSummaryLabel } from '../systems/keyBindings';
 import { UI_OFFSET_X, UI_OFFSET_Y } from './hiDpi';
 import { drawPixelPanel } from './panels';
-import { CAMPAIGN_NODES } from '../worldmap/campaign';
+import { CAMPAIGN_NODES, type CampaignNode } from '../worldmap/campaign';
 import { formatStageCopies, formatStageScore, formatStageTime } from '../worldmap/records';
 
+
+const stageBadge = (node: CampaignNode): string =>
+  `${fr.worldmap.stageBadge} ${node.stageNumber} — `;
+
+const BANNER_BADGES: Readonly<Record<CampaignNode['kind'], (node: CampaignNode) => string>> = {
+  start: stageBadge,
+  ending: stageBadge,
+  stage: stageBadge,
+  boss: (node) => {
+    const boss = CHARACTERS.find((entry) => entry.id === node.boss);
+    return `${fr.worldmap.bossBadge} · ${boss?.shortName ?? node.boss ?? ''} — `;
+  },
+};
 
 export class LevelBanners {
   private recordBanner: Phaser.GameObjects.Container | null = null;
@@ -30,12 +43,7 @@ export class LevelBanners {
       const node = CAMPAIGN_NODES.find((entry) => entry.id === stageId);
       if (node) {
         const text = fr.worldmap.nodes[node.id as keyof typeof fr.worldmap.nodes];
-        let badge = `${fr.worldmap.stageBadge} ${node.stageNumber} — `;
-        if (node.kind === 'boss') {
-          const boss = CHARACTERS.find((entry) => entry.id === node.boss);
-          badge = `${fr.worldmap.bossBadge} · ${boss?.shortName ?? node.boss ?? ''} — `;
-        }
-        title = `${badge}${text.title}`;
+        title = `${BANNER_BADGES[node.kind](node)}${text.title}`;
       }
     }
     const container = this.scene.add

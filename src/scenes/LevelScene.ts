@@ -75,6 +75,16 @@ interface ComputerSlot {
   bottomY: number;
 }
 
+interface RoomCellContext {
+  ch: string;
+  r: number;
+  c: number;
+  x: number;
+  y: number;
+  key: string;
+  rows: readonly string[];
+}
+
 interface ShooterRuntime {
   def: ShooterDef;
   sprite: Phaser.Physics.Arcade.Sprite;
@@ -119,7 +129,6 @@ interface Keys {
 }
 
 const SOLID_CHARS = new Set(['#', '=', '?', 'C', 'N', 'S', 'R', 'B', 'D', 'w', '1', '2', 'X']);
-const BLOCK_CHARS = new Set(['?', 'C', 'N', 'S', 'R', 'B', 'D']);
 const HURT_INVULN_MS = 1500;
 const BOSS_RESPAWN_OFFSET = 30;
 const GOAL_FLAG_W = 132;
@@ -217,6 +226,81 @@ export class LevelScene extends Phaser.Scene {
   private stageComplete = false;
   private hud!: LevelHud;
   private banners!: LevelBanners;
+
+  private readonly roomTileHandlers: Readonly<
+    Record<string, (cell: RoomCellContext) => void>
+  > = {
+    '#': (cell) => {
+      const above = cell.r > 0 ? cell.rows[cell.r - 1][cell.c] : null;
+      const tex = levelTileKey(this.theme, above === '#' ? 'ground' : 'ground-top');
+      this.solids.create(cell.x, cell.y, tex);
+    },
+    '=': (cell) => {
+      this.solids.create(cell.x, cell.y, levelTileKey(this.theme, 'platform'));
+    },
+    '?': (cell) => this.pickups.buildBlock(cell.c, cell.r, cell.ch, cell.x, cell.y, cell.key),
+    C: (cell) => this.pickups.buildBlock(cell.c, cell.r, cell.ch, cell.x, cell.y, cell.key),
+    N: (cell) => this.pickups.buildBlock(cell.c, cell.r, cell.ch, cell.x, cell.y, cell.key),
+    S: (cell) => this.pickups.buildBlock(cell.c, cell.r, cell.ch, cell.x, cell.y, cell.key),
+    R: (cell) => this.pickups.buildBlock(cell.c, cell.r, cell.ch, cell.x, cell.y, cell.key),
+    B: (cell) => this.pickups.buildBlock(cell.c, cell.r, cell.ch, cell.x, cell.y, cell.key),
+    D: (cell) => this.pickups.buildBlock(cell.c, cell.r, cell.ch, cell.x, cell.y, cell.key),
+    '^': (cell) => {
+      this.hazards.create(cell.x, cell.y, SHARED_TILES.spikes);
+    },
+    G: (cell) => {
+      const baseY = (cell.r + 1) * TILE;
+      this.add.image(cell.x, baseY, SHARED_TILES.goal).setOrigin(0.5, 1).setDepth(-1);
+      this.goalFlag = this.createGoalFlag(
+        cell.x - GOAL_FLAG_W / 2 - 2,
+        baseY - 104,
+      ).setDepth(1);
+      this.goal = { x: cell.x, topY: baseY - 110, bottomY: baseY };
+    },
+    w: (cell) => this.buildComputer(cell.r, cell.ch, cell.x, cell.y),
+    X: (cell) => this.buildComputer(cell.r, cell.ch, cell.x, cell.y),
+    '1': (cell) => this.buildComputer(cell.r, cell.ch, cell.x, cell.y),
+    '2': (cell) => this.buildComputer(cell.r, cell.ch, cell.x, cell.y),
+    o: (cell) => this.spawnRoomCollectible(cell),
+    m: (cell) => this.spawnRoomCollectible(cell),
+    u: (cell) => this.spawnRoomCollectible(cell),
+    s: (cell) => this.spawnRoomCollectible(cell),
+    r: (cell) => this.spawnRoomCollectible(cell),
+    e: (cell) => this.spawnRoomEnemy(cell),
+    t: (cell) => this.spawnRoomEnemy(cell),
+    p: (cell) => this.spawnRoomEnemy(cell),
+  };
+
+  private readonly computerPrompts: Readonly<
+    Record<ComputerSlot['kind'], (run: RunState) => string>
+  > = {
+    exit: () => fr.levels.prompts.exitSublevel,
+    plain: () => fr.levels.prompts.noPort,
+    usb: (run) =>
+      run.sublevelUsed
+        ? fr.levels.prompts.sublevelUsed
+        : run.usbKeys > 0
+          ? fr.levels.prompts.useUsb
+          : fr.levels.prompts.needUsb,
+  };
+
+  private readonly computerActions: Readonly<
+    Record<ComputerSlot['kind'], (slot: ComputerSlot) => void>
+  > = {
+    exit: () => this.exitSublevel(),
+    plain: () => this.hud.showToast(fr.levels.prompts.noPort, 900),
+    usb: (slot) => {
+      if (this.run.sublevelUsed) {
+        this.hud.showToast(fr.levels.messages.sublevelAlreadyUsed, 1200);
+      } else if (this.run.usbKeys <= 0) {
+        this.hud.showToast(fr.levels.messages.noKey, 1100);
+      } else {
+        this.run.usbKeys -= 1;
+        this.run.sublevelUsed = true;
+        this.enterSublevel(slot.subIndex);
+      }
+    },
+  };
 
   constructor() {
     super(SCENE_KEYS.level);
@@ -689,53 +773,37 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
+  private spawnRoomCollectible(cell: RoomCellContext): void {
+    if (!this.run.collected.has(cell.key)) {
+      this.pickups.spawnCollectible(cell.ch, cell.x, cell.y + 1, cell.key, cell.c);
+    }
+  }
+
+  private spawnRoomEnemy(cell: RoomCellContext): void {
+    const kind = ENEMY_CHAR[cell.ch] ?? 'bug';
+    const enemy = new Enemy(this, cell.x, (cell.r + 1) * TILE, kind);
+    enemy.setDepth(4);
+    this.enemiesGroup.add(enemy);
+    (enemy.body as Phaser.Physics.Arcade.Body).setGravityY(1300);
+    this.enemies.push(enemy);
+  }
+
   private buildRoom(): void {
     const rows = this.roomDef.rows;
     for (let r = 0; r < rows.length; r++) {
       for (let c = 0; c < rows[r].length; c++) {
         const ch = rows[r][c];
-        const x = c * TILE + TILE / 2;
-        const y = r * TILE + TILE / 2;
-        const key = `${this.roomKey}:${c},${r}`;
-
-        if (ch === '#') {
-          const above = r > 0 ? rows[r - 1][c] : null;
-          const tex = levelTileKey(this.theme, above === '#' ? 'ground' : 'ground-top');
-          this.solids.create(x, y, tex);
-        } else if (ch === '=') {
-          this.solids.create(x, y, levelTileKey(this.theme, 'platform'));
-        } else if (BLOCK_CHARS.has(ch)) {
-          this.pickups.buildBlock(c, r, ch, x, y, key);
-        } else if (ch === '^') {
-          this.hazards.create(x, y, SHARED_TILES.spikes);
-        } else if (ch === 'G') {
-          const baseY = (r + 1) * TILE;
-          this.add.image(x, baseY, SHARED_TILES.goal).setOrigin(0.5, 1).setDepth(-1);
-          this.goalFlag = this.createGoalFlag(
-            x - GOAL_FLAG_W / 2 - 2,
-            baseY - 104,
-          ).setDepth(1);
-          this.goal = { x, topY: baseY - 110, bottomY: baseY };
-        } else if (ch === 'w' || ch === 'X' || ch === '1' || ch === '2') {
-          this.buildComputer(r, ch, x, y);
-        } else if (
-          ch === 'o' ||
-          ch === 'm' ||
-          ch === 'u' ||
-          ch === 's' ||
-          ch === 'r'
-        ) {
-          if (!this.run.collected.has(key)) {
-            this.pickups.spawnCollectible(ch, x, y + 1, key, c);
-          }
-        } else if (ch === 'e' || ch === 't' || ch === 'p') {
-          const kind = ENEMY_CHAR[ch] ?? 'bug';
-          const enemy = new Enemy(this, x, (r + 1) * TILE, kind);
-          enemy.setDepth(4);
-          this.enemiesGroup.add(enemy);
-          (enemy.body as Phaser.Physics.Arcade.Body).setGravityY(1300);
-          this.enemies.push(enemy);
-        }
+        const handler = this.roomTileHandlers[ch];
+        if (!handler) continue;
+        handler({
+          ch,
+          r,
+          c,
+          x: c * TILE + TILE / 2,
+          y: r * TILE + TILE / 2,
+          key: `${this.roomKey}:${c},${r}`,
+          rows,
+        });
       }
     }
   }
@@ -1317,27 +1385,10 @@ export class LevelScene extends Phaser.Scene {
       this.hud.setPrompt(null);
       return;
     }
-    let text: string;
-    if (near.kind === 'exit') text = fr.levels.prompts.exitSublevel;
-    else if (near.kind === 'plain') text = fr.levels.prompts.noPort;
-    else if (this.run.sublevelUsed) text = fr.levels.prompts.sublevelUsed;
-    else text = this.run.usbKeys > 0 ? fr.levels.prompts.useUsb : fr.levels.prompts.needUsb;
-    this.hud.setPrompt(text);
+    this.hud.setPrompt(this.computerPrompts[near.kind](this.run));
 
     if (!Phaser.Input.Keyboard.JustDown(this.keys.interact)) return;
-    if (near.kind === 'exit') {
-      this.exitSublevel();
-    } else if (near.kind === 'plain') {
-      this.hud.showToast(fr.levels.prompts.noPort, 900);
-    } else if (this.run.sublevelUsed) {
-      this.hud.showToast(fr.levels.messages.sublevelAlreadyUsed, 1200);
-    } else if (this.run.usbKeys <= 0) {
-      this.hud.showToast(fr.levels.messages.noKey, 1100);
-    } else {
-      this.run.usbKeys -= 1;
-      this.run.sublevelUsed = true;
-      this.enterSublevel(near.subIndex);
-    }
+    this.computerActions[near.kind](near);
   }
 
   private enterSublevel(index: number): void {

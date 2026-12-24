@@ -13,7 +13,7 @@ import { TitleCreditsView } from '../ui/TitleCreditsView';
 import { TitleOptionsView } from '../ui/TitleOptionsView';
 import { disposeOverlay } from '../ui/titleViewHelpers';
 import { TitleStageView } from '../ui/TitleStageView';
-import { parseRouteHash, previewUrl, setRoute } from '../ui/routes';
+import { parseRouteHash, previewUrl, setRoute, type AppRoute } from '../ui/routes';
 import { TITLE_LOGO_FONT, TITLE_LOGO_OUTLINE } from '../ui/titleLogo';
 
 const NAME_COLOR_BY_GROUP: Record<'ally' | 'hero' | 'villain' | 'semi', string> = {
@@ -103,13 +103,13 @@ export class TitleScene extends Phaser.Scene {
     this.playIntro();
 
     const route = parseRouteHash(window.location.hash);
-    if (route === 'options') {
-      this.openOptions();
-    } else if (route === 'credits') {
-      this.openCredits();
-    } else {
-      setRoute('menu');
-    }
+    const routeActions: Partial<Record<AppRoute, () => void>> = {
+      options: () => this.openOptions(),
+      credits: () => this.openCredits(),
+    };
+    const routeAction = routeActions[route];
+    if (routeAction) routeAction();
+    else setRoute('menu');
 
     this.scale.on(Phaser.Scale.Events.ENTER_FULLSCREEN, this.handleFullscreenChange, this);
     this.scale.on(Phaser.Scale.Events.LEAVE_FULLSCREEN, this.handleFullscreenChange, this);

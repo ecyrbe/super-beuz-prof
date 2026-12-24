@@ -7,6 +7,7 @@ import { Enemy, type EnemyKind } from '../entities/Enemy';
 import type { Player } from '../entities/Player';
 import { fr } from '../i18n/fr';
 import type { LevelDefinition } from './types';
+import type { BossId } from '../systems/bossRules';
 const BOSS_TRIGGER_OFFSET = 28;
 const BOSS_GATE_OFFSET = 10;
 const BOSS_GATE_WIDTH = 20;
@@ -15,6 +16,97 @@ const BOSS_CAMERA_PAN_MS = 900;
 const BOSS_INTRO_MS = 2500;
 
 import { setLogicalCameraScroll, UI_OFFSET_X, UI_OFFSET_Y } from '../ui/hiDpi';
+
+interface BossArenaSetup {
+  refuge?: { widthTiles: number; height: number; top: number; offsetTiles: number };
+}
+
+const BOSS_ARENA_SETUPS: Readonly<Partial<Record<BossId, BossArenaSetup>>> = {
+  blondasse: { refuge: { widthTiles: 2, height: 8, top: 214, offsetTiles: 12 } },
+};
+
+interface ProjectileConfig {
+  texture: string;
+  ratio: number;
+  gravity: number;
+  bounce: number;
+  allowGravity: boolean;
+  expire: number;
+  animated: boolean;
+}
+
+const PROJECTILE_CONFIGS: Readonly<Record<BossProjectileKind, ProjectileConfig>> = {
+  bubble: {
+    texture: 'boss-bubble-0',
+    ratio: 0.82,
+    gravity: 260,
+    bounce: 0.5,
+    allowGravity: true,
+    expire: 4200,
+    animated: true,
+  },
+  exception: {
+    texture: 'boss-exception',
+    ratio: 0.72,
+    gravity: 700,
+    bounce: 0.78,
+    allowGravity: true,
+    expire: 4200,
+    animated: false,
+  },
+  pv: {
+    texture: 'boss-pv',
+    ratio: 0.8,
+    gravity: 0,
+    bounce: 0,
+    allowGravity: false,
+    expire: 6500,
+    animated: false,
+  },
+  postit: {
+    texture: 'boss-postit',
+    ratio: 0.72,
+    gravity: 520,
+    bounce: 0.5,
+    allowGravity: true,
+    expire: 4200,
+    animated: false,
+  },
+  mail: {
+    texture: 'boss-mail',
+    ratio: 0.72,
+    gravity: 620,
+    bounce: 0.68,
+    allowGravity: true,
+    expire: 4200,
+    animated: false,
+  },
+};
+
+interface StrikeConfig {
+  markerColor: number;
+  markerWidth: number;
+  texture: string;
+  gravity: number;
+  velocityY: number;
+}
+
+const STRIKE_CONFIGS: Readonly<Record<BossStrikeKind, StrikeConfig>> = {
+  deadline: {
+    markerColor: UI_COLORS.danger,
+    markerWidth: 18,
+    texture: 'boss-deadline',
+    gravity: 850,
+    velocityY: 90,
+  },
+  packet: {
+    markerColor: UI_COLORS.violet,
+    markerWidth: 12,
+    texture: 'boss-packet',
+    gravity: 1000,
+    velocityY: 120,
+  },
+};
 
 interface PendingStrike {
   x: number;
@@ -78,13 +170,15 @@ export class LevelBossArena {
     if (!bossId || this.host.run().bossDefeated) return;
     this.arenaLeft = this.host.worldW() - VIEW_W;
     this.arenaGroundY = this.host.worldH() - 2 * TILE;
-    if (bossId === 'blondasse') {
-      const refugeWidth = 2 * TILE;
-      const refugeHeight = 8;
-      const refugeTop = 214;
+    const arenaSetup = BOSS_ARENA_SETUPS[bossId];
+    if (arenaSetup?.refuge) {
+      const config = arenaSetup.refuge;
+      const refugeWidth = config.widthTiles * TILE;
+      const refugeHeight = config.height;
+      const refugeTop = config.top;
       const refugeTexture = this.host.ensurePlatformTexture(refugeWidth, refugeHeight);
       const refuge = this.scene.physics.add.staticImage(
-        this.arenaLeft + 12 * TILE + refugeWidth / 2,
+        this.arenaLeft + config.offsetTiles * TILE + refugeWidth / 2,
         refugeTop + refugeHeight / 2,
         refugeTexture,
       );
@@ -474,51 +568,21 @@ export class LevelBossArena {
     vy: number,
   ): void {
     if (!this.bossProjectiles) return;
-    const tex =
-      kind === 'bubble'
-        ? 'boss-bubble-0'
-        : kind === 'exception'
-          ? 'boss-exception'
-          : kind === 'pv'
-            ? 'boss-pv'
-            : kind === 'postit'
-              ? 'boss-postit'
-              : 'boss-mail';
-    const proj = this.bossProjectiles.create(x, y, tex) as Phaser.Physics.Arcade.Image;
+    const config = PROJECTILE_CONFIGS[kind];
+    const proj = this.bossProjectiles.create(x, y, config.texture) as Phaser.Physics.Arcade.Image;
     proj.setDepth(6);
     const body = proj.body as Phaser.Physics.Arcade.Body;
-    const ratio = kind === 'bubble' ? 0.82 : kind === 'pv' ? 0.8 : 0.72;
-    const sizeW = Math.max(6, Math.round(proj.width * ratio));
-    const sizeH = Math.max(6, Math.round(proj.height * ratio));
+    const sizeW = Math.max(6, Math.round(proj.width * config.ratio));
+    const sizeH = Math.max(6, Math.round(proj.height * config.ratio));
     body.setSize(sizeW, sizeH);
-    const gravity =
-      kind === 'pv'
-        ? 0
-        : kind === 'bubble'
-          ? 260
-          : kind === 'exception'
-            ? 700
-            : kind === 'postit'
-              ? 520
-              : 620;
-    const bounce =
-      kind === 'pv'
-        ? 0
-        : kind === 'bubble'
-          ? 0.5
-          : kind === 'exception'
-            ? 0.78
-            : kind === 'postit'
-              ? 0.5
-              : 0.68;
-    body.setAllowGravity(kind !== 'pv');
-    body.setGravityY(gravity);
-    body.setBounce(bounce, bounce);
+    body.setAllowGravity(config.allowGravity);
+    body.setGravityY(config.gravity);
+    body.setBounce(config.bounce, config.bounce);
     body.setVelocity(vx, vy);
     proj
       .setData('kind', kind)
-      .setData('expire', kind === 'pv' ? 6500 : 4200)
-      .setData('animMs', kind === 'bubble' ? Math.floor(Math.random() * 330) : 0)
+      .setData('expire', config.expire)
+      .setData('animMs', config.animated ? Math.floor(Math.random() * 330) : 0)
       .setData('bounces', 0);
   }
 
@@ -528,9 +592,10 @@ export class LevelBossArena {
     const top = Math.max(0, this.host.worldH() - VIEW_H);
     const groundY = this.arenaGroundY;
     const h = Math.max(24, groundY - top);
-    const color = kind === 'deadline' ? UI_COLORS.danger : UI_COLORS.violet;
-    const width = kind === 'deadline' ? 18 : 12;
-    const marker = this.scene.add.rectangle(cx, top + h / 2, width, h, color, 0.22).setDepth(3);
+    const config = STRIKE_CONFIGS[kind];
+    const marker = this.scene.add
+      .rectangle(cx, top + h / 2, config.markerWidth, h, config.markerColor, 0.22)
+      .setDepth(3);
     this.scene.tweens.add({
       targets: marker,
       alpha: 0.07,
@@ -544,15 +609,15 @@ export class LevelBossArena {
   private spawnBossFalling(kind: BossStrikeKind, x: number): void {
     if (!this.bossFalling) return;
     const top = Math.max(0, this.host.worldH() - VIEW_H);
-    const tex = kind === 'deadline' ? 'boss-deadline' : 'boss-packet';
-    const spr = this.bossFalling.create(x, top + 10, tex) as Phaser.Physics.Arcade.Image;
+    const config = STRIKE_CONFIGS[kind];
+    const spr = this.bossFalling.create(x, top + 10, config.texture) as Phaser.Physics.Arcade.Image;
     spr.setDepth(6);
     const body = spr.body as Phaser.Physics.Arcade.Body;
     const sizeW = Math.max(6, Math.round(spr.width * 0.72));
     const sizeH = Math.max(6, Math.round(spr.height * 0.72));
     body.setSize(sizeW, sizeH);
-    body.setGravityY(kind === 'deadline' ? 850 : 1000);
-    body.setVelocityY(kind === 'deadline' ? 90 : 120);
+    body.setGravityY(config.gravity);
+    body.setVelocityY(config.velocityY);
     spr.setData('expire', 3200).setData('kind', kind);
   }
 

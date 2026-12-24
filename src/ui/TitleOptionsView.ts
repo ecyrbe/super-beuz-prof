@@ -3,7 +3,7 @@ import { FONT_SANS } from './theme';
 import Phaser from 'phaser';
 import { RENDER_W, VIEW_H, VIEW_W } from '../config/constants';
 import { fr } from '../i18n/fr';
-import { DIFFICULTIES } from '../systems/difficulty';
+import { DIFFICULTIES, type Difficulty } from '../systems/difficulty';
 import {
   KEY_ACTIONS,
   bindingDisplayLabel,
@@ -32,6 +32,34 @@ const CONTROLS_ROW_FIRST = 44;
 const CONTROLS_ROW_STEP = 14;
 
 export type OptionId = 'difficulty' | 'fullscreen' | 'screenShake' | 'volume' | 'controls' | 'back';
+
+const DIFFICULTY_LABELS: Readonly<Record<Difficulty, string>> = {
+  easy: fr.options.difficultyEasy,
+  standard: fr.options.difficultyStandard,
+  hard: fr.options.difficultyHard,
+};
+
+const DIFFICULTY_HELP: Readonly<Record<Difficulty, string>> = {
+  easy: fr.options.difficultyEasyHelp,
+  standard: fr.options.difficultyStandardHelp,
+  hard: fr.options.difficultyHardHelp,
+};
+
+const OPTION_VALUE_FORMATTERS: Readonly<
+  Partial<Record<OptionId, (context: { scene: Phaser.Scene; save: SaveData }) => string>>
+> = {
+  fullscreen: ({ scene }) => (scene.scale.isFullscreen ? fr.options.on : fr.options.off),
+  screenShake: ({ save }) => (save.settings.screenShake ? fr.options.on : fr.options.off),
+  volume: ({ save }) => `${save.settings.volume} %`,
+  difficulty: ({ save }) => DIFFICULTY_LABELS[save.settings.difficulty],
+};
+
+const OPTION_HELP: Readonly<
+  Partial<Record<OptionId, (difficulty: Difficulty) => string>>
+> = {
+  difficulty: (difficulty) => DIFFICULTY_HELP[difficulty],
+  controls: () => fr.options.controlsHelp,
+};
 export type OptionAction = 'left' | 'right' | 'confirm';
 
 interface OptionRowView {
@@ -74,6 +102,60 @@ export class TitleOptionsView {
   private controlStatus: Phaser.GameObjects.Text | null = null;
   private readonly scene: Phaser.Scene;
   private readonly host: TitleOptionsHost;
+  private readonly optionActions: Readonly<Record<OptionId, (action: OptionAction) => void>> = {
+    fullscreen: () => this.toggleFullscreen(),
+    screenShake: () => {
+      this.host.setSave(
+        updateSettings(this.host.save(), {
+          screenShake: !this.host.save().settings.screenShake,
+        }),
+      );
+      writeSave(this.host.save());
+      this.refreshOptionValues();
+    },
+    volume: (action) => {
+      this.host.setSave(
+        adjustVolume(this.host.save(), action === 'left' ? -VOLUME_STEP : VOLUME_STEP),
+      );
+      writeSave(this.host.save());
+      this.refreshOptionValues();
+    },
+    controls: (action) => {
+      if (action === 'confirm' || action === 'left' || action === 'right') {
+        this.host.onOpenControls();
+      }
+    },
+    difficulty: (action) => {
+      if (action === 'confirm') return;
+      const indexNow = DIFFICULTIES.indexOf(this.host.save().settings.difficulty);
+      const delta = action === 'left' ? -1 : 1;
+      const next = DIFFICULTIES[(indexNow + delta + DIFFICULTIES.length) % DIFFICULTIES.length];
+      this.host.setSave(updateSettings(this.host.save(), { difficulty: next }));
+      writeSave(this.host.save());
+      this.refreshOptionValues();
+      this.selectOption(this.optionsIndex);
+    },
+    back: (action) => {
+      if (action === 'confirm') this.host.onClose();
+    },
+  };
+  private readonly controlActions: Readonly<Record<ControlRowView['id'], () => void>> = {
+    back: () => this.host.onShowOptions(),
+    reset: () => {
+      this.host.setSave(updateSettings(this.host.save(), { keyBindings: {} }));
+      writeSave(this.host.save());
+      this.refreshControlRows();
+      this.setControlStatus(fr.options.keyBindingsResetDone, UI_TEXT_COLORS.sky);
+    },
+    left: () => this.beginKeyCapture('left'),
+    right: () => this.beginKeyCapture('right'),
+    jump: () => this.beginKeyCapture('jump'),
+    down: () => this.beginKeyCapture('down'),
+    run: () => this.beginKeyCapture('run'),
+    shoot: () => this.beginKeyCapture('shoot'),
+    interact: () => this.beginKeyCapture('interact'),
+    pause: () => this.beginKeyCapture('pause'),
+  };
 
   constructor(scene: Phaser.Scene, host: TitleOptionsHost) {
     this.scene = scene;
@@ -314,24 +396,11 @@ export class TitleOptionsView {
   }
 
   refreshOptionValues(): void {
+    const context = { scene: this.scene, save: this.host.save() };
     for (const row of this.optionRows) {
       if (!row.value) continue;
-      if (row.id === 'fullscreen') {
-        row.value.setText(this.scene.scale.isFullscreen ? fr.options.on : fr.options.off);
-      } else if (row.id === 'screenShake') {
-        row.value.setText(this.host.save().settings.screenShake ? fr.options.on : fr.options.off);
-      } else if (row.id === 'volume') {
-        row.value.setText(`${this.host.save().settings.volume} %`);
-      } else if (row.id === 'difficulty') {
-        const d = this.host.save().settings.difficulty;
-        row.value.setText(
-          d === 'easy'
-            ? fr.options.difficultyEasy
-            : d === 'hard'
-              ? fr.options.difficultyHard
-              : fr.options.difficultyStandard,
-        );
-      }
+      const formatter = OPTION_VALUE_FORMATTERS[row.id];
+      if (formatter) row.value.setText(formatter(context));
     }
   }
 
@@ -349,64 +418,15 @@ export class TitleOptionsView {
     });
     const row = this.optionRows[index];
     if (this.optionHelp) {
-      const d = this.host.save().settings.difficulty;
-      this.optionHelp.setText(
-        row.id === 'difficulty'
-          ? d === 'easy'
-            ? fr.options.difficultyEasyHelp
-            : d === 'hard'
-              ? fr.options.difficultyHardHelp
-              : fr.options.difficultyStandardHelp
-          : row.id === 'controls'
-            ? fr.options.controlsHelp
-            : '',
-      );
+      const help = OPTION_HELP[row.id];
+      this.optionHelp.setText(help ? help(this.host.save().settings.difficulty) : '');
     }
   }
 
   applyOptionAction(index: number, action: OptionAction): void {
     const row = this.optionRows[index];
     if (!row) return;
-    switch (row.id) {
-      case 'fullscreen':
-        this.toggleFullscreen();
-        break;
-      case 'screenShake':
-        this.host.setSave(
-          updateSettings(this.host.save(), {
-            screenShake: !this.host.save().settings.screenShake,
-          }),
-        );
-        writeSave(this.host.save());
-        this.refreshOptionValues();
-        break;
-      case 'volume':
-        this.host.setSave(
-          adjustVolume(this.host.save(), action === 'left' ? -VOLUME_STEP : VOLUME_STEP),
-        );
-        writeSave(this.host.save());
-        this.refreshOptionValues();
-        break;
-      case 'controls':
-        if (action === 'confirm' || action === 'left' || action === 'right') {
-          this.host.onOpenControls();
-        }
-        break;
-      case 'difficulty': {
-        if (action === 'confirm') break;
-        const indexNow = DIFFICULTIES.indexOf(this.host.save().settings.difficulty);
-        const delta = action === 'left' ? -1 : 1;
-        const next = DIFFICULTIES[(indexNow + delta + DIFFICULTIES.length) % DIFFICULTIES.length];
-        this.host.setSave(updateSettings(this.host.save(), { difficulty: next }));
-        writeSave(this.host.save());
-        this.refreshOptionValues();
-        this.selectOption(this.optionsIndex);
-        break;
-      }
-      case 'back':
-        if (action === 'confirm') this.host.onClose();
-        break;
-    }
+    this.optionActions[row.id](action);
   }
 
   refreshControlRows(): void {
@@ -443,20 +463,8 @@ export class TitleOptionsView {
 
   applyControlAction(index: number, action: OptionAction): void {
     const row = this.controlRows[index];
-    if (!row) return;
-    if (row.id === 'back') {
-      if (action === 'confirm') this.host.onShowOptions();
-      return;
-    }
-    if (row.id === 'reset') {
-      if (action !== 'confirm') return;
-      this.host.setSave(updateSettings(this.host.save(), { keyBindings: {} }));
-      writeSave(this.host.save());
-      this.refreshControlRows();
-      this.setControlStatus(fr.options.keyBindingsResetDone, UI_TEXT_COLORS.sky);
-      return;
-    }
-    if (action === 'confirm') this.beginKeyCapture(row.id);
+    if (!row || action !== 'confirm') return;
+    this.controlActions[row.id]();
   }
 
   private beginKeyCapture(action: KeyAction): void {

@@ -37,6 +37,26 @@ const POWER_TEXTURE: Readonly<Record<PowerUpItem, string>> = {
   rtt: 'power-rtt',
 };
 
+const POWER_SPEEDS: Readonly<Record<PowerUpItem, number>> = {
+  coffee: 46,
+  note: 46,
+  star: 72,
+  rtt: 46,
+};
+
+type CollectibleVisual = {
+  kind: 'copy' | 'lecture' | 'usb' | 'star' | 'rtt';
+  texture: string;
+};
+
+const COLLECTIBLE_VISUALS: Readonly<Record<string, CollectibleVisual>> = {
+  o: { kind: 'copy', texture: 'collect-copy' },
+  m: { kind: 'lecture', texture: 'collect-lecture' },
+  u: { kind: 'usb', texture: 'item-usb' },
+  s: { kind: 'star', texture: 'power-star' },
+  r: { kind: 'rtt', texture: 'power-rtt' },
+};
+
 export interface BlockMeta {
   col: number;
   row: number;
@@ -98,31 +118,12 @@ export class LevelPickups {
   }
 
   spawnCollectible(char: string, x: number, y: number, key: string, col: number): void {
-    const kind =
-      char === 'o'
-        ? 'copy'
-        : char === 'm'
-          ? 'lecture'
-          : char === 'u'
-            ? 'usb'
-            : char === 's'
-              ? 'star'
-              : 'rtt';
-    const tex =
-      char === 'o'
-        ? 'collect-copy'
-        : char === 'm'
-          ? 'collect-lecture'
-          : char === 'u'
-            ? 'item-usb'
-            : char === 's'
-              ? 'power-star'
-              : 'power-rtt';
-    const item = this.collectGroup.create(x, y, tex) as Phaser.Physics.Arcade.Image;
+    const visual = COLLECTIBLE_VISUALS[char] ?? COLLECTIBLE_VISUALS.r;
+    const item = this.collectGroup.create(x, y, visual.texture) as Phaser.Physics.Arcade.Image;
     const body = item.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false);
     body.setImmovable(true);
-    item.setDepth(5).setData('kind', kind).setData('key', key);
+    item.setDepth(5).setData('kind', visual.kind).setData('key', key);
     this.scene.tweens.add({
       targets: item,
       y: item.y - 2,
@@ -232,7 +233,7 @@ export class LevelPickups {
         }
       }
       item.setData('dir', dir);
-      const speed = kind === 'star' ? 72 : 46;
+      const speed = POWER_SPEEDS[kind];
       body.setVelocityX(dir * speed);
       if (kind === 'star' && body.blocked.down) body.setVelocityY(-255);
       if (item.y > this.host.worldH() + 40) item.destroy();

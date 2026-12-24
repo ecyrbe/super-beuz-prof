@@ -26,6 +26,8 @@ import {
   isPlayableNode,
   nodeStatus,
   stageCount,
+  type CampaignNode,
+  type CampaignNodeStatus,
   type NodeLabelSide,
 } from '../worldmap/campaign';
 import {
@@ -73,24 +75,54 @@ const CITY_SEGMENT_OFFSETS: Readonly<Record<string, readonly [number, number]>> 
   'chateaubriant->bourg': [0, 30],
 };
 
-function cityStatusWord(status: CityStatus): string {
-  switch (status) {
-    case 'completed':
-      return fr.worldmap.statusCompleted;
-    case 'in_progress':
-      return fr.worldmap.statusInProgress;
-    case 'available':
-      return fr.worldmap.statusAvailable;
-    case 'locked':
-      return fr.worldmap.statusLocked;
-  }
-}
+const CITY_STATUS_WORDS: Readonly<Record<CityStatus, string>> = {
+  completed: fr.worldmap.statusCompleted,
+  in_progress: fr.worldmap.statusInProgress,
+  available: fr.worldmap.statusAvailable,
+  locked: fr.worldmap.statusLocked,
+};
 
-function cityStatusColor(status: CityStatus): string {
-  if (status === 'completed') return UI_TEXT_COLORS.success;
-  if (status === 'locked') return UI_TEXT_COLORS.muted;
-  return UI_TEXT_COLORS.gold;
-}
+const CITY_STATUS_COLORS: Readonly<Record<CityStatus, string>> = {
+  completed: UI_TEXT_COLORS.success,
+  in_progress: UI_TEXT_COLORS.gold,
+  available: UI_TEXT_COLORS.gold,
+  locked: UI_TEXT_COLORS.muted,
+};
+
+const NODE_STATUS_WORDS: Readonly<Record<CampaignNodeStatus, string>> = {
+  completed: fr.worldmap.statusCompleted,
+  available: fr.worldmap.statusAvailable,
+  locked: fr.worldmap.statusLocked,
+};
+
+const NODE_STATUS_LABELS: Readonly<Record<'start' | CampaignNodeStatus, string>> = {
+  start: fr.worldmap.statusStart,
+  completed: fr.worldmap.statusCompleted,
+  available: fr.worldmap.statusAvailable,
+  locked: fr.worldmap.statusLocked,
+};
+
+const NODE_STATUS_COLORS: Readonly<Record<'start' | CampaignNodeStatus, string>> = {
+  start: UI_TEXT_COLORS.gold,
+  completed: UI_TEXT_COLORS.success,
+  available: UI_TEXT_COLORS.gold,
+  locked: UI_TEXT_COLORS.muted,
+};
+
+const NODE_BADGES: Readonly<
+  Record<CampaignNode['kind'], (node: CampaignNode, status: CampaignNodeStatus) => string>
+> = {
+  start: () => fr.worldmap.startBadge,
+  ending: () => fr.worldmap.endingBadge,
+  boss: (node, status) => {
+    if (status === 'completed') {
+      const boss = CHARACTERS.find((entry) => entry.id === node.boss);
+      return `${fr.worldmap.bossBadge} · ${boss?.shortName ?? node.boss ?? ''}`;
+    }
+    return fr.worldmap.bossBadge;
+  },
+  stage: (node) => `${fr.worldmap.stageBadge} ${node.stageNumber ?? ''}`,
+};
 
 interface MapKeys {
   left: Phaser.Input.Keyboard.Key[];
@@ -544,16 +576,12 @@ export class WorldMapScene extends Phaser.Scene {
       this.hud.setRecordsVisible(false);
       this.hud.setRecords('');
       this.hud.setBadge(fr.worldmap.cityBadge);
-      this.hud.setStatus(cityStatusWord(status), cityStatusColor(status));
+      this.hud.setStatus(CITY_STATUS_WORDS[status], CITY_STATUS_COLORS[status]);
       this.hud.setInfo(info.name, info.desc, UI_TEXT_COLORS.cream);
       const lines = cityActs(city).map(({ node, globalIndex }) => {
         const st = nodeStatus(globalIndex, CAMPAIGN_NODES, completed);
         const label = nodeText(node.id).label;
-        let word: string;
-        if (node.kind === 'start') word = fr.worldmap.startBadge;
-        else if (st === 'completed') word = fr.worldmap.statusCompleted;
-        else if (st === 'available') word = fr.worldmap.statusAvailable;
-        else word = fr.worldmap.statusLocked;
+        const word = node.kind === 'start' ? fr.worldmap.startBadge : NODE_STATUS_WORDS[st];
         return `${label} — ${word}`;
       });
       this.hud.setInfoActs(lines);
@@ -593,30 +621,9 @@ ${fr.worldmap.bestScoreLabel} : ${formatStageScore(record?.bestScore)}`,
       this.hud.setRecords('');
     }
 
-    let badgeText: string;
-    if (node.kind === 'start') badgeText = fr.worldmap.startBadge;
-    else if (node.kind === 'ending') badgeText = fr.worldmap.endingBadge;
-    else if (node.kind === 'boss') {
-      if (status === 'completed') {
-        const boss = CHARACTERS.find((c) => c.id === node.boss);
-        badgeText = `${fr.worldmap.bossBadge} · ${boss?.shortName ?? node.boss ?? ''}`;
-      } else {
-        badgeText = fr.worldmap.bossBadge;
-      }
-    } else {
-      badgeText = `${fr.worldmap.stageBadge} ${node.stageNumber ?? ''}`;
-    }
-    this.hud.setBadge(badgeText);
-
-    if (node.kind === 'start') {
-      this.hud.setStatus(fr.worldmap.statusStart, UI_TEXT_COLORS.gold);
-    } else if (status === 'completed') {
-      this.hud.setStatus(fr.worldmap.statusCompleted, UI_TEXT_COLORS.success);
-    } else if (status === 'available') {
-      this.hud.setStatus(fr.worldmap.statusAvailable, UI_TEXT_COLORS.gold);
-    } else {
-      this.hud.setStatus(fr.worldmap.statusLocked, UI_TEXT_COLORS.muted);
-    }
+    this.hud.setBadge(NODE_BADGES[node.kind](node, status));
+    const statusKey = node.kind === 'start' ? 'start' : status;
+    this.hud.setStatus(NODE_STATUS_LABELS[statusKey], NODE_STATUS_COLORS[statusKey]);
 
     if (status === 'locked') {
       const prevInfo = nodeText(CAMPAIGN_NODES[act.globalIndex - 1].id);

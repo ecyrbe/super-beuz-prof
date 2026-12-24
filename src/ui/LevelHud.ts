@@ -13,6 +13,12 @@ import type { Difficulty, PowerLoadout } from '../systems/difficulty';
 import type { PowerState } from '../systems/levelRules';
 import { drawPixelPanel } from './panels';
 
+const POWER_COLORS: Readonly<Record<PowerState, string>> = {
+  normal: UI_TEXT_COLORS.cream,
+  super: UI_TEXT_COLORS.gold,
+  notes: UI_TEXT_COLORS.pinkPower,
+};
+
 
 export interface LevelHudRun {
   copies: number;
@@ -207,12 +213,12 @@ export class LevelHud {
       run.character === 'beuz' ? fr.levels.hud.powerSuper : `Super ${shortName}`;
     const normalLabel =
       run.character === 'beuz' ? fr.levels.hud.powerNormal : shortName;
-    let powerLabel: string =
-      power === 'notes'
-        ? fr.levels.hud.powerNotes
-        : power === 'super'
-          ? superLabel
-          : normalLabel;
+    const labels: Readonly<Record<PowerState, string>> = {
+      normal: normalLabel,
+      super: superLabel,
+      notes: fr.levels.hud.powerNotes,
+    };
+    let powerLabel = labels[power];
     if (run.difficulty === 'easy') {
       if (power === 'notes' && run.loadout.note > 1) {
         powerLabel = `${powerLabel} x${run.loadout.note}`;
@@ -220,9 +226,7 @@ export class LevelHud {
         powerLabel = `${powerLabel} x${run.loadout.grow}`;
       }
     }
-    this.powerText
-      .setText(powerLabel)
-      .setColor(power === 'normal' ? UI_TEXT_COLORS.cream : power === 'super' ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.pinkPower);
+    this.powerText.setText(powerLabel).setColor(POWER_COLORS[power]);
     const secs = Math.max(0, Math.ceil(timeLeftMs / 1000));
     this.timerText
       .setText(`${fr.levels.hud.time} ${String(secs).padStart(3, '0')}`)

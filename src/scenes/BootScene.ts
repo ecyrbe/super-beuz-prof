@@ -1,4 +1,4 @@
-import { SCENE_KEYS } from '../config/sceneKeys';
+import { SCENE_KEYS, type SceneKey } from '../config/sceneKeys';
 import Phaser from 'phaser';
 import weddingPhotoUrl from '../assets/wedding-scene-photo.png';
 import { registerAnimations } from '../art/animations';
@@ -12,7 +12,17 @@ import { generateTitleTextures } from '../art/titleArt';
 import { getCutscene } from '../cutscenes';
 import { fr } from '../i18n/fr';
 import { parsePlaytestTarget } from '../ui/playtest';
-import { parseRouteHash } from '../ui/routes';
+import { parseRouteHash, type AppRoute } from '../ui/routes';
+
+const ROUTE_SCENES: Readonly<Record<AppRoute, SceneKey>> = {
+  menu: SCENE_KEYS.title,
+  slots: SCENE_KEYS.saveSlots,
+  map: SCENE_KEYS.worldMap,
+  trophies: SCENE_KEYS.trophyRoom,
+  cutscenes: SCENE_KEYS.cinematics,
+  options: SCENE_KEYS.title,
+  credits: SCENE_KEYS.title,
+};
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -58,11 +68,7 @@ export class BootScene extends Phaser.Scene {
         this.scene.start(SCENE_KEYS.cutsceneReview);
       } else {
         const route = parseRouteHash(window.location.hash);
-        if (route === 'slots') this.scene.start(SCENE_KEYS.saveSlots);
-        else if (route === 'map') this.scene.start(SCENE_KEYS.worldMap);
-        else if (route === 'trophies') this.scene.start(SCENE_KEYS.trophyRoom);
-        else if (route === 'cutscenes') this.scene.start(SCENE_KEYS.cinematics);
-        else this.scene.start(SCENE_KEYS.title);
+        this.scene.start(ROUTE_SCENES[route]);
       }
     })();
   }

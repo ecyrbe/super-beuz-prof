@@ -3,20 +3,63 @@ import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
 import { RENDER_SCALE } from '../ui/hiDpi';
 import { buildTitleLogo } from '../ui/titleLogo';
-import { CAMPAIGN_NODES, nodeStatus, type NodeLabelSide } from './campaign';
+import {
+  CAMPAIGN_NODES,
+  nodeStatus,
+  type CampaignNodeStatus,
+  type NodeLabelSide,
+} from './campaign';
 import { CITIES, cityActs, cityStatus } from './cities';
 import { cityText, nodeText } from './mapText';
 
 
-function labelOffset(
-  side: NodeLabelSide,
-  dist: number,
-): { x: number; y: number; ox: number; oy: number } {
-  if (side === 'below') return { x: 0, y: dist, ox: 0.5, oy: 0 };
-  if (side === 'above') return { x: 0, y: -dist, ox: 0.5, oy: 1 };
-  if (side === 'left') return { x: -dist, y: 0, ox: 1, oy: 0.5 };
-  return { x: dist, y: 0, ox: 0, oy: 0.5 };
-}
+const LABEL_OFFSETS: Readonly<
+  Record<NodeLabelSide, (dist: number) => { x: number; y: number; ox: number; oy: number }>
+> = {
+  below: (dist) => ({ x: 0, y: dist, ox: 0.5, oy: 0 }),
+  above: (dist) => ({ x: 0, y: -dist, ox: 0.5, oy: 1 }),
+  left: (dist) => ({ x: -dist, y: 0, ox: 1, oy: 0.5 }),
+  right: (dist) => ({ x: dist, y: 0, ox: 0, oy: 0.5 }),
+};
+
+const CITY_LABEL_POSITIONS: Readonly<
+  Record<NodeLabelSide, (bounds: { width: number; height: number }, dist: number) => { x: number; y: number }>
+> = {
+  below: (bounds, dist) => ({ x: 0, y: dist + bounds.height / 2 }),
+  above: (bounds, dist) => ({ x: 0, y: -dist - bounds.height / 2 }),
+  left: (bounds, dist) => ({ x: -dist - bounds.width / 2, y: 0 }),
+  right: (bounds, dist) => ({ x: dist + bounds.width / 2, y: 0 }),
+};
+
+const STAGE_RING_COLORS = [
+  UI_COLORS.blue,
+  UI_COLORS.orangeDeep,
+  UI_COLORS.teal,
+  UI_COLORS.green,
+  UI_COLORS.pink,
+  UI_COLORS.violet,
+] as const;
+
+const NODE_KIND_RINGS: Readonly<Partial<Record<'boss' | 'start' | 'ending', number>>> = {
+  boss: UI_COLORS.crimson,
+  start: UI_COLORS.gold,
+  ending: UI_COLORS.gold,
+};
+
+const STATUS_FILLS: Readonly<Record<CampaignNodeStatus, number>> = {
+  completed: UI_COLORS.gold,
+  available: UI_COLORS.ice,
+  locked: UI_COLORS.greyPurple,
+};
+
+const ACT_LABEL_STYLES: Readonly<
+  Record<'selected' | CampaignNodeStatus, { color: string; stroke: string; width: number }>
+> = {
+  selected: { color: UI_TEXT_COLORS.yellowBright, stroke: UI_TEXT_COLORS.outline, width: 2.5 },
+  completed: { color: UI_TEXT_COLORS.outline, stroke: UI_TEXT_COLORS.paper, width: 2 },
+  available: { color: UI_TEXT_COLORS.outline, stroke: UI_TEXT_COLORS.paper, width: 2 },
+  locked: { color: UI_TEXT_COLORS.markerGrey, stroke: UI_TEXT_COLORS.paper, width: 2 },
+};
 
 export interface MapMarkerView {
   kind: 'city' | 'act';
@@ -105,23 +148,11 @@ export class MapMarkers {
         tweenSink: labelTweens,
         colorOffset: item.index * 3,
       });
-      const bounds = titleLogo.getBounds();
-      const dist = 8;
-      let lx = 0;
-      let ly = 0;
-      if (item.labelSide === 'below') {
-        ly = dist + bounds.height / 2;
-      } else if (item.labelSide === 'above') {
-        ly = -dist - bounds.height / 2;
-      } else if (item.labelSide === 'left') {
-        lx = -dist - bounds.width / 2;
-      } else {
-        lx = dist + bounds.width / 2;
-      }
-      titleLogo.setPosition(Math.round(lx), Math.round(ly));
+      const pos = CITY_LABEL_POSITIONS[item.labelSide](titleLogo.getBounds(), 8);
+      titleLogo.setPosition(Math.round(pos.x), Math.round(pos.y));
       container.add(titleLogo);
     } else {
-      const offset = labelOffset(item.labelSide, 10);
+      const offset = LABEL_OFFSETS[item.labelSide](10);
       const city = CITIES[this.host.selectedCityIndex()];
       const actId = city.acts[item.index] ?? '';
       label = scene.add
@@ -220,19 +251,13 @@ export class MapMarkers {
     const selected =
       this.host.mode() === 'city' && view.index === this.host.selectedActIndex();
 
-    const stageRings = [UI_COLORS.blue, UI_COLORS.orangeDeep, UI_COLORS.teal, UI_COLORS.green, UI_COLORS.pink, UI_COLORS.violet];
+    const kindRing =
+      node.kind === 'boss' || node.kind === 'start' || node.kind === 'ending'
+        ? NODE_KIND_RINGS[node.kind]
+        : undefined;
     const ring =
-      node.kind === 'boss'
-        ? UI_COLORS.crimson
-        : node.kind === 'start' || node.kind === 'ending'
-          ? UI_COLORS.gold
-          : stageRings[(node.stageNumber ?? 1) % stageRings.length];
-    const fill =
-      status === 'completed'
-        ? UI_COLORS.gold
-        : status === 'available'
-          ? UI_COLORS.ice
-          : UI_COLORS.greyPurple;
+      kindRing ?? STAGE_RING_COLORS[(node.stageNumber ?? 1) % STAGE_RING_COLORS.length];
+    const fill = STATUS_FILLS[status];
     g.fillStyle(UI_COLORS.deepPurple, 0.34);
     g.fillCircle(0.9, 1.7, 10);
     g.fillStyle(ring, 1);
@@ -276,13 +301,8 @@ export class MapMarkers {
     }
 
     if (view.label) {
-      if (selected) {
-        view.label.setColor(UI_TEXT_COLORS.yellowBright).setStroke(UI_TEXT_COLORS.outline, 2.5);
-      } else if (status === 'locked') {
-        view.label.setColor(UI_TEXT_COLORS.markerGrey).setStroke(UI_TEXT_COLORS.paper, 2);
-      } else {
-        view.label.setColor(UI_TEXT_COLORS.outline).setStroke(UI_TEXT_COLORS.paper, 2);
-      }
+      const style = ACT_LABEL_STYLES[selected ? 'selected' : status];
+      view.label.setColor(style.color).setStroke(style.stroke, style.width);
     }
 
     if (status === 'available' && !selected) {

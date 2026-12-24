@@ -73,15 +73,12 @@ function orderLabel(order: number): string {
   return `N°${String(order).padStart(2, '0')}`;
 }
 
-function badgeWidth(kind: CinematicKind): number {
-  return kind === 'opening' || kind === 'ending' ? 28 : 21;
-}
-
-function badgeColor(kind: CinematicKind): string {
-  if (kind === 'intro') return UI_TEXT_COLORS.aqua;
-  if (kind === 'outro') return UI_TEXT_COLORS.pinkOutro;
-  return UI_TEXT_COLORS.gold;
-}
+const BADGE_STYLES: Readonly<Record<CinematicKind, { width: number; color: string }>> = {
+  opening: { width: 28, color: UI_TEXT_COLORS.gold },
+  ending: { width: 28, color: UI_TEXT_COLORS.gold },
+  intro: { width: 21, color: UI_TEXT_COLORS.aqua },
+  outro: { width: 21, color: UI_TEXT_COLORS.pinkOutro },
+};
 
 export class CinematicsScene extends Phaser.Scene {
   private save!: SaveData;
@@ -341,11 +338,11 @@ export class CinematicsScene extends Phaser.Scene {
       .setShadow(1, 1, UI_TEXT_COLORS.dark, 0, true, true);
 
     const badge = this.add
-      .text(PLATE_RIGHT - badgeWidth(entry.kind) / 2, PLATE_Y + PLATE_H / 2, entry.badge, {
+      .text(PLATE_RIGHT - BADGE_STYLES[entry.kind].width / 2, PLATE_Y + PLATE_H / 2, entry.badge, {
         fontFamily: TITLE_LOGO_FONT,
         fontSize: '5.4px',
         fontStyle: 'bold',
-        color: badgeColor(entry.kind),
+        color: BADGE_STYLES[entry.kind].color,
         stroke: TITLE_LOGO_OUTLINE,
         strokeThickness: 1.2,
         padding: { x: 1, y: 0 },
@@ -489,7 +486,7 @@ export class CinematicsScene extends Phaser.Scene {
     o.fillStyle(UI_COLORS.panel, 0.86);
     o.fillRoundedRect(7, PLATE_Y, NUMBER_PLATE_W, PLATE_H, 2.2);
     if (unlocked) {
-      const bw = badgeWidth(view.entry.kind);
+      const bw = BADGE_STYLES[view.entry.kind].width;
       o.fillStyle(UI_COLORS.panel, 0.86);
       o.fillRoundedRect(PLATE_RIGHT - bw, PLATE_Y, bw, PLATE_H, 2.2);
     }
