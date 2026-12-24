@@ -8,17 +8,15 @@ Le jour de son mariage, le professeur Beuz voit La Blondasse débarquer à la ma
 
 ## Aperçu
 
-| Écran-titre | Carte de la campagne |
+| Écran-titre | Choisir une partie |
 | :---: | :---: |
-| [![Écran-titre de Super Beuz Prof](docs/screenshots/title.png)](docs/screenshots/title.png) | [![Carte de la campagne](docs/screenshots/map.png)](docs/screenshots/map.png) |
-| **Gameplay** | **Cinématique d'ouverture** |
-| [![Gameplay dans le niveau Autoroute](docs/screenshots/gameplay.png)](docs/screenshots/gameplay.png) | [![Cinématique d'ouverture à la mairie](docs/screenshots/cutscene.png)](docs/screenshots/cutscene.png) |
-| **Cartes de héros** | **Cinématiques** |
-| [![Collection de cartes de héros](docs/screenshots/trophy-room.png)](docs/screenshots/trophy-room.png) | [![Galerie de cartes de cinématiques](docs/screenshots/cinematics.png)](docs/screenshots/cinematics.png) |
-
-<p align="center">
-  <a href="docs/screenshots/credits.png"><img src="docs/screenshots/credits.png" alt="Écran des crédits" width="720"></a>
-</p>
+| [![Écran-titre de Super Beuz Prof](docs/screenshots/title.png)](docs/screenshots/title.png) | [![Écran de choix des six emplacements de sauvegarde](docs/screenshots/save-slots.png)](docs/screenshots/save-slots.png) |
+| **Carte de la campagne** | **Gameplay** |
+| [![Carte de la campagne](docs/screenshots/map.png)](docs/screenshots/map.png) | [![Gameplay dans le niveau Autoroute](docs/screenshots/gameplay.png)](docs/screenshots/gameplay.png) |
+| **Cinématique d'ouverture** | **Cartes de héros** |
+| [![Cinématique d'ouverture à la mairie](docs/screenshots/cutscene.png)](docs/screenshots/cutscene.png) | [![Collection de cartes de héros](docs/screenshots/trophy-room.png)](docs/screenshots/trophy-room.png) |
+| **Cinématiques** | **Crédits** |
+| [![Galerie de cartes de cinématiques](docs/screenshots/cinematics.png)](docs/screenshots/cinematics.png) | [![Écran des crédits](docs/screenshots/credits.png)](docs/screenshots/credits.png) |
 
 ## Le jeu
 
@@ -39,7 +37,7 @@ Le jour de son mariage, le professeur Beuz voit La Blondasse débarquer à la ma
 - **Difficultés** : Facile, Standard et Difficile, avec conservation des vies et pouvoirs entre les niveaux.
 - **Records** : meilleur temps, nombre de copies et meilleur score enregistrés pour chaque niveau.
 - **Galerie de cinématiques** : chaque scène vue est débloquée dans une collection de cartes paysage, avec un **Mode film** pour enchaîner toutes les scènes débloquées dans l'ordre.
-- **Sauvegarde locale** automatique via `localStorage`.
+- **6 emplacements de sauvegarde locale** via `localStorage` : nom personnalisé, aperçu du prochain niveau à terminer, renommage (clic sur le nom ou `F2`) et suppression avec confirmation.
 - **Interface et dialogues 100 % en français**, avec tutoiement dans toutes les cinématiques.
 
 ## Commandes
@@ -92,6 +90,7 @@ Les menus principaux utilisent des routes par ancre, conservées au rechargement
 | URL | Écran |
 | --- | --- |
 | `/#menu` | Menu principal |
+| `/#slots` | Choix de la partie / des emplacements de sauvegarde |
 | `/#map` | Carte de la campagne |
 | `/#trophies` | Cartes de héros |
 | `/#cutscenes` | Galerie de cinématiques |

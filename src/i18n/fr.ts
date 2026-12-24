@@ -182,7 +182,7 @@ export const fr = {
     cityZoomLabel: 'Zoom ville',
     lockedHint: 'Terminez d’abord : ',
     bossMysteryDesc: 'Un boss mystérieux garde ce niveau. Bats-le pour découvrir qui se cache derrière !',
-    navHintOverview: '←→↑↓ Choisir  ·  Entrée Entrer  ·  Échap Titre',
+    navHintOverview: '←→↑↓ Choisir  ·  Entrée Entrer  ·  Échap Parties',
     navHintCity: '←→↑↓ Choisir  ·  Entrée Jouer  ·  Échap France',
     cities: {
       bourg: {
