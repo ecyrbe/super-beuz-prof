@@ -5,7 +5,7 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
 ## Audit snapshot
 
 - 74 source files (~24.2k lines), 23 test files (182 tests).
-- Largest files: `LevelScene.ts` (~1.4k lines), `backdrops.ts` (~0.15k) + outdoor/interior split modules, `TitleScene.ts` (~1.4k),
+- Largest files: `LevelScene.ts` (~1.4k lines), `backdrops.ts` (~0.15k) + outdoor/interior split modules, `TitleScene.ts` (~0.6k),
   `WorldMapScene.ts` (~0.8k), `levels/kinds.ts` (~1.1k).
 - Strict TypeScript is enabled (`strict`, `noUnusedLocals`, `noUnusedParameters`,
   `noFallthroughCasesInSwitch`). No lint/format script exists.
@@ -46,8 +46,13 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
   - [x] Extract shared canvas primitives (`rect`, `pixelCircle`, `pixelText`, `mulberry32`) into
     `src/art/canvasPrimitives.ts`; backdrops, cutscene and title art import them.
   - [x] Share `roundedRectPath` via `canvasPrimitives.ts` (used by preview thumbnails).
-- [ ] **5. Break up `TitleScene.ts`.** Extract options overlay, keyboard-binding overlay, credits
-  scroller, and decoration/lineup builders into view classes; share overlay teardown/arcade text.
+- [x] **5. Break up `TitleScene.ts`.**
+  - [x] Extract backdrop/petals/logo/flying Gri/lineup + intro animation into `src/ui/TitleStageView.ts`.
+  - [x] Extract credits content, mask and scroll into `src/ui/TitleCreditsView.ts`.
+  - [x] Extract options overlay + state/actions into `src/ui/TitleOptionsView.ts`.
+  - [x] Extract keyboard-binding overlay, capture listener, conflicts, reset and back flow
+    into `src/ui/TitleOptionsView.ts`.
+  - [x] Share overlay disposal and arcade text styling via `src/ui/titleViewHelpers.ts`.
 
 ## P2 — Medium value
 
