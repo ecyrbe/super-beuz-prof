@@ -5,7 +5,7 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
 ## Audit snapshot
 
 - 74 source files (~24.2k lines), 23 test files (182 tests).
-- Largest files: `LevelScene.ts` (~2.8k lines), `backdrops.ts` (~1.6k), `TitleScene.ts` (~1.4k),
+- Largest files: `LevelScene.ts` (~1.4k lines), `backdrops.ts` (~1.6k), `TitleScene.ts` (~1.4k),
   `WorldMapScene.ts` (~0.8k), `levels/kinds.ts` (~1.1k).
 - Strict TypeScript is enabled (`strict`, `noUnusedLocals`, `noUnusedParameters`,
   `noFallthroughCasesInSwitch`). No lint/format script exists.
@@ -13,15 +13,18 @@ Behavior-preserving refactors only. Run `npm run typecheck`, `npm test`, and `np
 
 ## P1 — High value
 
-- [~] **1. Split `LevelScene.ts` into collaborators.** Keep `LevelScene` as orchestrator.
+- [x] **1. Split `LevelScene.ts` into collaborators.** Keep `LevelScene` as orchestrator.
   - [x] Extract top-bar HUD, boss HUD, prompt and toast into `src/ui/LevelHud.ts`.
   - [x] Extract mechanisms/platform carrying into `src/levels/LevelMechanisms.ts`
     (moving/elevator/rotating platforms, support/carry, platform textures, mechanism clock).
   - [x] Extract vehicle mode into `src/levels/LevelVehicle.ts`
     (traffic/rockets/turning/boost presentation, enter/exit transitions, vehicle prompt).
-  - [ ] Extract boss arena/combat/hazards.
-  - [ ] Extract blocks/collectibles/power-ups.
-  - [ ] Move level banner / new-record banner presentation into HUD or a banner view.
+  - [x] Extract boss arena, combat, gates/intro, projectiles, strikes, minions and hazards into
+    `src/levels/LevelBossArena.ts`.
+  - [x] Extract blocks, collectibles, power-ups and note shots into `src/levels/LevelPickups.ts`
+    (groups, block maps, shooting cooldown, breaking/bumping, collectible/power-up rewards,
+    boss power-up spawning/cleanup).
+  - [x] Extract stage banner, new-record banner and confetti into `src/ui/LevelBanners.ts`.
 - [x] **2. Extract WorldMap scene concerns.**
   - [x] Extract pure route/walker path geometry into `src/worldmap/mapPaths.ts` (+ `tests/mapPaths.test.ts`).
   - [x] Extract animated wave drawing into `src/worldmap/mapWaves.ts`.

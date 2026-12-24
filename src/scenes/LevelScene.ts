@@ -1,19 +1,14 @@
 import Phaser from 'phaser';
 import { SHARED_TILES, levelTileKey } from '../art/levelTiles';
-import { CHARACTERS } from '../art/sprites';
 import { TITLE_TEXTURES } from '../art/titleArt';
-import { PLAYER_TUNING, TILE, VIEW_H, VIEW_W } from '../config/constants';
+import { PLAYER_TUNING, TILE, VIEW_H } from '../config/constants';
 import { getCutscene, outroCutsceneId } from '../cutscenes';
-import {
-  Boss,
-  type BossHost,
-  type BossProjectileKind,
-  type BossStrikeKind,
-} from '../entities/Boss';
 import { Enemy, type EnemyKind } from '../entities/Enemy';
 import { Player, type PlayerInput } from '../entities/Player';
 import { fr } from '../i18n/fr';
+import { LevelBossArena } from '../levels/LevelBossArena';
 import { LevelMechanisms } from '../levels/LevelMechanisms';
+import { LevelPickups } from '../levels/LevelPickups';
 import { LevelVehicle } from '../levels/LevelVehicle';
 import { levelCollectibleTotal } from '../levels/collectibles';
 import { getLevel } from '../levels/stages';
@@ -25,26 +20,15 @@ import type {
 import { BOSS_DEFS, type BossId } from '../systems/bossRules';
 import {
   SCORE,
-  blockContent,
   gatheredCopies,
-  type BlockContent,
   type PowerState,
-  type PowerUpItem,
 } from '../systems/levelRules';
 import { isEnemyStompContact } from '../systems/enemyStomp';
-import {
-  actionKeyCodes,
-  bindingSummaryLabel,
-  type KeyAction,
-} from '../systems/keyBindings';
+import { actionKeyCodes, type KeyAction } from '../systems/keyBindings';
 import {
   applyDamage,
-  applyGrowPickup,
-  applyNotePickup,
   carriedStartLives,
-  collectibleThreshold,
   createLoadout,
-  isHardRewardDowngraded,
   type Difficulty,
   type PowerLoadout,
 } from '../systems/difficulty';
@@ -60,8 +44,8 @@ import {
   type CarryOver,
 } from '../systems/SaveSystem';
 import type { PlayableCharacterId } from '../systems/roster';
+import { LevelBanners } from '../ui/LevelBanners';
 import { LevelHud } from '../ui/LevelHud';
-import { drawPixelPanel } from '../ui/panels';
 import {
   CAMERA_SCROLL_X,
   CAMERA_SCROLL_Y,
@@ -70,11 +54,7 @@ import {
   UI_OFFSET_Y,
   setLogicalCameraScroll,
 } from '../ui/hiDpi';
-import { CAMPAIGN_NODES } from '../worldmap/campaign';
-import { formatStageCopies, formatStageScore, formatStageTime } from '../worldmap/records';
 import { buildTitleLogo } from '../ui/titleLogo';
-
-const FONT_SANS = 'Verdana, Geneva, sans-serif';
 
 type RoomKind = 'main' | number;
 
@@ -91,20 +71,6 @@ interface ComputerSlot {
   subIndex: number;
   cx: number;
   bottomY: number;
-}
-
-interface BlockMeta {
-  col: number;
-  row: number;
-  content: BlockContent | null;
-  fragile?: boolean;
-}
-
-interface PendingStrike {
-  x: number;
-  at: number;
-  kind: BossStrikeKind;
-  marker: Phaser.GameObjects.Rectangle;
 }
 
 interface ShooterRuntime {
@@ -153,34 +119,10 @@ interface Keys {
 const SOLID_CHARS = new Set(['#', '=', '?', 'C', 'N', 'S', 'R', 'B', 'D', 'w', '1', '2', 'X']);
 const BLOCK_CHARS = new Set(['?', 'C', 'N', 'S', 'R', 'B', 'D']);
 const HURT_INVULN_MS = 1500;
-const STAR_MS = 8000;
-const NOTE_SPEED = 240;
-const NOTE_BOUNCE = 240;
-const NOTE_LIFETIME_MS = 1800;
-const SHOOT_COOLDOWN_MS = 240;
-const BOSS_TRIGGER_OFFSET = 28;
 const BOSS_RESPAWN_OFFSET = 30;
-const BOSS_GATE_OFFSET = 10;
-const BOSS_GATE_WIDTH = 20;
-const BOSS_GATE_HEIGHT = VIEW_H - TILE;
-const BOSS_CAMERA_PAN_MS = 900;
-const BOSS_INTRO_MS = 2500;
 const GOAL_FLAG_W = 132;
 const GOAL_FLAG_H = 46;
 const ENEMY_CHAR: Readonly<Record<string, EnemyKind>> = { e: 'bug', t: 'troll', p: 'popup' };
-const POWER_BY_CONTENT: Readonly<Record<Exclude<BlockContent, '?'>, PowerUpItem>> = {
-  C: 'coffee',
-  N: 'note',
-  S: 'star',
-  R: 'rtt',
-};
-const POWER_TEXTURE: Readonly<Record<PowerUpItem, string>> = {
-  coffee: 'power-coffee',
-  note: 'power-note',
-  star: 'power-star',
-  rtt: 'power-rtt',
-};
-
 let activeRun: RunState | null = null;
 
 function carryLoadout(
@@ -249,47 +191,30 @@ export class LevelScene extends Phaser.Scene {
   private solids!: Phaser.Physics.Arcade.StaticGroup;
   private hazards!: Phaser.Physics.Arcade.StaticGroup;
   private enemiesGroup!: Phaser.Physics.Arcade.Group;
-  private collectGroup!: Phaser.Physics.Arcade.Group;
-  private powerups!: Phaser.Physics.Arcade.Group;
-  private noteGroup!: Phaser.Physics.Arcade.Group;
   private mechanisms!: LevelMechanisms;
+  private pickups!: LevelPickups;
   private shooterGroup!: Phaser.Physics.Arcade.Group;
   private shooterProjectileGroup!: Phaser.Physics.Arcade.Group;
   private trafficGroup!: Phaser.Physics.Arcade.StaticGroup;
   private shooterRuntimes: ShooterRuntime[] = [];
   private vehicle!: LevelVehicle;
   private enemies: Enemy[] = [];
-  private blocks = new Map<string, Phaser.Physics.Arcade.Image>();
-  private blockMeta = new Map<string, BlockMeta>();
   private computers: ComputerSlot[] = [];
   private goal: { x: number; topY: number; bottomY: number } | null = null;
   private goalFlag: Phaser.GameObjects.Container | null = null;
   private goalSequence = false;
 
-  private boss: Boss | null = null;
-  private arenaLeft = 0;
-  private arenaGroundY = 0;
-  private bossWall: Phaser.GameObjects.Rectangle | null = null;
-  private bossGate: Phaser.GameObjects.Container | null = null;
-  private bossTitle: Phaser.GameObjects.Container | null = null;
-  private bossIntroActive = false;
-  private bossProjectiles: Phaser.Physics.Arcade.Group | null = null;
-  private bossFalling: Phaser.Physics.Arcade.Group | null = null;
-  private bossStrikes: PendingStrike[] = [];
-  private bossFightActive = false;
-  private bossReached = false;
+  private bossArena!: LevelBossArena;
   private bossOutroPending = false;
   private bossOutroTimer: Phaser.Time.TimerEvent | null = null;
-  private bossContactGraceMs = 0;
 
-  private shootCooldownMs = 0;
   private pauseGuardMs = 0;
   private transitioning = false;
   private dying = false;
   private deathFx: Phaser.GameObjects.Container | null = null;
   private stageComplete = false;
-  private recordBanner: Phaser.GameObjects.Container | null = null;
   private hud!: LevelHud;
+  private banners!: LevelBanners;
 
   constructor() {
     super('LevelScene');
@@ -308,28 +233,13 @@ export class LevelScene extends Phaser.Scene {
     this.dying = false;
     this.deathFx = null;
     this.stageComplete = false;
-    this.recordBanner = null;
     this.enemies = [];
-    this.blocks = new Map();
-    this.blockMeta = new Map();
     this.computers = [];
     this.goal = null;
     this.goalFlag = null;
     this.goalSequence = false;
-    this.boss = null;
-    this.bossWall = null;
-    this.bossGate = null;
-    this.bossTitle = null;
-    this.bossIntroActive = false;
-    this.bossProjectiles = null;
-    this.bossFalling = null;
-    this.bossStrikes = [];
-    this.bossFightActive = false;
-    this.bossReached = false;
     this.bossOutroPending = false;
     this.bossOutroTimer = null;
-    this.bossContactGraceMs = 0;
-    this.shootCooldownMs = 0;
     this.pauseGuardMs = 0;
     this.shooterRuntimes = [];
 
@@ -392,9 +302,25 @@ export class LevelScene extends Phaser.Scene {
     this.solids = this.physics.add.staticGroup();
     this.hazards = this.physics.add.staticGroup();
     this.enemiesGroup = this.physics.add.group();
-    this.collectGroup = this.physics.add.group({ allowGravity: false, immovable: true });
-    this.powerups = this.physics.add.group({ allowGravity: true });
-    this.noteGroup = this.physics.add.group({ allowGravity: true });
+    this.pickups = new LevelPickups(this, {
+      scene: this,
+      run: () => this.run,
+      player: () => this.player,
+      hudShowToast: (message, ms) => this.hud.showToast(message, ms),
+      addScore: (points) => this.addScore(points),
+      defeatEnemy: (enemy) => this.defeatEnemy(enemy),
+      syncRunFromPlayer: () => this.syncRunFromPlayer(),
+      stageId: () => this.stageId,
+      theme: () => this.theme,
+      solids: () => this.solids,
+      clearCell: (col, row) => {
+        this.grid[row][col] = '.';
+      },
+      worldW: () => this.worldW,
+      worldH: () => this.worldH,
+      bossFightActive: () => this.bossArena.fightActive,
+      arenaLeft: () => this.bossArena.arenaLeft,
+    });
     this.mechanisms = new LevelMechanisms(this, this.theme);
     this.shooterGroup = this.physics.add.group({ allowGravity: true });
     this.shooterProjectileGroup = this.physics.add.group({ allowGravity: false });
@@ -434,18 +360,18 @@ export class LevelScene extends Phaser.Scene {
     );
     this.applyRunStateToPlayer();
     this.physics.add.collider(this.player, this.solids, (_playerObj, solidObj) => {
-      this.handlePlayerSolid(solidObj as Phaser.Physics.Arcade.Image);
+      this.pickups.handlePlayerSolid(solidObj as Phaser.Physics.Arcade.Image);
     });
     this.physics.add.collider(this.enemiesGroup, this.solids);
     this.physics.add.collider(this.enemiesGroup, this.trafficGroup);
-    this.physics.add.collider(this.powerups, this.solids);
-    this.physics.add.collider(this.noteGroup, this.solids, (noteObj) => {
-      this.handleNoteSolid(noteObj as Phaser.Physics.Arcade.Image);
+    this.physics.add.collider(this.pickups.powerups, this.solids);
+    this.physics.add.collider(this.pickups.noteGroup, this.solids, (noteObj) => {
+      this.pickups.handleNoteSolid(noteObj as Phaser.Physics.Arcade.Image);
     });
     this.physics.add.collider(this.enemiesGroup, this.mechanisms.group);
-    this.physics.add.collider(this.powerups, this.mechanisms.group);
-    this.physics.add.collider(this.noteGroup, this.mechanisms.group, (noteObj) => {
-      this.handleNoteSolid(noteObj as Phaser.Physics.Arcade.Image);
+    this.physics.add.collider(this.pickups.powerups, this.mechanisms.group);
+    this.physics.add.collider(this.pickups.noteGroup, this.mechanisms.group, (noteObj) => {
+      this.pickups.handleNoteSolid(noteObj as Phaser.Physics.Arcade.Image);
     });
     this.physics.add.collider(this.shooterGroup, this.solids);
     this.physics.add.collider(this.shooterGroup, this.mechanisms.group);
@@ -466,7 +392,7 @@ export class LevelScene extends Phaser.Scene {
       proj.destroy();
       this.damagePlayer();
     });
-    this.physics.add.overlap(this.noteGroup, this.shooterGroup, (noteObj, shooterObj) => {
+    this.physics.add.overlap(this.pickups.noteGroup, this.shooterGroup, (noteObj, shooterObj) => {
       const note = noteObj as Phaser.Physics.Arcade.Image;
       if (!note.active) return;
       note.destroy();
@@ -475,8 +401,8 @@ export class LevelScene extends Phaser.Scene {
 
     this.physics.add.collider(this.player, this.trafficGroup);
     if (this.vehicle.blocker) this.physics.add.collider(this.player, this.vehicle.blocker);
-    this.physics.add.overlap(this.player, this.collectGroup, (_playerObj, itemObj) => {
-      this.collectItem(itemObj as Phaser.Physics.Arcade.Image);
+    this.physics.add.overlap(this.player, this.pickups.collectGroup, (_playerObj, itemObj) => {
+      this.pickups.collectItem(itemObj as Phaser.Physics.Arcade.Image);
     });
     this.physics.add.overlap(this.player, this.hazards, () => {
       this.damagePlayer();
@@ -484,11 +410,11 @@ export class LevelScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.enemiesGroup, (_playerObj, enemyObj) => {
       this.handleEnemy(enemyObj as Enemy);
     });
-    this.physics.add.overlap(this.player, this.powerups, (_playerObj, itemObj) => {
-      this.collectPowerUp(itemObj as Phaser.Physics.Arcade.Image);
+    this.physics.add.overlap(this.player, this.pickups.powerups, (_playerObj, itemObj) => {
+      this.pickups.collectPowerUp(itemObj as Phaser.Physics.Arcade.Image);
     });
-    this.physics.add.overlap(this.noteGroup, this.enemiesGroup, (noteObj, enemyObj) => {
-      this.handleNoteHitsEnemy(
+    this.physics.add.overlap(this.pickups.noteGroup, this.enemiesGroup, (noteObj, enemyObj) => {
+      this.pickups.handleNoteHitsEnemy(
         noteObj as Phaser.Physics.Arcade.Image,
         enemyObj as Enemy,
       );
@@ -503,21 +429,49 @@ export class LevelScene extends Phaser.Scene {
 
     this.setupKeys();
     this.hud = new LevelHud(this);
-    if (!this.isSub && mainLevel.boss) this.setupBossArena();
-    if (data.startAtBoss && this.boss && !this.run.bossDefeated) {
-      this.player.resetAt(this.arenaLeft + BOSS_RESPAWN_OFFSET, this.arenaGroundY);
+    this.banners = new LevelBanners(this, () => this.hud.hideToast());
+    this.bossArena = new LevelBossArena(this, {
+      scene: this,
+      player: () => this.player,
+      run: () => this.run,
+      worldW: () => this.worldW,
+      worldH: () => this.worldH,
+      solids: () => this.solids,
+      pickups: () => this.pickups,
+      enemies: () => this.enemies,
+      enemiesGroup: () => this.enemiesGroup,
+      hudShowToast: (message, ms) => this.hud.showToast(message, ms),
+      addScore: (points) => this.addScore(points),
+      damagePlayer: (fromX) => this.damagePlayer(fromX),
+      transitioning: () => this.transitioning,
+      stageComplete: () => this.stageComplete,
+      keysJumpDown: () => this.keys.jump.some((key) => key.isDown),
+      ensureBossTime: () => this.ensureBossTime(),
+      onBossDefeated: (id) => this.onBossDefeated(id),
+      ensurePlatformTexture: (width, height) =>
+        this.mechanisms.ensurePlatformTexture(width, height),
+      setEnemies: (list) => {
+        this.enemies = list;
+      },
+    });
+    if (!this.isSub && mainLevel.boss) this.bossArena.setup(mainLevel);
+    if (data.startAtBoss && this.bossArena.boss && !this.run.bossDefeated) {
+      this.player.resetAt(
+        this.bossArena.arenaLeft + BOSS_RESPAWN_OFFSET,
+        this.bossArena.arenaGroundY,
+      );
       const cam = this.cameras.main;
       cam.stopFollow();
-      setLogicalCameraScroll(cam, this.arenaLeft, this.worldH - VIEW_H);
+      setLogicalCameraScroll(cam, this.bossArena.arenaLeft, this.worldH - VIEW_H);
     }
-    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.boss);
-    if (!data.spawnOverride && !data.startAtBoss) this.showBanner();
+    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.bossArena.boss);
+    if (!data.spawnOverride && !data.startAtBoss) this.banners.showStageBanner(this.stageId, this.isSub);
   }
 
   update(time: number, delta: number): void {
     const dt = Math.min(delta, 50);
     if (!this.dying) this.player.updateStatus(dt);
-    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.boss);
+    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.bossArena.boss);
     this.hud.updateToast(time);
 
     if (
@@ -525,12 +479,12 @@ export class LevelScene extends Phaser.Scene {
       this.stageComplete ||
       this.transitioning ||
       this.goalSequence ||
-      this.bossIntroActive
+      this.bossArena.introActive
     ) {
       return;
     }
 
-    this.shootCooldownMs = Math.max(0, this.shootCooldownMs - dt);
+    this.pickups.updateCooldown(dt);
     this.pauseGuardMs = Math.max(0, this.pauseGuardMs - dt);
     if (
       this.pauseGuardMs <= 0 &&
@@ -550,8 +504,8 @@ export class LevelScene extends Phaser.Scene {
       this.updateEnemies(dt);
       this.updateShooters(dt);
       this.updateShooterProjectiles(dt);
-      this.updateNotes(dt);
-      this.updatePowerUps();
+      this.pickups.updateNotes(dt);
+      this.pickups.updatePowerUps();
       this.updateTimer(dt);
       this.vehicle.update(dt);
       if (this.vehicle.active) this.vehicle.runOverEnemies();
@@ -568,16 +522,16 @@ export class LevelScene extends Phaser.Scene {
       run: this.keys.run.some((k) => k.isDown),
     };
     this.player.updateMovement(dt, input);
-    if (Phaser.Input.Keyboard.JustDown(this.keys.shoot)) this.tryShoot();
+    if (Phaser.Input.Keyboard.JustDown(this.keys.shoot)) this.pickups.tryShoot();
 
     this.updateEnemies(dt);
     this.updateShooters(dt);
     this.updateShooterProjectiles(dt);
-    this.updateNotes(dt);
-    this.updatePowerUps();
+    this.pickups.updateNotes(dt);
+    this.pickups.updatePowerUps();
     this.updateTimer(dt);
-    this.updateBoss(dt);
-    this.updateBossHazards(dt, time);
+    this.bossArena.update(dt);
+    this.bossArena.updateHazards(dt, time);
 
     if (this.stageComplete || this.transitioning) return;
 
@@ -749,7 +703,7 @@ export class LevelScene extends Phaser.Scene {
         } else if (ch === '=') {
           this.solids.create(x, y, levelTileKey(this.theme, 'platform'));
         } else if (BLOCK_CHARS.has(ch)) {
-          this.buildBlock(c, r, ch, x, y, key);
+          this.pickups.buildBlock(c, r, ch, x, y, key);
         } else if (ch === '^') {
           this.hazards.create(x, y, SHARED_TILES.spikes);
         } else if (ch === 'G') {
@@ -770,43 +724,7 @@ export class LevelScene extends Phaser.Scene {
           ch === 'r'
         ) {
           if (!this.run.collected.has(key)) {
-            const tex =
-              ch === 'o'
-                ? 'collect-copy'
-                : ch === 'm'
-                  ? 'collect-lecture'
-                  : ch === 'u'
-                    ? 'item-usb'
-                    : ch === 's'
-                      ? 'power-star'
-                      : 'power-rtt';
-            const kind =
-              ch === 'o'
-                ? 'copy'
-                : ch === 'm'
-                  ? 'lecture'
-                  : ch === 'u'
-                    ? 'usb'
-                    : ch === 's'
-                      ? 'star'
-                      : 'rtt';
-            const item = this.collectGroup.create(
-              x,
-              y + 1,
-              tex,
-            ) as Phaser.Physics.Arcade.Image;
-            const body = item.body as Phaser.Physics.Arcade.Body;
-            body.setAllowGravity(false);
-            body.setImmovable(true);
-            item.setDepth(5).setData('kind', kind).setData('key', key);
-            this.tweens.add({
-              targets: item,
-              y: item.y - 2,
-              duration: 650 + (c % 4) * 60,
-              yoyo: true,
-              repeat: -1,
-              ease: 'Sine.easeInOut',
-            });
+            this.pickups.spawnCollectible(ch, x, y + 1, key, c);
           }
         } else if (ch === 'e' || ch === 't' || ch === 'p') {
           const kind = ENEMY_CHAR[ch] ?? 'bug';
@@ -817,44 +735,6 @@ export class LevelScene extends Phaser.Scene {
           this.enemies.push(enemy);
         }
       }
-    }
-  }
-
-  private buildBlock(
-    c: number,
-    r: number,
-    ch: string,
-    x: number,
-    y: number,
-    key: string,
-  ): void {
-    if (ch === 'B' || ch === 'D') {
-      const fragile = ch === 'D';
-      if (this.run.brokenBricks.has(key)) {
-        if (fragile) this.spawnUsbKey(x, y);
-        return;
-      }
-      const img = this.solids.create(
-        x,
-        y,
-        levelTileKey(this.theme, 'brick'),
-      ) as Phaser.Physics.Arcade.Image;
-      img.setData('blockKey', key);
-      this.blocks.set(key, img);
-      this.blockMeta.set(key, { col: c, row: r, content: null, fragile });
-      return;
-    }
-    const used = this.run.usedBlocks.has(key);
-    const tex = used ? SHARED_TILES.questionUsed : SHARED_TILES.question;
-    const img = this.solids.create(x, y, tex) as Phaser.Physics.Arcade.Image;
-    if (!used) {
-      img.setData('blockKey', key);
-      this.blocks.set(key, img);
-      this.blockMeta.set(key, {
-        col: c,
-        row: r,
-        content: blockContent(ch) ?? '?',
-      });
     }
   }
 
@@ -998,8 +878,8 @@ export class LevelScene extends Phaser.Scene {
         continue;
       }
       enemy.updateEnemy(dt, (col, row) => this.solidAt(col, row));
-      if (enemy.getData('bossMinion') === true && this.boss) {
-        const minX = this.arenaLeft + 14;
+      if (enemy.getData('bossMinion') === true && this.bossArena.boss) {
+        const minX = this.bossArena.arenaLeft + 14;
         const maxX = this.worldW - 14;
         if (enemy.x < minX) {
           enemy.x = minX;
@@ -1010,282 +890,6 @@ export class LevelScene extends Phaser.Scene {
         }
       }
     }
-  }
-
-  private tryShoot(): void {
-    if (!this.player.canShoot || this.shootCooldownMs > 0) return;
-    const live = this.noteGroup.getChildren().filter((child) => child.active).length;
-    if (live >= 2) return;
-    this.shootCooldownMs = SHOOT_COOLDOWN_MS;
-    const dir = this.player.facingDirection;
-    const body = this.player.body;
-    const sx = this.player.x + dir * 10;
-    const sy = body.center.y;
-    const note = this.noteGroup.create(sx, sy, 'note-shot') as Phaser.Physics.Arcade.Image;
-    const nb = note.body as Phaser.Physics.Arcade.Body;
-    nb.setSize(6, 6);
-    nb.setGravityY(1100);
-    nb.setVelocity(dir * NOTE_SPEED, -80);
-    note.setDepth(6).setData('dir', dir).setData('expire', NOTE_LIFETIME_MS);
-  }
-
-  private updateNotes(dt: number): void {
-    for (const child of [...this.noteGroup.getChildren()]) {
-      const note = child as Phaser.Physics.Arcade.Image;
-      if (!note.active) continue;
-      const remain = (note.getData('expire') as number) - dt;
-      note.setData('expire', remain);
-      if (remain <= 0 || note.y > this.worldH + 40 || note.y < -40) {
-        note.destroy();
-      }
-    }
-  }
-
-  private handleNoteSolid(note: Phaser.Physics.Arcade.Image): void {
-    if (!note.active) return;
-    const body = note.body as Phaser.Physics.Arcade.Body;
-    if (!body.enable) return;
-    let dir = note.getData('dir') as number;
-    if (body.blocked.left) dir = 1;
-    else if (body.blocked.right) dir = -1;
-    note.setData('dir', dir);
-    body.setVelocityX(dir * NOTE_SPEED);
-    if (body.blocked.down) body.setVelocityY(-NOTE_BOUNCE);
-    else if (body.blocked.up) body.setVelocityY(30);
-  }
-
-  private handleNoteHitsEnemy(
-    note: Phaser.Physics.Arcade.Image,
-    enemy: Enemy,
-  ): void {
-    if (!note.active || !enemy.active || enemy.dead) return;
-    note.destroy();
-    this.defeatEnemy(enemy);
-  }
-
-  private updatePowerUps(): void {
-    for (const child of this.powerups.getChildren()) {
-      const item = child as Phaser.Physics.Arcade.Image;
-      if (!item.active) continue;
-      const body = item.body as Phaser.Physics.Arcade.Body;
-      if (!body.enable) continue;
-      const kind = item.getData('kind') as PowerUpItem;
-      let dir = item.getData('dir') as number;
-      if (body.blocked.left) dir = 1;
-      else if (body.blocked.right) dir = -1;
-      if (this.bossFightActive) {
-        const minX = this.arenaLeft + 12;
-        const maxX = this.worldW - 12;
-        if (item.x < minX) {
-          item.x = minX;
-          body.updateFromGameObject();
-          dir = 1;
-        } else if (item.x > maxX) {
-          item.x = maxX;
-          body.updateFromGameObject();
-          dir = -1;
-        }
-      }
-      item.setData('dir', dir);
-      const speed = kind === 'star' ? 72 : 46;
-      body.setVelocityX(dir * speed);
-      if (kind === 'star' && body.blocked.down) body.setVelocityY(-255);
-      if (item.y > this.worldH + 40) item.destroy();
-    }
-  }
-
-  private collectItem(item: Phaser.Physics.Arcade.Image): void {
-    if (!item.active) return;
-    const kind = item.getData('kind') as 'copy' | 'lecture' | 'usb' | 'star' | 'rtt';
-    const key = item.getData('key') as string;
-    this.tweens.killTweensOf(item);
-    item.destroy();
-    this.run.collected.add(key);
-    if (kind === 'usb') {
-      this.run.usbKeys += 1;
-      this.hud.showToast(fr.levels.messages.usbKeyFound, 1400);
-    } else if (kind === 'copy') {
-      this.run.copies += 1;
-      this.addScore(SCORE.collectible);
-      this.checkCollectibleBonus();
-    } else if (kind === 'lecture') {
-      this.run.lectures += 1;
-      this.addScore(SCORE.collectible);
-      this.checkCollectibleBonus();
-    } else if (kind === 'star') {
-      this.player.grantStar(STAR_MS);
-      this.addScore(SCORE.bonusPickup);
-      this.hud.showToast(fr.levels.messages.invincible, 1300);
-    } else {
-      this.run.lives = Math.min(99, this.run.lives + 1);
-      this.addScore(SCORE.bonusPickup);
-      this.hud.showToast(fr.levels.messages.lifeUp, 1100);
-    }
-  }
-
-  private checkCollectibleBonus(): void {
-    const total = this.run.copies + this.run.lectures;
-    const extra = Math.floor(total / collectibleThreshold(this.run.difficulty));
-    if (extra > this.run.bonusLivesGiven) {
-      this.run.lives = Math.min(99, this.run.lives + (extra - this.run.bonusLivesGiven));
-      this.run.bonusLivesGiven = extra;
-      this.hud.showToast(fr.levels.messages.bonusLife, 1400);
-    }
-  }
-
-  private collectPowerUp(item: Phaser.Physics.Arcade.Image): void {
-    if (!item.active) return;
-    const kind = item.getData('kind') as PowerUpItem;
-    item.destroy();
-    this.addScore(SCORE.powerup);
-    if (kind === 'coffee' || kind === 'note') {
-      const result =
-        kind === 'coffee'
-          ? applyGrowPickup(this.run.difficulty, this.player.power, this.run.loadout)
-          : applyNotePickup(this.run.difficulty, this.player.power, this.run.loadout);
-      this.run.loadout = result.loadout;
-      this.player.setPower(result.power);
-    } else if (kind === 'star') {
-      this.player.grantStar(STAR_MS);
-      this.hud.showToast(fr.levels.messages.invincible, 1300);
-    } else {
-      this.run.lives = Math.min(99, this.run.lives + 1);
-      this.hud.showToast(fr.levels.messages.lifeUp, 1100);
-    }
-    this.syncRunFromPlayer();
-  }
-
-  private handlePlayerSolid(solid: Phaser.Physics.Arcade.Image): void {
-    if (!this.player.body.touching.up) return;
-    const key = solid.getData('blockKey') as string | undefined;
-    if (!key) return;
-    this.bumpBlock(key);
-  }
-
-  private bumpBlock(key: string): void {
-    const meta = this.blockMeta.get(key);
-    const img = this.blocks.get(key);
-    if (!meta || !img) return;
-
-    if (meta.content === null) {
-      if (meta.fragile) {
-        if (this.player.power === 'normal') {
-          this.bumpTween(img);
-          this.hud.showToast(fr.levels.messages.needGrownForPlatform, 1100);
-          return;
-        }
-        this.breakBrick(key, meta, img);
-        return;
-      }
-      const canBreak = this.player.power !== 'normal' || this.player.isInvincible;
-      if (!canBreak) {
-        this.bumpTween(img);
-        return;
-      }
-      this.breakBrick(key, meta, img);
-      return;
-    }
-
-    if (this.run.usedBlocks.has(key)) return;
-    this.run.usedBlocks.add(key);
-    this.blockMeta.delete(key);
-    this.blocks.delete(key);
-    img.setData('blockKey', null);
-    img.setTexture(SHARED_TILES.questionUsed);
-    this.bumpTween(img);
-
-    if (
-      meta.content === '?' ||
-      (this.run.difficulty === 'hard' && isHardRewardDowngraded(meta.col, meta.row))
-    ) {
-      this.spawnBlockCollectible(img);
-    } else {
-      this.spawnPowerUp(POWER_BY_CONTENT[meta.content], img);
-    }
-  }
-
-  private bumpTween(img: Phaser.Physics.Arcade.Image): void {
-    const baseY = (img.getData('baseY') as number | undefined) ?? img.y;
-    img.setData('baseY', baseY);
-    this.tweens.killTweensOf(img);
-    img.setY(baseY);
-    this.tweens.add({
-      targets: img,
-      y: baseY - 5,
-      duration: 70,
-      yoyo: true,
-    });
-  }
-
-  private breakBrick(key: string, meta: BlockMeta, img: Phaser.Physics.Arcade.Image): void {
-    const dropX = img.x;
-    const dropY = img.y;
-    this.run.brokenBricks.add(key);
-    this.blocks.delete(key);
-    this.blockMeta.delete(key);
-    this.grid[meta.row][meta.col] = '.';
-    this.tweens.killTweensOf(img);
-    img.destroy();
-    this.addScore(SCORE.brickBreak);
-    if (meta.fragile) this.spawnUsbKey(dropX, dropY);
-  }
-
-  private spawnUsbKey(x: number, y: number): void {
-    const key = `${this.stageId}:usb-key`;
-    if (this.run.collected.has(key)) return;
-    const exists = this.collectGroup.getChildren().some((child) => {
-      const item = child as Phaser.Physics.Arcade.Image;
-      return item.active && item.getData('key') === key;
-    });
-    if (exists) return;
-    const item = this.collectGroup.create(x, y, 'item-usb') as Phaser.Physics.Arcade.Image;
-    const body = item.body as Phaser.Physics.Arcade.Body;
-    body.setAllowGravity(false);
-    body.setImmovable(true);
-    item.setDepth(5).setData('kind', 'usb').setData('key', key);
-    this.tweens.add({
-      targets: item,
-      y: item.y - 3,
-      duration: 650,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-  }
-
-  private spawnBlockCollectible(img: Phaser.Physics.Arcade.Image): void {
-    const makeLecture = this.run.lectures < this.run.copies;
-    const tex = makeLecture ? 'collect-lecture' : 'collect-copy';
-    if (makeLecture) this.run.lectures += 1;
-    else this.run.copies += 1;
-    this.addScore(SCORE.blockCollectible);
-    const pop = this.add.image(img.x, img.y - 14, tex).setDepth(8);
-    this.tweens.add({
-      targets: pop,
-      y: pop.y - 24,
-      alpha: 0,
-      duration: 430,
-      ease: 'Quad.out',
-      onComplete: () => pop.destroy(),
-    });
-    this.checkCollectibleBonus();
-  }
-
-  private spawnPowerUp(kind: PowerUpItem, img: Phaser.Physics.Arcade.Image): void {
-    const dir = this.player.x <= img.x ? 1 : -1;
-    const item = this.powerups.create(
-      img.x,
-      img.y - TILE / 2,
-      POWER_TEXTURE[kind],
-    ) as Phaser.Physics.Arcade.Image;
-    item.setOrigin(0.5, 1).setDepth(6).setAlpha(0);
-    const body = item.body as Phaser.Physics.Arcade.Body;
-    body.setSize(item.width, item.height);
-    body.reset(item.x, item.y);
-    body.setGravityY(1100);
-    body.setVelocity(dir * 60, -170);
-    item.setData('kind', kind).setData('dir', dir);
-    this.tweens.add({ targets: item, alpha: 1, duration: 160 });
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -1354,7 +958,7 @@ export class LevelScene extends Phaser.Scene {
     }
     this.bossOutroPending = false;
     this.run.lives = Math.max(0, this.run.lives - 1);
-    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.boss);
+    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.bossArena.boss);
     const gameOver = this.run.lives <= 0;
     if (gameOver) writeSave(clearCarryOver(loadSave()));
 
@@ -1518,10 +1122,10 @@ export class LevelScene extends Phaser.Scene {
     this.physics.resume();
     let respawnX = this.spawnPoint.x;
     let respawnY = this.spawnPoint.y;
-    if (this.boss && this.bossReached) {
-      if (!this.boss.defeated) this.resetBossFightForRespawn();
-      respawnX = this.arenaLeft + BOSS_RESPAWN_OFFSET;
-      respawnY = this.arenaGroundY;
+    if (this.bossArena.boss && this.bossArena.reached) {
+      if (!this.bossArena.boss.defeated) this.bossArena.resetForRespawn();
+      respawnX = this.bossArena.arenaLeft + BOSS_RESPAWN_OFFSET;
+      respawnY = this.bossArena.arenaGroundY;
     }
     this.player.applyLifeReset();
     this.run.loadout = createLoadout();
@@ -1556,7 +1160,7 @@ export class LevelScene extends Phaser.Scene {
 
   private checkGoal(): void {
     if (this.isSub || this.stageComplete || !this.goal) return;
-    if (this.boss && !this.boss.defeated) return;
+    if (this.bossArena.boss && !this.bossArena.boss.defeated) return;
     if (this.bossOutroPending) return;
     const pb = this.player.body;
     if (
@@ -1635,7 +1239,7 @@ export class LevelScene extends Phaser.Scene {
     this.addScore(SCORE.goal);
     this.player.body.setVelocity(0, 0);
     this.syncRunFromPlayer();
-    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.boss);
+    this.hud.update(this.run, this.player.power, this.timeLeftMs, this.bossArena.boss);
 
     const elapsedMs = Math.round(
       Math.max(0, this.mainLevel.timeLimit * 1000 - this.run.mainTimeLeftMs),
@@ -1664,7 +1268,7 @@ export class LevelScene extends Phaser.Scene {
 
     const delayMs = newRecord.any ? 2300 : 1000;
     if (newRecord.any) {
-      this.showNewRecord(elapsedMs, copies, totalCopies, score);
+      this.banners.showNewRecord(elapsedMs, copies, totalCopies, score);
     } else {
       this.hud.showToast(fr.levels.messages.levelComplete, 1200);
     }
@@ -1694,137 +1298,6 @@ export class LevelScene extends Phaser.Scene {
       power: this.run.power,
       loadout: { ...this.run.loadout },
     };
-  }
-
-  private showNewRecord(
-    elapsedMs: number,
-    copies: number,
-    totalCopies: number,
-    score: number,
-  ): void {
-    this.recordBanner?.destroy(true);
-    this.hud.hideToast();
-
-    const container = this.add
-      .container(UI_OFFSET_X, UI_OFFSET_Y - 6)
-      .setScrollFactor(0)
-      .setDepth(230)
-      .setAlpha(0);
-
-    const panel = this.add.graphics();
-    drawPixelPanel(panel, 72, 48, 240, 86);
-    const title = this.add
-      .text(VIEW_W / 2, 66, fr.levels.messages.newRecord, {
-        fontFamily: FONT_SANS,
-        fontSize: '14px',
-        fontStyle: 'bold',
-        color: '#ffd95e',
-        stroke: '#2b2140',
-        strokeThickness: 2,
-      })
-      .setOrigin(0.5);
-    const details = this.add
-      .text(
-        VIEW_W / 2,
-        89,
-        `${fr.levels.messages.newRecordTime} : ${formatStageTime(elapsedMs)}  ·  ${fr.levels.messages.newRecordCopies} : ${formatStageCopies(copies)} / ${formatStageCopies(totalCopies)}`,
-        {
-          fontFamily: FONT_SANS,
-          fontSize: '8px',
-          fontStyle: 'bold',
-          color: '#fff6d8',
-        },
-      )
-      .setOrigin(0.5);
-    const scoreDetails = this.add
-      .text(
-        VIEW_W / 2,
-        107,
-        `${fr.levels.messages.newRecordScore} : ${formatStageScore(score)}`,
-        {
-          fontFamily: FONT_SANS,
-          fontSize: '8px',
-          fontStyle: 'bold',
-          color: '#fff6d8',
-        },
-      )
-      .setOrigin(0.5);
-    container.add([panel, title, details, scoreDetails]);
-    this.recordBanner = container;
-
-    this.tweens.add({
-      targets: container,
-      y: UI_OFFSET_Y,
-      alpha: 1,
-      duration: 240,
-      ease: 'Back.out',
-    });
-    this.spawnConfetti();
-  }
-
-  private spawnConfetti(): void {
-    const colors = [0xffd95e, 0xff8fb0, 0x3ddc84, 0x7fb7ee, 0xe02358, 0xfff6d8, 0xc79cff];
-    const spawn = (
-      x: number,
-      y: number,
-      targetX: number,
-      targetY: number,
-      delay: number,
-      duration: number,
-      ease: string,
-      angle: number,
-    ): void => {
-      const piece = this.add
-        .rectangle(
-          x + UI_OFFSET_X,
-          y + UI_OFFSET_Y,
-          Phaser.Math.Between(2, 4),
-          Phaser.Math.Between(3, 6),
-          colors[Phaser.Math.Between(0, colors.length - 1)],
-        )
-        .setScrollFactor(0)
-        .setDepth(235)
-        .setAngle(Phaser.Math.Between(-40, 40));
-      this.tweens.add({
-        targets: piece,
-        x: targetX + UI_OFFSET_X,
-        y: targetY + UI_OFFSET_Y,
-        angle,
-        duration,
-        delay,
-        ease,
-        onComplete: () => piece.destroy(),
-      });
-    };
-
-    for (let i = 0; i < 52; i++) {
-      const startX = Phaser.Math.Between(8, VIEW_W - 8);
-      spawn(
-        startX,
-        Phaser.Math.Between(-24, -4),
-        startX + Phaser.Math.Between(-36, 36),
-        VIEW_H + 14,
-        Phaser.Math.Between(0, 420),
-        Phaser.Math.Between(1100, 1750),
-        'Quad.easeIn',
-        Phaser.Math.Between(-720, 720),
-      );
-    }
-    for (let i = 0; i < 22; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const startX = VIEW_W / 2 + side * Phaser.Math.Between(24, 70);
-      const startY = 84 + Phaser.Math.Between(-8, 12);
-      spawn(
-        startX,
-        startY,
-        startX + side * Phaser.Math.Between(45, 150),
-        Phaser.Math.Between(90, 205),
-        Phaser.Math.Between(0, 120),
-        Phaser.Math.Between(650, 1050),
-        'Quad.easeOut',
-        Phaser.Math.Between(-540, 540),
-      );
-    }
   }
 
   private updateComputerInteraction(): void {
@@ -1929,449 +1402,31 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
+  private ensureBossTime(): void {
+    this.timeLeftMs = Math.max(this.timeLeftMs, 120000);
+    if (!this.isSub) this.run.mainTimeLeftMs = this.timeLeftMs;
+  }
+
   private addScore(points: number): void {
     this.run.score += points;
   }
 
-  private showBanner(): void {
-    let title = '';
-    if (this.isSub) {
-      title = fr.levels.sublevelBanner;
-    } else {
-      const node = CAMPAIGN_NODES.find((entry) => entry.id === this.stageId);
-      if (node) {
-        const text = fr.worldmap.nodes[node.id as keyof typeof fr.worldmap.nodes];
-        let badge = `${fr.worldmap.stageBadge} ${node.stageNumber} — `;
-        if (node.kind === 'boss') {
-          const boss = CHARACTERS.find((entry) => entry.id === node.boss);
-          badge = `${fr.worldmap.bossBadge} · ${boss?.shortName ?? node.boss ?? ''} — `;
-        }
-        title = `${badge}${text.title}`;
-      }
-    }
-    const container = this.add
-      .container(UI_OFFSET_X, UI_OFFSET_Y)
-      .setScrollFactor(0)
-      .setDepth(210)
-      .setAlpha(0);
-    const panel = this.add.graphics();
-    drawPixelPanel(panel, VIEW_W / 2 - 137, 34, 274, 52);
-    const titleText = this.add
-      .text(VIEW_W / 2, 44, title, {
-        fontFamily: FONT_SANS,
-        fontSize: '8px',
-        fontStyle: 'bold',
-        color: '#ffd95e',
-        align: 'center',
-        wordWrap: { width: 250 },
-      })
-      .setOrigin(0.5, 0);
-    const bindings = loadSave().settings.keyBindings;
-    const hint = this.add
-      .text(
-        VIEW_W / 2,
-        60,
-        fr.levels.controlsHintFor({
-          left: bindingSummaryLabel('left', bindings),
-          right: bindingSummaryLabel('right', bindings),
-          jump: bindingSummaryLabel('jump', bindings),
-          run: bindingSummaryLabel('run', bindings),
-          shoot: bindingSummaryLabel('shoot', bindings),
-          interact: bindingSummaryLabel('interact', bindings),
-          pause: bindingSummaryLabel('pause', bindings),
-        }),
-        {
-        fontFamily: FONT_SANS,
-        fontSize: '6px',
-        color: '#fff6d8',
-        align: 'center',
-        wordWrap: { width: 254 },
-        lineSpacing: 1,
-      })
-      .setOrigin(0.5, 0);
-    container.add([panel, titleText, hint]);
-    this.tweens.add({
-      targets: container,
-      alpha: 1,
-      duration: 200,
-      hold: 2500,
-      yoyo: true,
-    });
-  }
-
-  private setupBossArena(): void {
-    const bossId = this.mainLevel.boss;
-    if (!bossId || this.run.bossDefeated) return;
-    this.arenaLeft = this.worldW - VIEW_W;
-    this.arenaGroundY = this.worldH - 2 * TILE;
-    if (bossId === 'blondasse') {
-      const refugeWidth = 2 * TILE;
-      const refugeHeight = 8;
-      const refugeTop = 214;
-      const refugeTexture = this.mechanisms.ensurePlatformTexture(refugeWidth, refugeHeight);
-      const refuge = this.physics.add.staticImage(
-        this.arenaLeft + 12 * TILE + refugeWidth / 2,
-        refugeTop + refugeHeight / 2,
-        refugeTexture,
-      );
-      refuge.setDepth(-0.5);
-      const refugeBody = refuge.body as Phaser.Physics.Arcade.StaticBody;
-      refugeBody.checkCollision.down = false;
-      refugeBody.checkCollision.left = false;
-      refugeBody.checkCollision.right = false;
-      this.physics.add.collider(this.player, refuge);
-    }
-
-    this.bossProjectiles = this.physics.add.group({ allowGravity: true });
-    this.bossFalling = this.physics.add.group({ allowGravity: true });
-    this.physics.add.collider(this.bossProjectiles, this.solids, (projObj) => {
-      const proj = projObj as Phaser.Physics.Arcade.Image;
-      if (!proj.active || proj.getData('kind') !== 'bubble') return;
-      const bounces = (proj.getData('bounces') as number) ?? 0;
-      if (bounces >= 1) this.popBubble(proj);
-      else proj.setData('bounces', bounces + 1);
-    });
-    this.physics.add.collider(this.bossFalling, this.solids);
-    this.physics.add.overlap(this.player, this.bossProjectiles, (_playerObj, projObj) => {
-      this.onBossProjectileHit(projObj as Phaser.Physics.Arcade.Image);
-    });
-    this.physics.add.overlap(this.player, this.bossFalling, (_playerObj, hazObj) => {
-      this.onBossFallingHit(hazObj as Phaser.Physics.Arcade.Image);
-    });
-
-    const gateX = this.arenaLeft + BOSS_GATE_OFFSET;
-    const wall = this.add.rectangle(
-      gateX,
-      this.worldH / 2,
-      8,
-      this.worldH,
-      0x000000,
-      0,
-    );
-    this.physics.add.existing(wall, true);
-    (wall.body as Phaser.Physics.Arcade.StaticBody).enable = false;
-    this.bossWall = wall;
-    this.physics.add.collider(this.player, wall);
-    this.bossGate = this.createBossGate(gateX);
-
-    const host: BossHost = {
-      scene: this,
-      player: this.player,
-      arenaLeft: this.arenaLeft,
-      arenaRight: this.worldW,
-      groundY: this.arenaGroundY,
-      arenaTopY: this.worldH - VIEW_H,
-      spawnBossProjectile: (kind, x, y, vx, vy) =>
-        this.spawnBossProjectile(kind, x, y, vx, vy),
-      scheduleBossStrike: (kind, x, delayMs) => this.scheduleBossStrike(kind, x, delayMs),
-      spawnBossMinion: (kind, x) => this.spawnBossMinion(kind, x),
-      countBossMinions: () => this.countBossMinions(),
-      spawnBossPowerUp: (kind, x, y) => this.spawnBossPowerUpAt(kind, x, y),
-      showToast: (message, ms) => this.hud.showToast(message, ms),
-      addScore: (points) => this.addScore(points),
-      burst: (x, y, color, radius = 14) => this.bossBurst(x, y, color, radius),
-      onBossDefeated: (id) => this.onBossDefeated(id),
-    };
-
-    const homeX = this.arenaLeft + 10.5 * TILE;
-    this.boss = new Boss(host, bossId, homeX);
-    this.boss.sprite.setVisible(false);
-    (this.boss.sprite.body as Phaser.Physics.Arcade.Body).enable = false;
-    this.physics.add.overlap(this.player, this.boss.sprite, () => this.handleBossTouch());
-    this.physics.add.overlap(this.boss.sprite, this.noteGroup, (_bossObj, noteObj) => {
-      this.handleBossNote(noteObj as Phaser.Physics.Arcade.Image);
-    });
-  }
-
-  private createBossGate(gateX: number): Phaser.GameObjects.Container {
-    const gate = this.add
-      .container(gateX, this.arenaGroundY + BOSS_GATE_HEIGHT)
-      .setDepth(8)
-      .setVisible(false);
-    const g = this.add.graphics();
-    g.fillStyle(0x0d111a, 0.3);
-    g.fillRect(-BOSS_GATE_WIDTH / 2, -BOSS_GATE_HEIGHT, BOSS_GATE_WIDTH, BOSS_GATE_HEIGHT);
-    for (let y = -12; y >= -BOSS_GATE_HEIGHT + 8; y -= 30) {
-      g.fillStyle(0x151221, 1);
-      g.fillRect(-BOSS_GATE_WIDTH / 2, y - 2, BOSS_GATE_WIDTH, 4);
-      g.fillStyle(0x4a3f6b, 1);
-      g.fillRect(-BOSS_GATE_WIDTH / 2, y - 1, BOSS_GATE_WIDTH, 2);
-    }
-    for (const x of [-8, -4, 0, 4, 8]) {
-      g.fillStyle(0x151221, 1);
-      g.fillRect(x - 1, -BOSS_GATE_HEIGHT, 2, BOSS_GATE_HEIGHT);
-      g.fillStyle(0x6b5b9b, 1);
-      g.fillRect(x - 1, -BOSS_GATE_HEIGHT, 1, BOSS_GATE_HEIGHT);
-      g.fillStyle(0xffd95e, 1);
-      g.fillTriangle(x - 2, -BOSS_GATE_HEIGHT, x + 2, -BOSS_GATE_HEIGHT, x, -BOSS_GATE_HEIGHT - 5);
-    }
-    g.fillStyle(0xffd95e, 0.85);
-    g.fillRect(-BOSS_GATE_WIDTH / 2, -5, BOSS_GATE_WIDTH, 2);
-    gate.add(g);
-    return gate;
-  }
-
-  private setBossWallEnabled(enabled: boolean): void {
-    if (!this.bossWall) return;
-    (this.bossWall.body as Phaser.Physics.Arcade.StaticBody).enable = enabled;
-  }
-
-  private raiseBossGate(instant = false): void {
-    const gate = this.bossGate;
-    if (!gate) return;
-    this.tweens.killTweensOf(gate);
-    gate.setVisible(true);
-    if (instant) {
-      gate.setY(this.arenaGroundY);
-      return;
-    }
-    for (let i = 0; i < 5; i++) {
-      const puff = this.add
-        .image(
-          this.arenaLeft + BOSS_GATE_OFFSET + (Math.random() * BOSS_GATE_WIDTH - BOSS_GATE_WIDTH / 2),
-          this.arenaGroundY - 1,
-          'fx-dust',
-        )
-        .setOrigin(0.5, 1)
-        .setDepth(7)
-        .setAlpha(0.8)
-        .setScale(1.1 + Math.random() * 0.4);
-      this.tweens.add({
-        targets: puff,
-        x: puff.x + (Math.random() * 14 - 7),
-        y: puff.y - (5 + Math.random() * 5),
-        alpha: 0,
-        scaleX: puff.scaleX * 1.5,
-        scaleY: puff.scaleY * 1.5,
-        duration: 380 + Math.random() * 140,
-        ease: 'Quad.out',
-        onComplete: () => puff.destroy(),
-      });
-    }
-    this.tweens.add({
-      targets: gate,
-      y: this.arenaGroundY,
-      duration: 560,
-      ease: 'Cubic.easeOut',
-    });
-  }
-
-  private lowerBossGate(): void {
-    const gate = this.bossGate;
-    if (!gate) return;
-    this.tweens.killTweensOf(gate);
-    this.tweens.add({
-      targets: gate,
-      y: this.arenaGroundY + BOSS_GATE_HEIGHT,
-      duration: 380,
-      ease: 'Cubic.easeIn',
-      onComplete: () => gate.setVisible(false),
-    });
-  }
-
-  private showBossIntroTitle(bossName: string, bossPower: string): void {
-    this.bossTitle?.destroy(true);
-    const container = this.add
-      .container(UI_OFFSET_X, UI_OFFSET_Y + 8)
-      .setScrollFactor(0)
-      .setDepth(225)
-      .setAlpha(0)
-      .setScale(0.97);
-    const band = this.add.graphics();
-    band.fillStyle(0x0d111a, 0.24);
-    band.fillRect(0, 0, VIEW_W, VIEW_H);
-    band.fillStyle(0x0d111a, 0.9);
-    band.fillRect(0, 64, VIEW_W, 88);
-    band.fillStyle(0xffd95e, 0.9);
-    band.fillRect(0, 64, VIEW_W, 1);
-    band.fillRect(0, 151, VIEW_W, 1);
-    band.fillStyle(0xffd95e, 0.3);
-    band.fillRect(0, 67, VIEW_W, 1);
-    band.fillRect(0, 148, VIEW_W, 1);
-    const kicker = this.add
-      .text(VIEW_W / 2, 75, fr.bosses.prepare, {
-        fontFamily: FONT_SANS,
-        fontSize: '7px',
-        fontStyle: 'bold',
-        color: '#fff6d8',
-      })
-      .setOrigin(0.5, 0);
-    const name = this.add
-      .text(VIEW_W / 2, 89, bossName, {
-        fontFamily: FONT_SANS,
-        fontSize: '20px',
-        fontStyle: 'bold',
-        color: '#ffd95e',
-        stroke: '#2b2140',
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5, 0);
-    const power = this.add
-      .text(VIEW_W / 2, 121, bossPower, {
-        fontFamily: FONT_SANS,
-        fontSize: '8px',
-        fontStyle: 'bold',
-        color: '#fff6d8',
-        align: 'center',
-        wordWrap: { width: 290 },
-      })
-      .setOrigin(0.5, 0);
-    const crown = this.add
-      .text(VIEW_W / 2, 135, fr.worldmap.bossBadge, {
-        fontFamily: FONT_SANS,
-        fontSize: '6px',
-        fontStyle: 'bold',
-        color: '#ff8fb0',
-      })
-      .setOrigin(0.5, 0);
-    container.add([band, kicker, name, power, crown]);
-    this.bossTitle = container;
-    this.tweens.add({
-      targets: container,
-      alpha: 1,
-      y: UI_OFFSET_Y,
-      scaleX: 1,
-      scaleY: 1,
-      duration: 280,
-      hold: 1650,
-      yoyo: true,
-      ease: 'Sine.easeInOut',
-      onComplete: () => {
-        if (this.bossTitle === container) this.bossTitle = null;
-        container.destroy(true);
-      },
-    });
-  }
-
-  private panCameraToBossArena(): void {
-    const cam = this.cameras.main;
-    cam.stopFollow();
-    const startX = cam.scrollX + UI_OFFSET_X;
-    const startY = cam.scrollY + UI_OFFSET_Y;
-    const targetX = this.arenaLeft;
-    const targetY = this.worldH - VIEW_H;
-    if (Math.abs(startX - targetX) < 1 && Math.abs(startY - targetY) < 1) {
-      setLogicalCameraScroll(cam, targetX, targetY);
-      return;
-    }
-    const state = { t: 0 };
-    this.tweens.add({
-      targets: state,
-      t: 1,
-      duration: BOSS_CAMERA_PAN_MS,
-      ease: 'Sine.easeInOut',
-      onUpdate: () => {
-        setLogicalCameraScroll(
-          cam,
-          Phaser.Math.Linear(startX, targetX, state.t),
-          Phaser.Math.Linear(startY, targetY, state.t),
-        );
-      },
-      onComplete: () => setLogicalCameraScroll(cam, targetX, targetY),
-    });
-  }
-
-  private updateBoss(dtMs: number): void {
-    const boss = this.boss;
-    if (!boss) return;
-    if (this.bossContactGraceMs > 0) {
-      this.bossContactGraceMs = Math.max(0, this.bossContactGraceMs - dtMs);
-    }
-    if (this.transitioning || this.stageComplete) return;
-    if (
-      !boss.defeated &&
-      !this.bossFightActive &&
-      !this.bossIntroActive &&
-      this.player.x >= this.arenaLeft + BOSS_TRIGGER_OFFSET
-    ) {
-      this.startBossFight(this.bossReached);
-    }
-    boss.update(dtMs);
-  }
-
-  private startBossFight(retry = false): void {
-    const boss = this.boss;
-    if (!boss || boss.defeated || this.bossFightActive) return;
-    this.bossFightActive = true;
-    this.bossReached = true;
-    this.bossContactGraceMs = 0;
-    this.timeLeftMs = Math.max(this.timeLeftMs, 120000);
-    if (!this.isSub) this.run.mainTimeLeftMs = this.timeLeftMs;
-    this.setBossWallEnabled(true);
-
-    if (retry) {
-      this.raiseBossGate(true);
-      boss.begin();
-      this.spawnBossPowerUpAt('coffee', this.arenaLeft + 56, this.arenaGroundY - 24);
-      return;
-    }
-
-    this.bossIntroActive = true;
-    this.player.body.setVelocity(0, 0);
-    this.player.setFlipX(false);
-    this.player.anims.play(`${this.player.character}-idle`, true);
-    this.raiseBossGate();
-    this.panCameraToBossArena();
-    this.showBossIntroTitle(boss.def.name, boss.def.power);
-    this.time.delayedCall(BOSS_INTRO_MS, () => {
-      this.bossIntroActive = false;
-      if (!this.boss || this.boss.defeated || this.transitioning || this.stageComplete) return;
-      const cam = this.cameras.main;
-      cam.setBounds(this.arenaLeft, 0, VIEW_W, this.worldH);
-      setLogicalCameraScroll(cam, this.arenaLeft, this.worldH - VIEW_H);
-      this.boss.begin();
-      this.bossBurst(
-        this.boss.sprite.x,
-        this.boss.sprite.y - 30,
-        this.boss.def.accent,
-        26,
-      );
-      this.cameras.main.shake(140, 0.002);
-      this.spawnBossPowerUpAt('coffee', this.arenaLeft + 56, this.arenaGroundY - 24);
-    });
-  }
-
-  private restoreArenaCamera(): void {
-    const cam = this.cameras.main;
-    cam.setBounds(0, 0, this.worldW, this.worldH);
-    cam.startFollow(this.player, false, 0.14, 0.14);
-    cam.setDeadzone(60, 80);
-  }
-
-  private resetBossFightForRespawn(): void {
-    this.bossFightActive = false;
-    this.bossContactGraceMs = 0;
-    this.setBossWallEnabled(true);
-    this.raiseBossGate(true);
-    this.clearBossHazards();
-    this.clearBossMinions();
-    if (this.powerups) {
-      for (const child of [...this.powerups.getChildren()]) {
-        const item = child as Phaser.Physics.Arcade.Image;
-        if (item.active && item.getData('bossSpawned') === true) {
-          this.tweens.killTweensOf(item);
-          item.destroy();
-        }
-      }
-    }
-    this.boss?.reset();
-    const cam = this.cameras.main;
-    cam.stopFollow();
-    cam.setBounds(this.arenaLeft, 0, VIEW_W, this.worldH);
-    setLogicalCameraScroll(cam, this.arenaLeft, this.worldH - VIEW_H);
-  }
-
   private onBossDefeated(bossId: BossId): void {
-    this.bossFightActive = false;
-    this.bossIntroActive = false;
+    this.bossArena.fightActive = false;
+    this.bossArena.introActive = false;
     this.run.bossDefeated = true;
     writeSave(completeStage(loadSave(), this.stageId));
-    this.setBossWallEnabled(false);
-    this.lowerBossGate();
-    this.clearBossHazards();
-    this.clearBossMinions();
-    this.restoreArenaCamera();
-    this.bossBurst(this.arenaLeft + 180, this.arenaGroundY - 36, 0xffd95e, 34);
+    this.bossArena.setWallEnabled(false);
+    this.bossArena.lowerGate();
+    this.bossArena.clearHazards();
+    this.bossArena.clearMinions();
+    this.bossArena.restoreCamera();
+    this.bossArena.burst(
+      this.bossArena.arenaLeft + 180,
+      this.bossArena.arenaGroundY - 36,
+      0xffd95e,
+      34,
+    );
     this.hud.showToast(fr.bosses.victory(BOSS_DEFS[bossId].name), 1800);
 
     const outroId = outroCutsceneId(this.stageId);
@@ -2391,8 +1446,8 @@ export class LevelScene extends Phaser.Scene {
           nextSceneData: {
             stageId: this.stageId,
             spawnOverride: {
-              x: this.arenaLeft + BOSS_RESPAWN_OFFSET,
-              y: this.arenaGroundY,
+              x: this.bossArena.arenaLeft + BOSS_RESPAWN_OFFSET,
+              y: this.bossArena.arenaGroundY,
             },
           },
         });
@@ -2400,329 +1455,5 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
-  private clearBossHazards(): void {
-    for (const pending of this.bossStrikes) {
-      this.tweens.killTweensOf(pending.marker);
-      pending.marker.destroy();
-    }
-    this.bossStrikes = [];
-    if (this.bossProjectiles) {
-      for (const child of [...this.bossProjectiles.getChildren()]) child.destroy();
-    }
-    if (this.bossFalling) {
-      for (const child of [...this.bossFalling.getChildren()]) child.destroy();
-    }
-  }
 
-  private clearBossMinions(): void {
-    for (const enemy of this.enemies) {
-      if (enemy.active && enemy.getData('bossMinion') === true) {
-        this.enemiesGroup.remove(enemy, false);
-        enemy.destroy();
-      }
-    }
-    this.enemies = this.enemies.filter((enemy) => enemy.active || !enemy.getData('bossMinion'));
-  }
-
-  private countBossMinions(): number {
-    return this.enemies.filter(
-      (enemy) => enemy.active && !enemy.dead && enemy.getData('bossMinion') === true,
-    ).length;
-  }
-
-  private spawnBossMinion(kind: EnemyKind, x: number): void {
-    if (!this.boss) return;
-    const cx = Phaser.Math.Clamp(x, this.arenaLeft + 20, this.worldW - 20);
-    const enemy = new Enemy(this, cx, this.arenaGroundY, kind);
-    enemy.setDepth(4).setData('bossMinion', true);
-    this.enemiesGroup.add(enemy);
-    (enemy.body as Phaser.Physics.Arcade.Body).setGravityY(1300);
-    this.enemies.push(enemy);
-  }
-
-  private spawnBossPowerUpAt(kind: PowerUpItem, x: number, y: number): void {
-    if (!this.powerups) return;
-    const dir = this.player.x <= x ? -1 : 1;
-    const item = this.powerups.create(x, y, POWER_TEXTURE[kind]) as Phaser.Physics.Arcade.Image;
-    item.setOrigin(0.5, 1).setDepth(6).setAlpha(0);
-    const body = item.body as Phaser.Physics.Arcade.Body;
-    body.setSize(item.width, item.height);
-    body.reset(item.x, item.y);
-    body.setGravityY(1000);
-    body.setVelocity(dir * 40, -150);
-    item.setData('kind', kind).setData('dir', dir).setData('bossSpawned', true);
-    this.tweens.add({ targets: item, alpha: 1, duration: 180 });
-  }
-
-  private spawnBossProjectile(
-    kind: BossProjectileKind,
-    x: number,
-    y: number,
-    vx: number,
-    vy: number,
-  ): void {
-    if (!this.bossProjectiles) return;
-    const tex =
-      kind === 'bubble'
-        ? 'boss-bubble-0'
-        : kind === 'exception'
-          ? 'boss-exception'
-          : kind === 'pv'
-            ? 'boss-pv'
-            : kind === 'postit'
-              ? 'boss-postit'
-              : 'boss-mail';
-    const proj = this.bossProjectiles.create(x, y, tex) as Phaser.Physics.Arcade.Image;
-    proj.setDepth(6);
-    const body = proj.body as Phaser.Physics.Arcade.Body;
-    const ratio = kind === 'bubble' ? 0.82 : kind === 'pv' ? 0.8 : 0.72;
-    const sizeW = Math.max(6, Math.round(proj.width * ratio));
-    const sizeH = Math.max(6, Math.round(proj.height * ratio));
-    body.setSize(sizeW, sizeH);
-    const gravity =
-      kind === 'pv'
-        ? 0
-        : kind === 'bubble'
-          ? 260
-          : kind === 'exception'
-            ? 700
-            : kind === 'postit'
-              ? 520
-              : 620;
-    const bounce =
-      kind === 'pv'
-        ? 0
-        : kind === 'bubble'
-          ? 0.5
-          : kind === 'exception'
-            ? 0.78
-            : kind === 'postit'
-              ? 0.5
-              : 0.68;
-    body.setAllowGravity(kind !== 'pv');
-    body.setGravityY(gravity);
-    body.setBounce(bounce, bounce);
-    body.setVelocity(vx, vy);
-    proj
-      .setData('kind', kind)
-      .setData('expire', kind === 'pv' ? 6500 : 4200)
-      .setData('animMs', kind === 'bubble' ? Math.floor(Math.random() * 330) : 0)
-      .setData('bounces', 0);
-  }
-
-  private scheduleBossStrike(kind: BossStrikeKind, x: number, delayMs: number): void {
-    if (!this.bossFalling) return;
-    const cx = Phaser.Math.Clamp(x, this.arenaLeft + 12, this.worldW - 12);
-    const top = Math.max(0, this.worldH - VIEW_H);
-    const groundY = this.arenaGroundY;
-    const h = Math.max(24, groundY - top);
-    const color = kind === 'deadline' ? 0xff5c7a : 0xb48cff;
-    const width = kind === 'deadline' ? 18 : 12;
-    const marker = this.add.rectangle(cx, top + h / 2, width, h, color, 0.22).setDepth(3);
-    this.tweens.add({
-      targets: marker,
-      alpha: 0.07,
-      duration: 170,
-      yoyo: true,
-      repeat: -1,
-    });
-    this.bossStrikes.push({ x: cx, at: this.time.now + delayMs, kind, marker });
-  }
-
-  private spawnBossFalling(kind: BossStrikeKind, x: number): void {
-    if (!this.bossFalling) return;
-    const top = Math.max(0, this.worldH - VIEW_H);
-    const tex = kind === 'deadline' ? 'boss-deadline' : 'boss-packet';
-    const spr = this.bossFalling.create(x, top + 10, tex) as Phaser.Physics.Arcade.Image;
-    spr.setDepth(6);
-    const body = spr.body as Phaser.Physics.Arcade.Body;
-    const sizeW = Math.max(6, Math.round(spr.width * 0.72));
-    const sizeH = Math.max(6, Math.round(spr.height * 0.72));
-    body.setSize(sizeW, sizeH);
-    body.setGravityY(kind === 'deadline' ? 850 : 1000);
-    body.setVelocityY(kind === 'deadline' ? 90 : 120);
-    spr.setData('expire', 3200).setData('kind', kind);
-  }
-
-  private updateBossHazards(dtMs: number, time: number): void {
-    if (!this.boss) return;
-    for (let i = this.bossStrikes.length - 1; i >= 0; i--) {
-      const pending = this.bossStrikes[i];
-      if (time >= pending.at) {
-        this.tweens.killTweensOf(pending.marker);
-        pending.marker.destroy();
-        this.bossStrikes.splice(i, 1);
-        this.spawnBossFalling(pending.kind, pending.x);
-      }
-    }
-    if (this.bossProjectiles) {
-      for (const child of [...this.bossProjectiles.getChildren()]) {
-        const img = child as Phaser.Physics.Arcade.Image;
-        if (!img.active) continue;
-        const expire = (img.getData('expire') as number) - dtMs;
-        img.setData('expire', expire);
-        if (img.getData('kind') === 'bubble') {
-          const animMs = (img.getData('animMs') as number) + dtMs;
-          img.setData('animMs', animMs);
-          const frameKey = `boss-bubble-${Math.floor(animMs / 110) % 3}`;
-          if (img.texture.key !== frameKey) img.setTexture(frameKey);
-        }
-        if (
-          expire <= 0 ||
-          img.x < this.arenaLeft - 24 ||
-          img.x > this.worldW + 24 ||
-          img.y > this.worldH + 30
-        ) {
-          if (img.getData('kind') === 'bubble') this.popBubble(img);
-          else img.destroy();
-        }
-      }
-    }
-    if (this.bossFalling) {
-      for (const child of [...this.bossFalling.getChildren()]) {
-        const img = child as Phaser.Physics.Arcade.Image;
-        if (!img.active) continue;
-        const body = img.body as Phaser.Physics.Arcade.Body;
-        const expire = (img.getData('expire') as number) - dtMs;
-        img.setData('expire', expire);
-        if (expire <= 0 || body.blocked.down || img.y > this.arenaGroundY + 4) {
-          this.bossBurst(
-            img.x,
-            Math.min(img.y, this.arenaGroundY - 8),
-            0xffd95e,
-            9,
-          );
-          img.destroy();
-        }
-      }
-    }
-  }
-
-  private onBossProjectileHit(proj: Phaser.Physics.Arcade.Image): void {
-    if (!proj.active) return;
-    const px = proj.x;
-    if (proj.getData('kind') === 'bubble') this.popBubble(proj);
-    else proj.destroy();
-    this.damagePlayer(px);
-  }
-
-  private popBubble(proj: Phaser.Physics.Arcade.Image): void {
-    if (!proj.active) return;
-    const x = proj.x;
-    const y = proj.y;
-    proj.destroy();
-    this.spawnBubblePop(x, y);
-  }
-
-  private spawnBubblePop(x: number, y: number): void {
-    this.bossBurst(x, y, 0x47e58f, 16);
-    this.bossBurst(x, y, 0x7fb7ee, 11);
-    for (let i = 0; i < 6; i++) {
-      const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
-      const distance = 12 + Math.random() * 10;
-      const droplet = this.add
-        .image(x, y, `boss-bubble-${i % 3}`)
-        .setDepth(9)
-        .setAlpha(0.85)
-        .setScale(0.7 + Math.random() * 0.35);
-      this.tweens.add({
-        targets: droplet,
-        x: x + Math.cos(angle) * distance,
-        y: y + Math.sin(angle) * distance - 4,
-        scaleX: 0.22,
-        scaleY: 0.22,
-        alpha: 0,
-        duration: 280 + Math.random() * 120,
-        ease: 'Quad.out',
-        onComplete: () => droplet.destroy(),
-      });
-    }
-  }
-
-  private onBossFallingHit(haz: Phaser.Physics.Arcade.Image): void {
-    if (!haz.active) return;
-    const hx = haz.x;
-    haz.destroy();
-    this.damagePlayer(hx);
-  }
-
-  private handleBossTouch(): void {
-    const boss = this.boss;
-    if (
-      !boss ||
-      !boss.fightStarted ||
-      boss.defeated ||
-      this.transitioning ||
-      this.stageComplete
-    ) {
-      return;
-    }
-    // Intro and post-hit reactions are always safe to touch.
-    if (
-      boss.state === 'intro' ||
-      boss.state === 'hit' ||
-      boss.isInvulnerable ||
-      this.bossContactGraceMs > 0
-    ) {
-      return;
-    }
-    const pb = this.player.body;
-    const bb = boss.sprite.body as Phaser.Physics.Arcade.Body;
-    if (this.player.isInvincible) {
-      const result = boss.tryHit('star');
-      if (result === 'hit' || result === 'defeated') this.bossContactGraceMs = 650;
-      return;
-    }
-    const falling = pb.velocity.y > 20;
-    const stomp = falling && pb.bottom <= bb.top + 16;
-    if (stomp) {
-      const result = boss.tryHit('stomp');
-      if (result === 'blocked') {
-        this.player.bounce(-210);
-        this.bossContactGraceMs = 300;
-      } else if (result === 'hit' || result === 'defeated') {
-        this.player.bounce(this.keys.jump.some((key) => key.isDown) ? -310 : -260);
-        // Stay safe while bouncing away from the boss we just hit.
-        this.bossContactGraceMs = 700;
-      }
-      return;
-    }
-    // A vulnerable boss is harmless to touch: jumping over/through it never hurts.
-    if (boss.vulnerable) return;
-    this.damagePlayer(boss.sprite.x);
-  }
-
-  private handleBossNote(note: Phaser.Physics.Arcade.Image): void {
-    const boss = this.boss;
-    if (
-      !note.active ||
-      !boss ||
-      !boss.fightStarted ||
-      boss.defeated ||
-      this.transitioning ||
-      this.stageComplete
-    ) {
-      return;
-    }
-    note.destroy();
-    boss.tryHit('note');
-  }
-
-  private bossBurst(x: number, y: number, color: number, radius = 14): void {
-    const g = this.add.graphics().setDepth(9);
-    g.fillStyle(color, 0.28);
-    g.fillCircle(0, 0, radius * 0.55);
-    g.lineStyle(2, color, 0.9);
-    g.strokeCircle(0, 0, radius * 0.55);
-    g.setPosition(x, y);
-    this.tweens.add({
-      targets: g,
-      scaleX: 2.2,
-      scaleY: 2.2,
-      alpha: 0,
-      duration: 280,
-      ease: 'Quad.out',
-      onComplete: () => g.destroy(),
-    });
-  }
 }
