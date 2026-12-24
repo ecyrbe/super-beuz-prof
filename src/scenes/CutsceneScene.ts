@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
@@ -59,7 +60,7 @@ export class CutsceneScene extends Phaser.Scene {
   private currentCutsceneId = 'opening-1-1';
   private filmPlaylist: string[] = [];
   private filmIndex = 0;
-  private nextScene = 'TestRoomScene';
+  private nextScene: string = SCENE_KEYS.testRoom;
   private nextSceneData: Record<string, unknown> | undefined;
   private actors = new Map<string, Actor>();
   private background: Phaser.GameObjects.Image | null = null;
@@ -77,7 +78,7 @@ export class CutsceneScene extends Phaser.Scene {
   private dialogueText!: Phaser.GameObjects.Text;
 
   constructor() {
-    super('CutsceneScene');
+    super(SCENE_KEYS.cutscene);
   }
 
   create(data: CutsceneData = {}): void {
@@ -105,7 +106,7 @@ export class CutsceneScene extends Phaser.Scene {
       const next = markCutsceneSeen(save, cutsceneId);
       if (next !== save) writeSave(next);
     }
-    this.nextScene = data.nextScene ?? 'TestRoomScene';
+    this.nextScene = data.nextScene ?? SCENE_KEYS.testRoom;
     this.nextSceneData = data.nextSceneData;
     this.actors = new Map();
     this.background = null;
@@ -728,7 +729,7 @@ export class CutsceneScene extends Phaser.Scene {
     this.dialogue = null;
     if (this.filmPlaylist.length > 0 && this.filmIndex + 1 < this.filmPlaylist.length) {
       const nextIndex = this.filmIndex + 1;
-      this.scene.start('CutsceneScene', {
+      this.scene.start(SCENE_KEYS.cutscene, {
         cutsceneId: this.filmPlaylist[nextIndex],
         filmPlaylist: this.filmPlaylist,
         filmIndex: nextIndex,

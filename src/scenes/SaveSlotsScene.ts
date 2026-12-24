@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
@@ -90,7 +91,7 @@ export class SaveSlotsScene extends Phaser.Scene {
   private nameKeyListener: ((event: KeyboardEvent) => void) | null = null;
 
   constructor() {
-    super('SaveSlotsScene');
+    super(SCENE_KEYS.saveSlots);
   }
 
   create(): void {
@@ -548,12 +549,12 @@ export class SaveSlotsScene extends Phaser.Scene {
     this.cameras.main.fadeOut(190, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       if (withIntro) {
-        this.scene.start('CutsceneScene', {
+        this.scene.start(SCENE_KEYS.cutscene, {
           cutsceneId: OPENING_CUTSCENE_ID,
-          nextScene: 'WorldMapScene',
+          nextScene: SCENE_KEYS.worldMap,
         });
       } else {
-        this.scene.start('WorldMapScene');
+        this.scene.start(SCENE_KEYS.worldMap);
       }
     });
   }
@@ -756,7 +757,7 @@ export class SaveSlotsScene extends Phaser.Scene {
     setRoute('menu');
     this.cameras.main.fadeOut(180, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('TitleScene');
+      this.scene.start(SCENE_KEYS.title);
     });
   }
 }

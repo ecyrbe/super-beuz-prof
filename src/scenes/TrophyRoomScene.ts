@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { hexColor } from '../ui/theme';
 import Phaser from 'phaser';
@@ -125,7 +126,7 @@ export class TrophyRoomScene extends Phaser.Scene {
   private suppressInputUntil = 0;
 
   constructor() {
-    super('TrophyRoomScene');
+    super(SCENE_KEYS.trophyRoom);
   }
 
   create(): void {
@@ -730,7 +731,7 @@ export class TrophyRoomScene extends Phaser.Scene {
     setRoute('menu');
     this.cameras.main.fadeOut(160, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('TitleScene');
+      this.scene.start(SCENE_KEYS.title);
     });
   }
 }

@@ -57,6 +57,15 @@ describe('SaveSystem', () => {
     expect(loadSave(new MemoryStorage())).toEqual(createDefaultSave());
   });
 
+  it('normalizes missing, legacy, and future version values through the migration entry point', () => {
+    const legacy = parseSave(JSON.stringify({ started: true, completedStages: ['highway'] }));
+    expect(legacy.started).toBe(true);
+    expect(legacy.completedStages).toEqual(['highway']);
+    expect(parseSave(JSON.stringify({ version: 1, started: true })).started).toBe(true);
+    expect(parseSave(JSON.stringify({ version: 99, started: true })).started).toBe(true);
+    expect(parseSave(JSON.stringify({ version: 'bad', started: true })).started).toBe(true);
+  });
+
   it('sanitizes partial or invalid fields', () => {
     const parsed = parseSave(
       JSON.stringify({

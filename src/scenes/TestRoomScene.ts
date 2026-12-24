@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import Phaser from 'phaser';
 import { BACKDROP_THEMES, type BackdropTheme } from '../art/backdrops';
 import { ONEWAY_HEIGHT, TILE_TEXTURES } from '../art/tiles';
@@ -44,7 +45,7 @@ export class TestRoomScene extends Phaser.Scene {
   private fromMap = false;
 
   constructor() {
-    super('TestRoomScene');
+    super(SCENE_KEYS.testRoom);
   }
 
   init(data: TestRoomData = {}): void {
@@ -140,13 +141,13 @@ export class TestRoomScene extends Phaser.Scene {
       if (this.fromMap && this.stageId) {
         const save = completeStage(loadSave(), this.stageId);
         writeSave(save);
-        this.scene.start('WorldMapScene', { focusStageId: this.stageId });
+        this.scene.start(SCENE_KEYS.worldMap, { focusStageId: this.stageId });
         return;
       }
       if (window.location.hash === '#test') {
         window.history.replaceState(null, '', window.location.pathname);
       }
-      this.scene.start('TitleScene');
+      this.scene.start(SCENE_KEYS.title);
       return;
     }
 

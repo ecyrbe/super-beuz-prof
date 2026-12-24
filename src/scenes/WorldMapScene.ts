@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import Phaser from 'phaser';
 import { MAP_BG_TEXTURE, MAP_WAVE_MARKS } from '../art/mapArt';
@@ -138,7 +139,7 @@ export class WorldMapScene extends Phaser.Scene {
   private cityTitleId: CityId | null = null;
 
   constructor() {
-    super('WorldMapScene');
+    super(SCENE_KEYS.worldMap);
   }
 
   create(data: MapData = {}): void {
@@ -219,7 +220,7 @@ export class WorldMapScene extends Phaser.Scene {
       if (pressed(this.keys.confirm) || pressed(this.keys.back)) {
         this.endingOpen = false;
         setRoute('slots');
-        this.scene.start('SaveSlotsScene');
+        this.scene.start(SCENE_KEYS.saveSlots);
       }
       return;
     }
@@ -234,7 +235,7 @@ export class WorldMapScene extends Phaser.Scene {
       setRoute('slots');
       this.cameras.main.fadeOut(180, 13, 17, 26);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-        this.scene.start('SaveSlotsScene');
+        this.scene.start(SCENE_KEYS.saveSlots);
       });
       return;
     }
@@ -749,13 +750,13 @@ ${fr.worldmap.bestScoreLabel} : ${formatStageScore(record?.bestScore)}`,
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       const introId = introCutsceneId(node.id);
       if (getCutscene(introId)) {
-        this.scene.start('CutsceneScene', {
+        this.scene.start(SCENE_KEYS.cutscene, {
           cutsceneId: introId,
-          nextScene: 'LevelScene',
+          nextScene: SCENE_KEYS.level,
           nextSceneData: { stageId: node.id, fresh: true },
         });
       } else {
-        this.scene.start('LevelScene', { stageId: node.id, fresh: true });
+        this.scene.start(SCENE_KEYS.level, { stageId: node.id, fresh: true });
       }
     });
   }
@@ -787,13 +788,13 @@ ${fr.worldmap.bestScoreLabel} : ${formatStageScore(record?.bestScore)}`,
     this.cameras.main.fadeOut(220, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       if (getCutscene(ENDING_CUTSCENE_ID)) {
-        this.scene.start('CutsceneScene', {
+        this.scene.start(SCENE_KEYS.cutscene, {
           cutsceneId: ENDING_CUTSCENE_ID,
-          nextScene: 'SaveSlotsScene',
+          nextScene: SCENE_KEYS.saveSlots,
         });
       } else {
         setRoute('slots');
-        this.scene.start('SaveSlotsScene');
+        this.scene.start(SCENE_KEYS.saveSlots);
       }
     });
   }

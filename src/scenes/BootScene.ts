@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import Phaser from 'phaser';
 import weddingPhotoUrl from '../assets/wedding-scene-photo.png';
 import { registerAnimations } from '../art/animations';
@@ -15,7 +16,7 @@ import { parseRouteHash } from '../ui/routes';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
-    super('BootScene');
+    super(SCENE_KEYS.boot);
   }
 
   preload(): void {
@@ -39,7 +40,7 @@ export class BootScene extends Phaser.Scene {
       const params = new URLSearchParams(window.location.search);
       const playtest = parsePlaytestTarget(params);
       if (playtest) {
-        this.scene.start('LevelScene', {
+        this.scene.start(SCENE_KEYS.level, {
           stageId: playtest.stageId,
           fresh: true,
           startAtBoss: playtest.startAtBoss,
@@ -48,20 +49,20 @@ export class BootScene extends Phaser.Scene {
       }
       const cutsceneId = params.get('cutscene');
       if (cutsceneId && getCutscene(cutsceneId)) {
-        this.scene.start('CutsceneScene', {
+        this.scene.start(SCENE_KEYS.cutscene, {
           cutsceneId,
-          nextScene: 'CutsceneReviewScene',
+          nextScene: SCENE_KEYS.cutsceneReview,
           nextSceneData: { focusId: cutsceneId },
         });
       } else if (params.get('review') === 'cutscenes') {
-        this.scene.start('CutsceneReviewScene');
+        this.scene.start(SCENE_KEYS.cutsceneReview);
       } else {
         const route = parseRouteHash(window.location.hash);
-        if (route === 'slots') this.scene.start('SaveSlotsScene');
-        else if (route === 'map') this.scene.start('WorldMapScene');
-        else if (route === 'trophies') this.scene.start('TrophyRoomScene');
-        else if (route === 'cutscenes') this.scene.start('CinematicsScene');
-        else this.scene.start('TitleScene');
+        if (route === 'slots') this.scene.start(SCENE_KEYS.saveSlots);
+        else if (route === 'map') this.scene.start(SCENE_KEYS.worldMap);
+        else if (route === 'trophies') this.scene.start(SCENE_KEYS.trophyRoom);
+        else if (route === 'cutscenes') this.scene.start(SCENE_KEYS.cinematics);
+        else this.scene.start(SCENE_KEYS.title);
       }
     })();
   }

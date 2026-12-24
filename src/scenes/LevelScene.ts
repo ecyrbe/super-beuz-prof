@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import Phaser from 'phaser';
 import { SHARED_TILES, levelTileKey } from '../art/levelTiles';
 import { TITLE_TEXTURES } from '../art/titleArt';
@@ -217,14 +218,14 @@ export class LevelScene extends Phaser.Scene {
   private banners!: LevelBanners;
 
   constructor() {
-    super('LevelScene');
+    super(SCENE_KEYS.level);
   }
 
   create(data: LevelSceneData = {}): void {
     const stageId = data.stageId ?? 'highway';
     const mainLevel = getLevel(stageId);
     if (!mainLevel) {
-      this.scene.start('WorldMapScene');
+      this.scene.start(SCENE_KEYS.worldMap);
       return;
     }
     this.stageId = stageId;
@@ -1143,7 +1144,7 @@ export class LevelScene extends Phaser.Scene {
       this.cameras.main.fadeOut(220, 13, 17, 26);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
         activeRun = null;
-        this.scene.start('WorldMapScene', { focusStageId: this.stageId });
+        this.scene.start(SCENE_KEYS.worldMap, { focusStageId: this.stageId });
       });
     });
   }
@@ -1279,13 +1280,13 @@ export class LevelScene extends Phaser.Scene {
         const mapData = { focusStageId: this.stageId };
         const outroId = this.isSub ? undefined : this.mainLevel.outro;
         if (outroId && getCutscene(outroId)) {
-          this.scene.start('CutsceneScene', {
+          this.scene.start(SCENE_KEYS.cutscene, {
             cutsceneId: outroId,
-            nextScene: 'WorldMapScene',
+            nextScene: SCENE_KEYS.worldMap,
             nextSceneData: mapData,
           });
         } else {
-          this.scene.start('WorldMapScene', mapData);
+          this.scene.start(SCENE_KEYS.worldMap, mapData);
         }
       });
     });
@@ -1348,7 +1349,7 @@ export class LevelScene extends Phaser.Scene {
     this.transitioning = true;
     this.cameras.main.fadeOut(140, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('LevelScene', { stageId: this.stageId, room: index });
+      this.scene.start(SCENE_KEYS.level, { stageId: this.stageId, room: index });
     });
   }
 
@@ -1358,7 +1359,7 @@ export class LevelScene extends Phaser.Scene {
     this.transitioning = true;
     this.cameras.main.fadeOut(140, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('LevelScene', {
+      this.scene.start(SCENE_KEYS.level, {
         stageId: this.stageId,
         room: 'main',
         spawnOverride: this.run.returnPoint ?? undefined,
@@ -1369,7 +1370,7 @@ export class LevelScene extends Phaser.Scene {
   private openPause(): void {
     if (this.transitioning || this.stageComplete || this.goalSequence || this.dying) return;
     this.syncRunFromPlayer();
-    this.scene.launch('PauseScene', { parentKey: 'LevelScene' });
+    this.scene.launch(SCENE_KEYS.pause, { parentKey: SCENE_KEYS.level });
     this.scene.pause();
   }
 
@@ -1398,7 +1399,7 @@ export class LevelScene extends Phaser.Scene {
     this.cameras.main.fadeOut(160, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       activeRun = null;
-      this.scene.start('WorldMapScene', { focusStageId: this.stageId });
+      this.scene.start(SCENE_KEYS.worldMap, { focusStageId: this.stageId });
     });
   }
 
@@ -1440,9 +1441,9 @@ export class LevelScene extends Phaser.Scene {
       this.transitioning = true;
       this.cameras.main.fadeOut(220, 13, 17, 26);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-        this.scene.start('CutsceneScene', {
+        this.scene.start(SCENE_KEYS.cutscene, {
           cutsceneId: outroId,
-          nextScene: 'LevelScene',
+          nextScene: SCENE_KEYS.level,
           nextSceneData: {
             stageId: this.stageId,
             spawnOverride: {

@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { hexColor } from '../ui/theme';
 import Phaser from 'phaser';
@@ -99,7 +100,7 @@ export class CinematicsScene extends Phaser.Scene {
   private wheelAccum = 0;
 
   constructor() {
-    super('CinematicsScene');
+    super(SCENE_KEYS.cinematics);
   }
 
   create(data: CinematicData = {}): void {
@@ -621,11 +622,11 @@ export class CinematicsScene extends Phaser.Scene {
     this.transitioning = true;
     this.cameras.main.fadeOut(160, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('CutsceneScene', {
+      this.scene.start(SCENE_KEYS.cutscene, {
         cutsceneId: playlist[0],
         filmPlaylist: playlist,
         filmIndex: 0,
-        nextScene: 'CinematicsScene',
+        nextScene: SCENE_KEYS.cinematics,
         nextSceneData: { focusId: playlist[playlist.length - 1] },
       });
     });
@@ -712,9 +713,9 @@ export class CinematicsScene extends Phaser.Scene {
     this.transitioning = true;
     this.cameras.main.fadeOut(160, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('CutsceneScene', {
+      this.scene.start(SCENE_KEYS.cutscene, {
         cutsceneId: card.id,
-        nextScene: 'CinematicsScene',
+        nextScene: SCENE_KEYS.cinematics,
         nextSceneData: { focusId: card.id },
       });
     });
@@ -780,7 +781,7 @@ export class CinematicsScene extends Phaser.Scene {
     setRoute('menu');
     this.cameras.main.fadeOut(160, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('TitleScene');
+      this.scene.start(SCENE_KEYS.title);
     });
   }
 }

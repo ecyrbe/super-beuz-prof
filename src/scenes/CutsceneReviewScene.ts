@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
@@ -37,7 +38,7 @@ export class CutsceneReviewScene extends Phaser.Scene {
   private transitioning = false;
 
   constructor() {
-    super('CutsceneReviewScene');
+    super(SCENE_KEYS.cutsceneReview);
   }
 
   create(data: ReviewData = {}): void {
@@ -119,7 +120,7 @@ export class CutsceneReviewScene extends Phaser.Scene {
 
     if (pressed(this.keys.back)) {
       this.transitioning = true;
-      this.scene.start('TitleScene');
+      this.scene.start(SCENE_KEYS.title);
       return;
     }
     if (pressed(this.keys.confirm)) {
@@ -186,9 +187,9 @@ export class CutsceneReviewScene extends Phaser.Scene {
     this.transitioning = true;
     this.cameras.main.fadeOut(160, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('CutsceneScene', {
+      this.scene.start(SCENE_KEYS.cutscene, {
         cutsceneId: entry.id,
-        nextScene: 'CutsceneReviewScene',
+        nextScene: SCENE_KEYS.cutsceneReview,
         nextSceneData: { focusId: entry.id },
       });
     });

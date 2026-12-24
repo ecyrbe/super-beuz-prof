@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
@@ -32,7 +33,7 @@ interface PauseKeys {
 }
 
 export class PauseScene extends Phaser.Scene {
-  private parentKey = 'LevelScene';
+  private parentKey: string = SCENE_KEYS.level;
   private keys!: PauseKeys;
   private selected = 0;
   private labels: Phaser.GameObjects.Text[] = [];
@@ -40,11 +41,11 @@ export class PauseScene extends Phaser.Scene {
   private controlGuardMs = 0;
 
   constructor() {
-    super('PauseScene');
+    super(SCENE_KEYS.pause);
   }
 
   init(data: PauseData = {}): void {
-    this.parentKey = data.parentKey ?? 'LevelScene';
+    this.parentKey = data.parentKey ?? SCENE_KEYS.level;
   }
 
   create(): void {

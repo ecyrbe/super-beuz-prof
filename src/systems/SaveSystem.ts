@@ -12,6 +12,8 @@ export const SAVE_SLOTS_KEY = 'super-beuz-prof-save-slots-v1';
 export const SAVE_SLOTS_VERSION = 1;
 export const SAVE_SLOT_COUNT = 6;
 export const SAVE_VERSION = 1;
+export type SaveMigration = (record: Record<string, unknown>) => Record<string, unknown>;
+const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = {};
 export const VOLUME_STEP = 10;
 
 export interface GameSettings {
@@ -173,6 +175,20 @@ export function sanitizeVolume(value: unknown): number {
   return Math.min(100, Math.max(0, stepped));
 }
 
+export function migrateSaveRecord(record: Record<string, unknown>): Record<string, unknown> {
+  const rawVersion = record.version;
+  const version =
+    typeof rawVersion === 'number' && Number.isFinite(rawVersion)
+      ? Math.floor(rawVersion)
+      : SAVE_VERSION;
+  let migrated = record;
+  for (let current = Math.max(1, Math.min(version, SAVE_VERSION)); current < SAVE_VERSION; current++) {
+    const migrate = SAVE_MIGRATIONS[current];
+    if (migrate) migrated = migrate(migrated);
+  }
+  return migrated;
+}
+
 export function parseSave(raw: string | null | undefined): SaveData {
   if (!raw) return createDefaultSave();
   let parsed: unknown;
@@ -184,7 +200,7 @@ export function parseSave(raw: string | null | undefined): SaveData {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     return createDefaultSave();
   }
-  const record = parsed as Record<string, unknown>;
+  const record = migrateSaveRecord(parsed as Record<string, unknown>);
   const rawSettings =
     typeof record.settings === 'object' && record.settings !== null && !Array.isArray(record.settings)
       ? (record.settings as Record<string, unknown>)
@@ -289,6 +305,27 @@ function sanitizeSlotName(value: unknown, index: number): string {
   return trimmed.length > 0 ? trimmed : `Partie ${index + 1}`;
 }
 
+type SlotStoreMigration = (record: Record<string, unknown>) => Record<string, unknown>;
+const SLOT_STORE_MIGRATIONS: Readonly<Record<number, SlotStoreMigration>> = {};
+
+function migrateSlotStoreRecord(record: Record<string, unknown>): Record<string, unknown> {
+  const rawVersion = record.version;
+  const version =
+    typeof rawVersion === 'number' && Number.isFinite(rawVersion)
+      ? Math.floor(rawVersion)
+      : SAVE_SLOTS_VERSION;
+  let migrated = record;
+  for (
+    let current = Math.max(1, Math.min(version, SAVE_SLOTS_VERSION));
+    current < SAVE_SLOTS_VERSION;
+    current++
+  ) {
+    const migrate = SLOT_STORE_MIGRATIONS[current];
+    if (migrate) migrated = migrate(migrated);
+  }
+  return migrated;
+}
+
 export function parseSlotStore(raw: string | null | undefined): SaveSlotStore | null {
   if (!raw) return null;
   let parsed: unknown;
@@ -298,7 +335,7 @@ export function parseSlotStore(raw: string | null | undefined): SaveSlotStore | 
     return null;
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-  const record = parsed as Record<string, unknown>;
+  const record = migrateSlotStoreRecord(parsed as Record<string, unknown>);
   const rawSlots = Array.isArray(record.slots) ? record.slots : [];
   const store = createEmptySlotStore();
   for (let i = 0; i < SAVE_SLOT_COUNT; i++) {

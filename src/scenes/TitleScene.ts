@@ -1,3 +1,4 @@
+import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
 import Phaser from 'phaser';
@@ -62,12 +63,12 @@ export class TitleScene extends Phaser.Scene {
   private creditsView: TitleCreditsView | null = null;
 
   constructor() {
-    super('TitleScene');
+    super(SCENE_KEYS.title);
   }
 
   create(): void {
     if (window.location.hash === '#test') {
-      this.scene.start('TestRoomScene');
+      this.scene.start(SCENE_KEYS.testRoom);
       return;
     }
 
@@ -378,7 +379,7 @@ export class TitleScene extends Phaser.Scene {
     setRoute('trophies');
     this.cameras.main.fadeOut(180, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('TrophyRoomScene');
+      this.scene.start(SCENE_KEYS.trophyRoom);
     });
   }
 
@@ -388,7 +389,7 @@ export class TitleScene extends Phaser.Scene {
     setRoute('cutscenes');
     this.cameras.main.fadeOut(180, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('CinematicsScene');
+      this.scene.start(SCENE_KEYS.cinematics);
     });
   }
 
@@ -398,7 +399,7 @@ export class TitleScene extends Phaser.Scene {
     setRoute('slots');
     this.cameras.main.fadeOut(180, 13, 17, 26);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('SaveSlotsScene');
+      this.scene.start(SCENE_KEYS.saveSlots);
     });
   }
 
