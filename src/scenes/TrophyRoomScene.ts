@@ -1,3 +1,4 @@
+import { fadeToScene } from '../ui/sceneTransition';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { hexColor } from '../ui/theme';
@@ -728,10 +729,6 @@ export class TrophyRoomScene extends Phaser.Scene {
   private backToTitle(): void {
     if (this.transitioning) return;
     this.transitioning = true;
-    setRoute('menu');
-    this.cameras.main.fadeOut(160, 13, 17, 26);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(SCENE_KEYS.title);
-    });
+    fadeToScene(this, SCENE_KEYS.title, { route: 'menu', duration: 160 });
   }
 }

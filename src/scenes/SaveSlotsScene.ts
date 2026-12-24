@@ -1,3 +1,4 @@
+import { fadeToScene } from '../ui/sceneTransition';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
@@ -754,10 +755,6 @@ export class SaveSlotsScene extends Phaser.Scene {
     if (this.transitioning) return;
     this.transitioning = true;
     this.detachNameListener();
-    setRoute('menu');
-    this.cameras.main.fadeOut(180, 13, 17, 26);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(SCENE_KEYS.title);
-    });
+    fadeToScene(this, SCENE_KEYS.title, { route: 'menu' });
   }
 }

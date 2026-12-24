@@ -1,3 +1,4 @@
+import { fadeToScene } from '../ui/sceneTransition';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import { FONT_SANS } from '../ui/theme';
@@ -376,31 +377,19 @@ export class TitleScene extends Phaser.Scene {
   private openTrophyRoom(): void {
     if (this.transitioning) return;
     this.transitioning = true;
-    setRoute('trophies');
-    this.cameras.main.fadeOut(180, 13, 17, 26);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(SCENE_KEYS.trophyRoom);
-    });
+    fadeToScene(this, SCENE_KEYS.trophyRoom, { route: 'trophies' });
   }
 
   private openCinematics(): void {
     if (this.transitioning) return;
     this.transitioning = true;
-    setRoute('cutscenes');
-    this.cameras.main.fadeOut(180, 13, 17, 26);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(SCENE_KEYS.cinematics);
-    });
+    fadeToScene(this, SCENE_KEYS.cinematics, { route: 'cutscenes' });
   }
 
   private openSaveSlots(): void {
     if (this.transitioning) return;
     this.transitioning = true;
-    setRoute('slots');
-    this.cameras.main.fadeOut(180, 13, 17, 26);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(SCENE_KEYS.saveSlots);
-    });
+    fadeToScene(this, SCENE_KEYS.saveSlots, { route: 'slots' });
   }
 
   private beginOverlay(dimAlpha = 0.5): Phaser.GameObjects.Container {

@@ -1,9 +1,9 @@
+import { fadeToScene } from '../ui/sceneTransition';
 import { SCENE_KEYS } from '../config/sceneKeys';
 import { justPressedAny } from '../ui/input';
 import Phaser from 'phaser';
-import { MAP_BG_TEXTURE, MAP_WAVE_MARKS } from '../art/mapArt';
 import { CHARACTERS } from '../art/sprites';
-import { VIEW_H, VIEW_W } from '../config/constants';
+import { VIEW_H } from '../config/constants';
 import { setupFixedHiDpiCamera } from '../ui/hiDpi';
 import { ENDING_CUTSCENE_ID, getCutscene, introCutsceneId } from '../cutscenes';
 import { fr } from '../i18n/fr';
@@ -49,7 +49,7 @@ import {
   type WalkSegment,
 } from '../worldmap/mapPaths';
 import { MapHud, MAP_PANEL_X as PANEL_X, MAP_TOP_BAR_H as TOP_BAR_H } from '../worldmap/MapHud';
-import { drawMapWaves } from '../worldmap/mapWaves';
+import { MapBackground } from '../worldmap/MapBackground';
 import { MapMarkers } from '../worldmap/MapMarkers';
 import { MapWalker } from '../worldmap/MapWalker';
 import { cityText, nodeText } from '../worldmap/mapText';
@@ -70,9 +70,6 @@ const CITY_NAVIGATION = buildSymmetricNavigation(
 );
 
 
-const CITY_ZOOM = 2.8;
-const CITY_ZOOM_TARGET_X = 116;
-const CITY_ZOOM_TARGET_Y = 112;
 
 const CITY_SEGMENT_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
   'bourg->lyon': [10, 6],
@@ -125,10 +122,7 @@ export class WorldMapScene extends Phaser.Scene {
   private marker!: Phaser.GameObjects.Container;
   private markerRing!: Phaser.GameObjects.Graphics;
   private markerArrow!: Phaser.GameObjects.Graphics;
-  private bg!: Phaser.GameObjects.Image;
-  private overviewScale = 0.25;
-  private bgDim!: Phaser.GameObjects.Graphics;
-  private waves!: Phaser.GameObjects.Graphics;
+  private background!: MapBackground;
   private walker!: MapWalker;
   private restingPositions = new Map<number, { x: number; y: number }>();
   private hud!: MapHud;
@@ -161,17 +155,7 @@ export class WorldMapScene extends Phaser.Scene {
 
     setupFixedHiDpiCamera(this);
     this.cameras.main.setBackgroundColor('#83bdd5');
-    this.textures.get(MAP_BG_TEXTURE).setFilter(Phaser.Textures.FilterMode.LINEAR);
-    this.bg = this.add
-      .image(0, 0, MAP_BG_TEXTURE)
-      .setOrigin(0, 0)
-      .setDisplaySize(VIEW_W, VIEW_H)
-      .setDepth(-10);
-    this.overviewScale = this.bg.scaleX;
-    this.bgDim = this.add.graphics().setDepth(-9).setAlpha(0);
-    this.bgDim.fillStyle(0x1b1440, 0.14);
-    this.bgDim.fillRect(0, 0, VIEW_W, VIEW_H);
-    this.waves = this.add.graphics().setDepth(-9.5);
+    this.background = new MapBackground(this);
 
     this.pathG = this.add.graphics().setDepth(2);
     this.walker = new MapWalker(this, {
@@ -207,13 +191,13 @@ export class WorldMapScene extends Phaser.Scene {
     }
 
     this.rebuildForMode();
-    this.animateBackground(this.mode === 'city' ? CITIES[this.selectedCityIndex] : null, true);
+    this.background.animate(this.mode === 'city' ? CITIES[this.selectedCityIndex] : null, true);
     this.cameras.main.fadeIn(260, 13, 17, 26);
   }
 
   update(time: number, delta: number): void {
     void delta;
-    this.updateWaves(time);
+    this.background.update(time);
     const pressed = justPressedAny;
 
     if (this.endingOpen) {
@@ -232,11 +216,7 @@ export class WorldMapScene extends Phaser.Scene {
         return;
       }
       this.transitioning = true;
-      setRoute('slots');
-      this.cameras.main.fadeOut(180, 13, 17, 26);
-      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-        this.scene.start(SCENE_KEYS.saveSlots);
-      });
+      fadeToScene(this, SCENE_KEYS.saveSlots, { route: 'slots' });
       return;
     }
 
@@ -281,14 +261,6 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
 
-  private updateWaves(timeMs: number): void {
-    const g = this.waves;
-    if (!g) return;
-    const zoom = this.bg.scaleX / this.overviewScale;
-    g.setPosition(this.bg.x, this.bg.y).setScale(zoom);
-    drawMapWaves(g, MAP_WAVE_MARKS, timeMs);
-  }
-
   private setupKeys(): void {
     const kb = this.input.keyboard;
     if (!kb) throw new Error('Clavier indisponible');
@@ -301,33 +273,6 @@ export class WorldMapScene extends Phaser.Scene {
       confirm: [add('ENTER'), add('SPACE')],
       back: [add('ESC'), add('BACKSPACE')],
     };
-  }
-
-  private animateBackground(city: CityDef | null, instant = false): void {
-    const targetScale = this.overviewScale * (city ? CITY_ZOOM : 1);
-    const targetX = city ? CITY_ZOOM_TARGET_X - city.x * CITY_ZOOM : 0;
-    const targetY = city ? CITY_ZOOM_TARGET_Y - city.y * CITY_ZOOM : 0;
-    this.tweens.killTweensOf(this.bg);
-    this.tweens.killTweensOf(this.bgDim);
-    if (instant) {
-      this.bg.setScale(targetScale).setPosition(targetX, targetY);
-      this.bgDim.setAlpha(city ? 1 : 0);
-      return;
-    }
-    this.tweens.add({
-      targets: this.bg,
-      scaleX: targetScale,
-      scaleY: targetScale,
-      x: targetX,
-      y: targetY,
-      duration: 420,
-      ease: 'Cubic.easeInOut',
-    });
-    this.tweens.add({
-      targets: this.bgDim,
-      alpha: city ? 1 : 0,
-      duration: 300,
-    });
   }
 
   private walkerCharacter() {
@@ -716,14 +661,14 @@ ${fr.worldmap.bestScoreLabel} : ${formatStageScore(record?.bestScore)}`,
     const city = CITIES[this.selectedCityIndex];
     this.selectedActIndex = defaultActIndex(city, this.save.completedStages);
     this.rebuildForMode();
-    this.animateBackground(city);
+    this.background.animate(city);
   }
 
   private exitCity(): void {
     if (this.mode !== 'city') return;
     this.mode = 'france';
     this.rebuildForMode();
-    this.animateBackground(null);
+    this.background.animate(null);
   }
 
   private activate(): void {
