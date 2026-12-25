@@ -18,20 +18,29 @@ import {
   VOLUME_STEP,
   type SaveData,
 } from '../systems/SaveSystem';
+import { OptionPanel, type OptionPanelItem } from './OptionPanel';
 import { addArcadeText } from './titleViewHelpers';
 
-const OPTIONS_W = 324;
-const OPTIONS_H = 188;
-const OPTIONS_X = (VIEW_W - OPTIONS_W) / 2;
-const OPTIONS_Y = 12;
-const OPTIONS_ROW_FIRST = 51;
-const OPTIONS_ROW_STEP = 18;
 const CONTROLS_W = 336;
 const CONTROLS_X = (VIEW_W - CONTROLS_W) / 2;
 const CONTROLS_ROW_FIRST = 44;
 const CONTROLS_ROW_STEP = 14;
 
 export type OptionId = 'difficulty' | 'fullscreen' | 'screenShake' | 'volume' | 'controls' | 'back';
+
+const OPTION_DEFS: readonly OptionPanelItem<OptionId>[] = [
+  { id: 'difficulty', label: fr.options.difficulty, arrows: true },
+  { id: 'fullscreen', label: fr.options.fullscreen, arrows: true },
+  { id: 'screenShake', label: fr.options.screenShake, arrows: true },
+  { id: 'volume', label: fr.options.volume, arrows: true },
+  {
+    id: 'controls',
+    label: fr.options.controls,
+    value: fr.options.controlsOpen,
+    valueColor: UI_TEXT_COLORS.info,
+  },
+  { id: 'back', label: fr.options.back },
+];
 
 const DIFFICULTY_LABELS: Readonly<Record<Difficulty, string>> = {
   easy: fr.options.difficultyEasy,
@@ -62,17 +71,6 @@ const OPTION_HELP: Readonly<
 };
 export type OptionAction = 'left' | 'right' | 'confirm';
 
-interface OptionRowView {
-  id: OptionId;
-  baseLabel: string;
-  label: Phaser.GameObjects.Text;
-  indicator: Phaser.GameObjects.Text;
-  leftArrow?: Phaser.GameObjects.Text;
-  rightArrow?: Phaser.GameObjects.Text;
-  value?: Phaser.GameObjects.Text;
-  y: number;
-}
-
 interface ControlRowView {
   id: KeyAction | 'reset' | 'back';
   baseLabel: string;
@@ -94,8 +92,7 @@ export interface TitleOptionsHost {
 export class TitleOptionsView {
   optionsIndex = 0;
   controlsIndex = 0;
-  private optionRows: OptionRowView[] = [];
-  private optionHelp: Phaser.GameObjects.Text | null = null;
+  private optionsPanel: OptionPanel<OptionId> | null = null;
   private controlRows: ControlRowView[] = [];
   private capturingAction: KeyAction | null = null;
   private keyCaptureListener: ((event: KeyboardEvent) => void) | null = null;
@@ -163,7 +160,7 @@ export class TitleOptionsView {
   }
 
   get optionCount(): number {
-    return this.optionRows.length;
+    return this.optionsPanel?.count ?? 0;
   }
 
   get controlCount(): number {
@@ -176,8 +173,7 @@ export class TitleOptionsView {
 
   reset(): void {
     this.stopKeyCapture();
-    this.optionRows = [];
-    this.optionHelp = null;
+    this.optionsPanel = null;
     this.controlRows = [];
     this.controlsIndex = 0;
     this.controlStatus = null;
@@ -189,100 +185,28 @@ export class TitleOptionsView {
 
   buildOptions(overlay: Phaser.GameObjects.Container): void {
     this.optionsIndex = 0;
-    this.optionRows = [];
-    const x = OPTIONS_X;
-    const y = OPTIONS_Y;
-    const w = OPTIONS_W;
-    const h = OPTIONS_H;
-
-    const arcade = (
-      text: string,
-      tx: number,
-      ty: number,
-      size: number,
-      color: string,
-      originX = 0.5,
-    ): Phaser.GameObjects.Text =>
-      addArcadeText(this.scene, overlay, text, tx, ty, size, color, { originX });
-
-    arcade(fr.options.title, VIEW_W / 2, y + 14, 15, UI_TEXT_COLORS.gold);
-
-    const defs: ReadonlyArray<{ id: OptionId; label: string }> = [
-      { id: 'difficulty', label: fr.options.difficulty },
-      { id: 'fullscreen', label: fr.options.fullscreen },
-      { id: 'screenShake', label: fr.options.screenShake },
-      { id: 'volume', label: fr.options.volume },
-      { id: 'controls', label: fr.options.controls },
-      { id: 'back', label: fr.options.back },
-    ];
-    defs.forEach((def, index) => {
-      const rowY = OPTIONS_ROW_FIRST + index * OPTIONS_ROW_STEP;
-      const indicator = arcade('>', x + 11, rowY, 10, UI_TEXT_COLORS.gold, 0).setVisible(false);
-      const label = arcade(def.label, x + 22, rowY, 10, UI_TEXT_COLORS.cream, 0);
-      const view: OptionRowView = {
-        id: def.id,
-        baseLabel: def.label,
-        label,
-        indicator,
-        y: rowY,
-      };
-      if (def.id === 'controls') {
-        view.value = arcade(fr.options.controlsOpen, x + w - 16, rowY, 9, UI_TEXT_COLORS.info, 1);
-      } else if (def.id !== 'back') {
-        const leftArrow = arcade('<', x + w - 110, rowY, 10, UI_TEXT_COLORS.cream);
-        const value = arcade('', x + w - 60, rowY, 9, UI_TEXT_COLORS.cream);
-        const rightArrow = arcade('>', x + w - 16, rowY, 10, UI_TEXT_COLORS.cream);
-        view.leftArrow = leftArrow;
-        view.value = value;
-        view.rightArrow = rightArrow;
-      }
-      this.optionRows.push(view);
-
-      const zone = this.scene.add
-        .zone(VIEW_W / 2, rowY, w - 12, OPTIONS_ROW_STEP - 2)
-        .setInteractive({ useHandCursor: true });
-      zone.on('pointerover', () => {
+    this.optionsPanel = new OptionPanel<OptionId>(this.scene, overlay, {
+      title: fr.options.title,
+      items: OPTION_DEFS,
+      hint: fr.options.hint,
+      helpFor: (id) => {
+        const help = OPTION_HELP[id];
+        return help ? help(this.host.save().settings.difficulty) : '';
+      },
+      onHover: (index) => {
         if (this.host.panelMode() === 'options') this.selectOption(index);
-      });
-      zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      },
+      onClick: (index, pointer) => {
         if (this.host.panelMode() !== 'options') return;
         this.selectOption(index);
-        if (def.id === 'volume' || def.id === 'difficulty') {
+        const id = OPTION_DEFS[index].id;
+        if (id === 'volume' || id === 'difficulty') {
           this.applyOptionAction(index, pointer.x < RENDER_W / 2 ? 'left' : 'right');
         } else {
           this.applyOptionAction(index, 'confirm');
         }
-      });
-      overlay.add(zone);
+      },
     });
-
-    this.optionHelp = this.scene.add
-      .text(VIEW_W / 2, y + h - 38, '', {
-        fontFamily: FONT_SANS,
-        fontSize: '6px',
-        color: UI_TEXT_COLORS.cream,
-        stroke: UI_TEXT_COLORS.ink,
-        strokeThickness: 1.5,
-        align: 'center',
-        wordWrap: { width: w - 24 },
-        lineSpacing: 2,
-      })
-      .setOrigin(0.5, 0);
-    overlay.add(this.optionHelp);
-
-    overlay.add(
-      this.scene.add
-        .text(VIEW_W / 2, y + h - 11, fr.options.hint, {
-          fontFamily: FONT_SANS,
-          fontSize: '7px',
-          fontStyle: 'bold',
-          color: UI_TEXT_COLORS.cream,
-          stroke: UI_TEXT_COLORS.ink,
-          strokeThickness: 1.5,
-        })
-        .setOrigin(0.5),
-    );
-
     this.refreshOptionValues();
     this.selectOption(0);
   }
@@ -397,36 +321,22 @@ export class TitleOptionsView {
 
   refreshOptionValues(): void {
     const context = { scene: this.scene, save: this.host.save() };
-    for (const row of this.optionRows) {
-      if (!row.value) continue;
-      const formatter = OPTION_VALUE_FORMATTERS[row.id];
-      if (formatter) row.value.setText(formatter(context));
+    for (const item of OPTION_DEFS) {
+      const formatter = OPTION_VALUE_FORMATTERS[item.id];
+      if (formatter) this.optionsPanel?.setValue(item.id, formatter(context));
     }
   }
 
   selectOption(index: number): void {
-    if (index < 0 || index >= this.optionRows.length) return;
+    if (index < 0 || index >= OPTION_DEFS.length) return;
     this.optionsIndex = index;
-    this.optionRows.forEach((row, i) => {
-      const selected = i === index;
-      const color = selected ? UI_TEXT_COLORS.gold : UI_TEXT_COLORS.cream;
-      row.label.setText(row.baseLabel).setColor(color);
-      row.indicator.setVisible(selected).setColor(color);
-      row.leftArrow?.setColor(color);
-      row.rightArrow?.setColor(color);
-      row.value?.setColor(color);
-    });
-    const row = this.optionRows[index];
-    if (this.optionHelp) {
-      const help = OPTION_HELP[row.id];
-      this.optionHelp.setText(help ? help(this.host.save().settings.difficulty) : '');
-    }
+    this.optionsPanel?.select(index);
   }
 
   applyOptionAction(index: number, action: OptionAction): void {
-    const row = this.optionRows[index];
-    if (!row) return;
-    this.optionActions[row.id](action);
+    const item = OPTION_DEFS[index];
+    if (!item) return;
+    this.optionActions[item.id](action);
   }
 
   refreshControlRows(): void {
